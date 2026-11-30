@@ -526,6 +526,8 @@ table.t{width:100%;border-collapse:collapse;font-size:14px}
 .shcal{display:grid;gap:8px;min-width:0}
 .shcalhead{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .shcalhead .nav{margin:0}
+.shcalhead .btn,.shcalhead .seg button{white-space:nowrap}
+.kschedbtn{display:flex;justify-content:center;margin:14px 0 4px}
 .shmonth{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px}
 .shmh{text-align:center;font-size:12px;font-weight:700;color:var(--muted);padding:2px 0}
 .shmd{display:flex;flex-direction:column;align-items:stretch;gap:2px;min-height:86px;min-width:0;padding:4px;border:1px solid var(--line);border-radius:8px;background:var(--card);text-align:left;cursor:pointer;font:inherit;color:inherit;overflow:hidden}
@@ -545,6 +547,10 @@ table.t{width:100%;border-collapse:collapse;font-size:14px}
 .shdetail li.me b{color:var(--amber)}
 .shdetail li small{font-size:11px}
 .shdetail li span{margin-left:auto;font-family:var(--mono, monospace);font-size:13px}
+.shmd.mine{min-height:58px;align-items:center;text-align:center}
+.shmd.mine.on{background:var(--blue-soft, #e8eefc);border-color:var(--stamp)}
+.shmine{font-size:12px;line-height:1.25;font-weight:700;font-family:var(--mono, monospace)}
+.shmd.mine:not(.on) .shmine{color:var(--muted);font-weight:500;font-family:inherit}
 .shmode{display:grid;gap:6px;background:var(--soft);border-radius:10px;padding:8px 10px}
 .shmode .opt{display:flex;gap:8px;align-items:flex-start;font-weight:500}
 @media (max-width:600px){ .shmd{min-height:64px;padding:3px} .shc{font-size:10px;padding:0 2px} .shc i{display:none} }
@@ -732,7 +738,7 @@ const S = {
   // 업무 지시·사진 보고: tasks 지시·공지 / treads 읽음 / trep[YYYY-MM] 그달 보고 (아래 '업무 지시·사진 보고' 참고)
   ots:new Map(), otForm:null, otEdit:null,
   badges:new Map(), thanks:new Map(), growthNews:{}, thForm:null,
-  shifts:new Map(), shreqs:[], shForm:null, shWeek:'', shMonth:'', shView:'month', shSel:'',   // 근무표·근무 바꾸기·휴무 신청 (v47): shifts/ 바뀐 근무, shift_reqs/ 요청, 요청 입력, 보고 있는 주(월요일)
+  shifts:new Map(), shreqs:[], shForm:null, shWeek:'', shMonth:'', shView:'month', shSel:'', shMine:false,   // 근무표·근무 바꾸기·휴무 신청 (v47): shifts/ 바뀐 근무, shift_reqs/ 요청, 요청 입력, 보고 있는 주(월요일)
   strikes:new Map(), pushSubs:[],   // 무단 지각 요약 strikes/{직원} (서버 알림·경고 확인용), 직원 휴대폰 알림 구독 push_subs/ (v46)
   plinks:new Map(),   // 직원 휴대폰 연결 기록 phone_links/{직원} (v38)   // 동기부여(v32): 배지·신기록, 동료 고마워요, 방금 받은 배지, 고마워요 입력   // 추가근무 요청·승인: ot/{직원}_{날짜}, 직원 요청 입력, 사장님 '시간 바꿔 승인' 입력
   awards:{}, praise:[], awForm:null, reacts:new Map(), reactDraft:null,   // 이달의 우수직원: awards/{YYYY-MM} 확정 기록, praise 칭찬 점수
@@ -1675,8 +1681,10 @@ function kioskView(){
       `${VI['본인 이름을 누르고 개인 번호 4자리를 입력하세요']}${cfg().photo.on ? ' · ' + VI['📷 출퇴근할 때 얼굴 사진을 찍어요'] : ''}${cfg().geo.on ? ' · ' + VI['📍 위치도 함께 기록돼요'] : ''}`);
     return clock + teamBanner() + pinBoard() + `<p class="khint">${hint}</p>
       <div class="kgrid">${(() => { const eb = earlyBird(); return list.map(st => { const i = kioskStatus(st, now), nn = unreadFor(st).length, first = eb?.sid === st.id;
-        return `<button class="kname ${first ? 'early1' : ''}" data-act="kPick" data-id="${st.id}"><span class="dot ${i.cls}"></span><b>${esc(st.name)}</b><small>${st.position ? esc(st.position) : TV('직원')}</small><em>${i.text}</em>${first ? `<i class="ebird">${TV('🌅 오늘 가장 일찍 출근 👏')}</i><span class="claps" aria-hidden="true"><span>👏</span><span>✨</span><span>👏</span><span>🎉</span><span>👏</span></span>` : ''}${nn ? `<i class="nbadge">${TV('새 공지 {n}', { n:nn })}</i>` : ''}</button>`; }).join(''); })()}</div>`;
+        return `<button class="kname ${first ? 'early1' : ''}" data-act="kPick" data-id="${st.id}"><span class="dot ${i.cls}"></span><b>${esc(st.name)}</b><small>${st.position ? esc(st.position) : TV('직원')}</small><em>${i.text}</em>${first ? `<i class="ebird">${TV('🌅 오늘 가장 일찍 출근 👏')}</i><span class="claps" aria-hidden="true"><span>👏</span><span>✨</span><span>👏</span><span>🎉</span><span>👏</span></span>` : ''}${nn ? `<i class="nbadge">${TV('새 공지 {n}', { n:nn })}</i>` : ''}</button>`; }).join(''); })()}</div>
+      ${cfg().shift.on ? `<div class="kschedbtn"><button class="btn big" data-act="shBoard">${BI('📅 근무표 보기 (모든 직원)', '📅 Xem lịch làm (mọi người)')}</button></div>` : ''}`;   // 누구나 번호 없이 근무표 보기 (v47)
   }
+  if (k.step === 'schedview') return clock + `<div class="kpanel wide shpanel"><h2>${BI('📅 근무표', '📅 Lịch làm việc')}</h2>${shCalendar(null)}<p class="hint">${BI('근무 바꾸기·휴무 신청은 처음 화면에서 <b>내 이름</b>을 누르고 번호를 넣은 뒤 할 수 있어요. 내 휴대폰 앱의 [📅 근무표] 탭에서도 볼 수 있어요.', 'Đổi ca · xin nghỉ: bấm <b>tên mình</b> ở màn hình đầu rồi nhập mã. Cũng xem được ở tab [📅 Lịch] trên điện thoại.')}</p><button class="linkbtn" data-act="kCancel">${T('처음으로')}</button></div>`;   // v47
   const st = staffById(k.staffId);
   if (!st){ resetKiosk(); return kioskView(); }
   if (k.step === 'lwarn'){   // 지각 경고 팝업 (v46)
@@ -4859,7 +4867,12 @@ function shMonthGrid(ym, me){
   const list = activeStaff();
   const head = WEEK_ORDER.map(d => `<div class="shmh">${LV(DAYS[d], VI_DAYS_S[d])}</div>`).join('');
   const body = cells.map(ds => {
-    const ents = list.map(st => ({ st, s: shDay(st, ds) })).filter(x => x.s.sc || x.s.kind === 'leave');
+    if (me && S.shMine){   // 내 근무만: 내 시간만 크게
+      const s = shDay(me, ds), t = s.kind === 'leave' ? `🌴 ${LV('휴무', 'Nghỉ')}` : s.sc ? `${s.kind === 'swapin' ? '🔄' : ''}${s.sc.start}<br>${s.sc.end}` : `${s.kind === 'swapout' ? '🔄' : ''}${LV('쉼', 'Nghỉ')}`;
+      return `<button class="shmd mine ${ymOf(ds) === ym ? '' : 'out'} ${ds === today ? 'today' : ''} ${ds === sel ? 'sel' : ''} ${s.sc && s.kind !== 'leave' ? 'on' : ''}" data-act="shSel" data-v="${ds}"><b>${parseDate(ds).getDate()}</b><span class="shmine">${t}</span></button>`;
+    }
+    const ents = list.map(st => ({ st, s: shDay(st, ds) })).filter(x => x.s.sc || x.s.kind === 'leave')
+      .sort((a, b) => (a.s.kind === 'leave') - (b.s.kind === 'leave') || (a.s.sc?.start || '').localeCompare(b.s.sc?.start || ''));   // 출근 빠른 순, 휴무는 끝
     const pend = shPending().some(r => r.date === ds || r.back === ds);
     const chips = ents.map(({ st, s }) => `<span class="shc ${s.kind} ${me && me.id === st.id ? 'me' : ''}">${s.kind === 'leave' ? '🌴' : s.kind === 'swapin' ? '🔄' : ''}${esc(st.name)}${s.sc && s.kind !== 'leave' ? ` <i>${s.sc.start.replace(/^0/, '')}</i>` : ''}</span>`).join('');
     return `<button class="shmd ${ymOf(ds) === ym ? '' : 'out'} ${ds === today ? 'today' : ''} ${ds === sel ? 'sel' : ''}" data-act="shSel" data-v="${ds}"><b>${parseDate(ds).getDate()}${pend ? ' ⏳' : ''}</b>${chips}</button>`;
@@ -4867,10 +4880,15 @@ function shMonthGrid(ym, me){
   return `<div class="shmonth">${head}${body}</div>${sel && ymOf(sel) === ym ? shDayDetail(sel, me) : `<p class="hint">${BI('날짜를 누르면 그날 모두의 근무가 보여요.', 'Bấm vào ngày để xem lịch của mọi người.')}</p>`}`;
 }
 function shDayDetail(ds, me){
-  const rows = activeStaff().map(st => { const s = shDay(st, ds);
+  const all = activeStaff().map(st => ({ st, s: shDay(st, ds) })), rank = s => s.sc && s.kind !== 'leave' ? 0 : s.kind === 'leave' ? 1 : 2;
+  all.sort((a, b) => rank(a.s) - rank(b.s) || (a.s.sc?.start || '').localeCompare(b.s.sc?.start || ''));   // 일하는 사람(출근 빠른 순) → 휴무 → 쉼
+  const work = all.filter(x => rank(x.s) === 0), pos = {};
+  work.forEach(x => { const k = x.st.position || '기타'; pos[k] = (pos[k] || 0) + 1; });
+  const sum = LV(`근무 ${work.length}명${Object.keys(pos).length > 1 ? ` (${Object.entries(pos).map(([k, n]) => `${esc(k)} ${n}`).join(' · ')})` : ''} · 쉼 ${all.length - work.length}명`, `Làm ${work.length} người${Object.keys(pos).length > 1 ? ` (${Object.entries(pos).map(([k, n]) => `${esc(k)} ${n}`).join(' · ')})` : ''} · Nghỉ ${all.length - work.length}`);
+  const rows = all.map(({ st, s }) => {
     const t = s.kind === 'leave' ? `🌴 ${LV('휴무', 'Nghỉ')}` : s.sc ? `${s.kind === 'swapin' ? '🔄 ' : ''}${scText(s.sc)}` : `${s.kind === 'swapout' ? '🔄 ' : ''}${LV('쉼', 'Nghỉ')}`;
     return `<li class="${s.sc && s.kind !== 'leave' ? 'w' : ''} ${me && me.id === st.id ? 'me' : ''}"><b>${esc(st.name)}</b>${st.position ? `<small>${esc(st.position)}</small>` : ''}<span>${t}</span></li>`; }).join('');
-  return `<div class="shdetail"><b>${LV(...dLabel(ds))}</b><ul>${rows}</ul></div>`;
+  return `<div class="shdetail"><b>${LV(...dLabel(ds))}</b> <span class="small muted">${sum}</span><ul>${rows}</ul></div>`;
 }
 function shCalendar(me){   // 월간 / 주간 바꿔 보기
   const v = S.shView || 'month', ym = S.shMonth || ymOf(todayStr());
@@ -4878,7 +4896,8 @@ function shCalendar(me){   // 월간 / 주간 바꿔 보기
   if (v === 'week') return `<div class="shcal"><div class="shcalhead">${seg}${shWeekNav()}</div>${shWeekGrid(S.shWeek || weekMon(todayStr()), me)}</div>`;
   const [y, m] = ym.split('-').map(Number);
   const nav = `<div class="nav"><button data-act="shMonth" data-v="-1" aria-label="지난달">‹</button><b>${LV(`${y}년 ${m}월`, `Tháng ${m}/${y}`)}</b><button data-act="shMonth" data-v="1" aria-label="다음 달">›</button>${ym !== ymOf(todayStr()) ? `<button class="btn sm" data-act="shMonth" data-v="0">${LV('이번 달', 'Tháng này')}</button>` : ''}</div>`;
-  return `<div class="shcal"><div class="shcalhead">${seg}${nav}</div>${shMonthGrid(ym, me)}<p class="hint">${BI('🔄 근무 바꾼 날 · 🌴 휴무 · ⏳ 요청 진행 중', '🔄 đã đổi ca · 🌴 nghỉ · ⏳ đang chờ')}</p></div>`;
+  const mineBtn = me ? `<button class="btn sm ${S.shMine ? 'pri' : ''}" data-act="shMine">${S.shMine ? LV('👥 모두 보기', '👥 Xem tất cả') : LV('🙋 내 근무만', '🙋 Chỉ ca của tôi')}</button>` : '';
+  return `<div class="shcal"><div class="shcalhead">${seg}${nav}${mineBtn}</div>${shMonthGrid(ym, me)}<p class="hint">${BI('🔄 근무 바꾼 날 · 🌴 휴무 · ⏳ 요청 진행 중', '🔄 đã đổi ca · 🌴 nghỉ · ⏳ đang chờ')}</p></div>`;
 }
 function shWeekNav(){
   const mon = S.shWeek || weekMon(todayStr()), sun = addDays(mon, 6);
@@ -4980,10 +4999,12 @@ async function shApply(r){   // 사장님 승인 → 근무표 반영. 그사이
 }
 const SHACT = {
   shOpen(){ S.shForm = null; S.shWeek = weekMon(todayStr()); if (S.mode === 'phone' && S.kiosk.step === 'list'){ S.phone.tab = 'sched'; } else { S.kiosk.step = 'sched'; S.kiosk.at = Date.now(); } render(true); scrollTo(0, 0); },
+  shBoard(){ S.shForm = null; S.shSel = ''; S.shView = 'month'; S.shMonth = ymOf(todayStr()); S.shWeek = weekMon(todayStr()); Object.assign(S.kiosk, { step:'schedview', staffId:null, at:Date.now() }); render(true); scrollTo(0, 0); },   // 태블릿 첫 화면: 번호 없이 보기만
   shBack(){ S.shForm = null; S.kiosk.step = 'action'; S.kiosk.at = Date.now(); render(true); },
   shWeek(d){ const base = S.shWeek || weekMon(todayStr()); S.shWeek = d.v === '0' ? weekMon(todayStr()) : addDays(base, 7 * (+d.v)); S.kiosk.at = Date.now(); render(true); },
   shMonth(d){ const base = S.shMonth || ymOf(todayStr()); S.shMonth = d.v === '0' ? ymOf(todayStr()) : shiftYM(base, +d.v); S.shSel = ''; S.kiosk.at = Date.now(); render(true); },
   shView(d){ S.shView = d.v === 'week' ? 'week' : 'month'; S.kiosk.at = Date.now(); render(true); },
+  shMine(){ S.shMine = !S.shMine; S.kiosk.at = Date.now(); render(true); },
   shSel(d){ S.shSel = S.shSel === d.v ? '' : d.v; if (ymOf(d.v) !== (S.shMonth || ymOf(todayStr()))) S.shMonth = ymOf(d.v); S.kiosk.at = Date.now(); render(true); },
   shNew(d){ S.shForm = { type:d.v === 'leave' ? 'leave' : 'swap', date:'', to:'', back:'', reason:'', mode:'ask' }; S.kiosk.at = Date.now(); render(true); },
   shFormClose(){ S.shForm = null; render(true); },
@@ -5436,7 +5457,7 @@ function tick1(){
   if ((S.mode === 'kiosk' || S.mode === 'phone') && k.step !== 'list' && !k.busy){
     const idle = now - (k.at || now), st = staffById(k.staffId);
     if (k.step === 'done' && k.didIn && idle > 2500 && kNextStep(st)){ k.step = kNextStep(st); k.at = now; render(true); }   // 출근 도장 → 새 공지·오늘 할 일
-    else if ((k.step === 'done' && idle > 6000) || idle > (k.step === 'contract' ? 300000 : k.step === 'prenotice' || k.step === 'sched' ? 180000 : ['lwarn', 'notices', 'remind', 'outwarn', 'ot', 'otreq', 'thanks', 'phonereq'].includes(k.step) ? 120000 : 30000)){ resetKiosk(); render(true); }
+    else if ((k.step === 'done' && idle > 6000) || idle > (k.step === 'contract' ? 300000 : k.step === 'prenotice' || k.step === 'sched' || k.step === 'schedview' ? 180000 : ['lwarn', 'notices', 'remind', 'outwarn', 'ot', 'otreq', 'thanks', 'phonereq'].includes(k.step) ? 120000 : 30000)){ resetKiosk(); render(true); }
   }
   if (todayStr() !== lastDay){
     lastDay = todayStr(); S.notified = new Set(); S.mailed = new Set();

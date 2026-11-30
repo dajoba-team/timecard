@@ -47,6 +47,9 @@ const reqs = () => Object.entries(docs).filter(([k]) => k.startsWith('shift_reqs
   ACT.shSel({ v:'2026-12-05' }); render(true);
   assert.ok(view.innerHTML.includes('class="shdetail"') && view.innerHTML.includes('12/5(토)') && view.innerHTML.includes('10:00–19:00') && view.innerHTML.includes('쉼'), '날짜 누르면 그날 모두의 근무');
   ACT.shMonth({ v:'1' }); render(true); assert.ok(view.innerHTML.includes('2027년 1월'), '다음 달'); ACT.shMonth({ v:'0' });
+  ACT.shMine(); render(true);
+  assert.ok(view.innerHTML.includes('class="shmd mine') && view.innerHTML.includes('09:00<br>18:00') && !view.innerHTML.includes('가나다 <i>'), '🙋 내 근무만: 내 시간만 크게');
+  ACT.shMine(); render(true); assert.ok(view.innerHTML.includes('가나다 <i>10:00</i>'), '👥 모두 보기로 돌아감');
   ACT.shView({ v:'week' }); render(true);
   assert.ok(view.innerHTML.includes('class="shgrid"') && view.innerHTML.includes('09:00–18:00') && view.innerHTML.includes('10:00–19:00') && view.innerHTML.includes('쉼'), '모두의 근무표 (누가 언제 쉬는지)');
   assert.ok(view.innerHTML.includes('11/30 – 12/6') && view.innerHTML.includes('tr class="me"'), '이번 주(월~일) · 내 줄 표시');
@@ -71,6 +74,17 @@ const reqs = () => Object.entries(docs).filter(([k]) => k.startsWith('shift_reqs
   await ACT.shSend(); assert.ok(toasts.at(-1) === undefined || true);
   console.log('바꾸기 요청 통과');
 
+  // ----- 2-2. 가게 태블릿 첫 화면: 누구나 번호 없이 근무표 보기 -----
+  S.mode = 'kiosk'; resetKiosk(); render(true);
+  assert.ok(view.innerHTML.includes('data-act="shBoard"') && view.innerHTML.includes('근무표 보기 (모든 직원)'), '첫 화면에 근무표 보기 단추');
+  ACT.shBoard(); render(true);
+  assert.ok(S.kiosk.step === 'schedview' && view.innerHTML.includes('class="shmonth"') && !view.innerHTML.includes('data-act="shNew"') && view.innerHTML.includes('내 이름</b>을 누르고'), '보기만 (바꾸기·휴무는 이름+번호 뒤)');
+  ACT.shSel({ v:'2026-12-03' }); render(true);
+  assert.ok(view.innerHTML.includes('근무 2명 (홀 1 · 주방 1) · 쉼 1명'), '그날 인원 (포지션별)');
+  const det = view.innerHTML.slice(view.innerHTML.indexOf('class="shdetail"'));
+  assert.ok(det.indexOf('성실') < det.indexOf('가나다'), '일하는 사람 먼저, 쉬는 사람은 뒤');
+  S.shSel = ''; resetKiosk();
+
   // ----- 3. 상대 직원 수락 (가게 태블릿) -----
   S.mode = 'kiosk'; resetKiosk(); ACT.kPick({ id:B.id }); for (const d of B.pin) padPress('staff', d); render(true);
   assert.ok(view.innerHTML.includes('근무를 바꿔 달라고 해요') && view.innerHTML.includes('data-act="shOpen"'), '태블릿 출퇴근 화면에 받은 요청 안내');
@@ -93,7 +107,8 @@ const reqs = () => Object.entries(docs).filter(([k]) => k.startsWith('shift_reqs
   assert.strictEqual(schedFor(B, '2026-12-05', null), null, 'B 12/5 쉼');
   assert.strictEqual(schedFor(A, '2026-12-05', null).start, '10:00', 'A 12/5 B 시간으로 근무');
   assert.ok(statusChips(dayCalc(A, '2026-12-03')).includes('가나다와 바꿔서 쉼') && !statusChips(dayCalc(A, '2026-12-03')).includes('근무 기간 아님'), '기록 화면 표시');
-  render(true); assert.ok(view.innerHTML.includes('🔄 09:00–18:00'), '근무표에 🔄');
+  S.shView = 'week'; render(true); assert.ok(view.innerHTML.includes('🔄 09:00–18:00'), '주간 근무표에 🔄');
+  S.shView = 'month'; render(true); assert.ok(view.innerHTML.includes('class="shc swapin "') && view.innerHTML.includes('🔄가나다'), '월간 달력에도 🔄');
   // 그날 B가 늦으면 바뀐 시간 기준으로 지각
   NOW = kt('09:06', '2026-12-03');
   assert.strictEqual(dayCalc(B, '2026-12-03').status, 'notyet', '바뀐 근무 = 미출근 판단');
