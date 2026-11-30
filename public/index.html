@@ -1730,7 +1730,7 @@ function kioskView(){
     if (cfg().shift.on && !k.master){   // 근무표·근무 바꾸기·휴무 신청 (v47)
       const pr = shPeerFor(st);
       body = (pr.length ? `<div class="shbox hot" style="text-align:left">${BI(`🙋 <b>${esc(pr[0].fromName || shName(pr[0].from))}</b>님이 ${dLabel(pr[0].date)[0]} 근무를 바꿔 달라고 해요${pr.length > 1 ? ` (외 ${pr.length - 1}건)` : ''}`, `🙋 <b>${esc(pr[0].fromName || shName(pr[0].from))}</b> nhờ đổi ca ${dLabel(pr[0].date)[1]}${pr.length > 1 ? ` (+${pr.length - 1})` : ''}`)}<button class="btn pri" data-act="shOpen">${BI('확인하기', 'Xem')}</button></div>` : '') + body
-        + shQuick();   // 근무 바꾸기·급하게 바꾸고 보고·휴무 신청 단추 (v47.4: 작은 글자 링크 → 단추)
+        + `<button class="linkbtn" data-act="shOpen">${BI('📅 근무표 · 근무 바꾸기 · 휴무 신청', '📅 Lịch làm · Đổi ca · Xin nghỉ')}</button>`;   // 신청 단추 3개는 근무표 화면 안에만 (v47.5, 대표님)
     }
     return clock + `<div class="kpanel"><h2>${TV('{name}님', { name:st.name })}</h2>${k.master ? `<p><span class="chip amber">${TV('사장님 마스터 번호로 들어왔어요 · 대리 입력으로 기록돼요')}</span></p>` : ''}${body}${mySummary(st)}<button class="linkbtn" data-act="kCancel">${T('처음으로')}</button></div>`;
   }
@@ -4973,7 +4973,6 @@ function shButtons(){
     <button class="shbtn leave" data-act="shNew" data-v="leave"><b>${BI('🌴 휴무 신청', '🌴 Xin nghỉ')}</b><small>${BI(`${C.leaveDays}일 전까지 · 사장님 승인`, `Trước ${C.leaveDays} ngày · chủ quán duyệt`)}</small></button>
   </div>`;
 }
-function shQuick(){ return `<div class="shquick">${shButtons()}<button class="linkbtn" data-act="shOpen">${BI('📅 근무표 보기 · 내 요청', '📅 Xem lịch · Yêu cầu của tôi')}</button></div>`; }
 function shHomeCard(me){   // 휴대폰 첫 화면: 다음 근무 + 받은 요청
   if (!cfg().shift.on) return '';
   const today = todayStr(), nx = shMyDays(me, today, 14).find(x => !(x.ds === today && getPunch(me.id, today)?.out)), pr = shPeerFor(me);

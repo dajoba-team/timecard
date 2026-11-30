@@ -193,8 +193,9 @@ const reqs = () => Object.entries(docs).filter(([k]) => k.startsWith('shift_reqs
   assert.ok(view.innerHTML.includes('class="shhome"') && view.innerHTML.includes('다음 근무'), '휴대폰 첫 화면: 다음 근무 + 근무표 단추');
   ACT.shNew({ v:'leave' }); assert.strictEqual(S.phone.tab, 'sched', '단추 누르면 근무표 탭으로'); S.shForm = null;
   S.mode = 'kiosk'; resetKiosk(); ACT.kPick({ id:A.id }); for (const d of A.pin) padPress('staff', d); render(true);
-  assert.ok(view.innerHTML.includes('class="shbtns3"') && view.innerHTML.includes('data-v="swap"'), '태블릿 출퇴근 화면에 단추 3개');
-  ACT.shNew({ v:'swap' }); assert.ok(S.kiosk.step === 'sched' && S.shForm.type === 'swap', '누르면 근무표 화면 + 신청서'); resetKiosk(); S.shForm = null;
+  assert.ok(!view.innerHTML.includes('class="shbtns3"') && view.innerHTML.includes('data-act="shOpen"') && view.innerHTML.includes('근무표 · 근무 바꾸기 · 휴무 신청'), '태블릿 출퇴근 화면엔 근무표 링크 하나만 (단추 3개는 근무표 안)');
+  ACT.shOpen(); render(true); assert.ok(S.kiosk.step === 'sched' && view.innerHTML.includes('class="shbtns3"'), '근무표 화면 안에 단추 3개');
+  ACT.shNew({ v:'swap' }); assert.ok(S.kiosk.step === 'sched' && S.shForm.type === 'swap', '누르면 신청서'); resetKiosk(); S.shForm = null;
   console.log('먼저 바꾸고 보고 통과');
 
   // ----- 8. 설정 · 서버 규칙 -----
