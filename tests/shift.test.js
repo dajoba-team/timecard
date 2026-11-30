@@ -41,6 +41,13 @@ const reqs = () => Object.entries(docs).filter(([k]) => k.startsWith('shift_reqs
 (async () => {
   // ----- 1. 직원 휴대폰: 한 주 근무표 -----
   S.mode = 'phone'; S.phone.staffId = A.id; S.phone.tab = 'sched'; resetKiosk(); render(true);
+  // 월간 달력이 먼저 (v47: 월간·주간 둘 다)
+  assert.ok(view.innerHTML.includes('class="shmonth"') && view.innerHTML.includes('2026년 12월') && view.innerHTML.includes('data-act="shView" data-v="week"'), '월간 달력 + 주간 바꾸기 단추');
+  assert.ok(view.innerHTML.includes('class="shc work me"') && view.innerHTML.includes('가나다 <i>10:00</i>'), '달력 칸마다 일하는 사람·출근 시각 (내 것 표시)');
+  ACT.shSel({ v:'2026-12-05' }); render(true);
+  assert.ok(view.innerHTML.includes('class="shdetail"') && view.innerHTML.includes('12/5(토)') && view.innerHTML.includes('10:00–19:00') && view.innerHTML.includes('쉼'), '날짜 누르면 그날 모두의 근무');
+  ACT.shMonth({ v:'1' }); render(true); assert.ok(view.innerHTML.includes('2027년 1월'), '다음 달'); ACT.shMonth({ v:'0' });
+  ACT.shView({ v:'week' }); render(true);
   assert.ok(view.innerHTML.includes('class="shgrid"') && view.innerHTML.includes('09:00–18:00') && view.innerHTML.includes('10:00–19:00') && view.innerHTML.includes('쉼'), '모두의 근무표 (누가 언제 쉬는지)');
   assert.ok(view.innerHTML.includes('11/30 – 12/6') && view.innerHTML.includes('tr class="me"'), '이번 주(월~일) · 내 줄 표시');
   assert.ok(view.innerHTML.includes('data-act="shNew" data-v="swap"') && view.innerHTML.includes('data-v="leave"'), '근무 바꾸기·휴무 신청 단추');
@@ -49,7 +56,7 @@ const reqs = () => Object.entries(docs).filter(([k]) => k.startsWith('shift_reqs
 
   // ----- 2. 근무 바꾸기 요청 (맞바꾸기) -----
   ACT.shNew({ v:'swap' }); render(true);
-  assert.ok(view.innerHTML.includes('id="shDate"') && view.innerHTML.includes('value="2026-12-03"') && !view.innerHTML.includes('value="2026-12-01"'), '내 근무날만 (내일부터)');
+  assert.ok(view.innerHTML.includes('id="shDate"') && view.innerHTML.includes('value="2026-12-03"') && view.innerHTML.includes('value="2026-12-01"') && !view.innerHTML.includes('value="2026-12-05"'), '내 근무날만 (오늘은 출근 전이라 고를 수 있음)');
   S.shForm.date = '2026-12-03'; render(true);
   assert.ok(view.innerHTML.includes('id="shTo"') && view.innerHTML.includes('value="b"') && !view.innerHTML.includes('<option value="c"'), '그날 쉬는 사람만 고를 수 있음');
   S.shForm.to = 'b'; render(true);
@@ -139,6 +146,34 @@ const reqs = () => Object.entries(docs).filter(([k]) => k.startsWith('shift_reqs
   el.value = '';
   console.log('거절·취소 통과');
 
+  // ----- 7-2. ⚡ 급할 때 먼저 바꾸고 보고 (3일 안의 근무) -----
+  NOW = kt('07:00', '2026-12-02');   // 수요일 아침
+  S.mode = 'phone'; S.phone.staffId = C.id; S.phone.tab = 'sched'; resetKiosk();
+  ACT.shNew({ v:'swap' }); S.shForm.date = '2026-12-07'; S.shForm.to = 'b'; render(true);
+  assert.ok(!view.innerHTML.includes('name="shMode"'), '3일보다 먼 근무는 먼저 바꾸기 안 됨 (승인만)');
+  S.shForm.date = '2026-12-02'; S.shForm.to = 'b'; render(true);
+  assert.ok(view.innerHTML.includes('name="shMode" value="post"') && view.innerHTML.includes('급해요'), '오늘·3일 안의 근무는 ⚡ 선택 가능');
+  el.value = ''; S.shForm.mode = 'ask'; toasts.length = 0; await ACT.shSend();
+  assert.ok(toasts.some(t => t.includes('오늘 근무는')), '오늘 근무는 승인 요청으로는 못 바꿈 (시간이 없어서)');
+  S.shForm.mode = 'post'; toasts.length = 0; await ACT.shSend();
+  assert.ok(toasts.some(t => t.includes('이유')), '⚡ 먼저 바꾸기는 이유 필수');
+  el.value = '아이가 아파요'; await ACT.shSend(); await tick();
+  const rp = reqs().find(x => x.mode === 'post');
+  assert.ok(rp && rp.status === 'peer' && rp.date === '2026-12-02', '⚡ 요청 (상대 수락 기다림)');
+  S.phone.staffId = B.id; render(true);
+  assert.ok(view.innerHTML.includes('먼저 바꾸고 보고') && view.innerHTML.includes('수락하면 바로 근무표가 바뀌고'), '상대에게 안내');
+  await ACT.shPeer({ id:rp.id, v:'yes' }); await tick();
+  assert.strictEqual(reqs().find(x => x.id === rp.id).status, 'post', '수락 = 바로 반영 (사장님 확인 전)');
+  assert.ok(schedFor(C, '2026-12-02', null) === null && schedFor(B, '2026-12-02', null).start === '09:00', '사장님 승인 없이 근무표 바뀜');
+  S.mode = 'owner'; S.tab = 'now'; render(true); assert.ok(view.innerHTML.includes('먼저 바꾼 근무 1건'), '현황 알림');
+  S.tab = 'sched'; render(true);
+  assert.ok(view.innerHTML.includes('먼저 바꾸고 보고한 근무') && view.innerHTML.includes('data-v="seen"') && view.innerHTML.includes('3시간마다'), '사장님: 확인·되돌리기');
+  await ACT.shOwner({ id:rp.id, v:'seen' });
+  assert.ok(reqs().find(x => x.id === rp.id).status === 'ok' && schedFor(B, '2026-12-02', null).start === '09:00', '확인 = 그대로 두고 알림 끝');
+  S.config.shift = { on:true, leaveDays:3, post:false }; S.mode = 'phone'; S.phone.staffId = C.id; ACT.shNew({ v:'swap' }); S.shForm.date = '2026-12-04'; S.shForm.to = 'b'; render(true);
+  assert.ok(!view.innerHTML.includes('name="shMode"'), '설정에서 끄면 ⚡ 없음'); S.config.shift = { on:true, leaveDays:3 }; S.shForm = null;
+  console.log('먼저 바꾸고 보고 통과');
+
   // ----- 8. 설정 · 서버 규칙 -----
   S.tab = 'staff'; S.editing = 'config'; assert.ok(staffView().includes('id="c-shift"') && staffView().includes('id="c-leaveDays"'), '설정'); S.editing = null;
   S.config.shift = { on:false }; S.mode = 'phone'; render(true); assert.ok(!view.innerHTML.includes('data-v="sched"'), '끄면 근무표 탭 없음'); S.config.shift = { on:true, leaveDays:3 };
@@ -149,6 +184,24 @@ const reqs = () => Object.entries(docs).filter(([k]) => k.startsWith('shift_reqs
   const PR = await import('../supabase/functions/tc-notyet-check/pushrules.mjs');
   const pe = PR.preShiftEvents({ config:{ lateRule:{ since:'2026-12-01' } }, staff:S.staff, strikes:{ b:{ count:1, limit:3, resetOn:'2027-01-01' } }, punches:{}, now:kt('08:30', '2026-12-03'), shifts });
   assert.ok(pe.length === 1 && pe[0].st.id === 'b' && pe[0].sc.start === '09:00', '출근 전 알림도 바뀐 시간으로');
+  // 슬랙: 승인 요청·먼저 바꾼 보고는 바로, 처리할 때까지 3시간마다 (밤 제외, 날짜 지나면 그만)
+  const sreqs = {
+    q1:{ type:'swap', from:'a', fromName:'성실', to:'b', toName:'가나다', date:'2026-12-10', fromSc:{ start:'09:00', end:'18:00' }, status:'owner', createdAt:kt('09:00', '2026-12-08'), peerAt:kt('10:00', '2026-12-08') },
+    q2:{ type:'swap', mode:'post', from:'c', fromName:'라마바', to:'b', toName:'가나다', date:'2026-12-08', fromSc:{ start:'09:00', end:'18:00' }, reason:'아이가 아파요', status:'post', createdAt:kt('07:00', '2026-12-08'), peerAt:kt('07:10', '2026-12-08') },
+    q3:{ type:'leave', from:'c', fromName:'라마바', date:'2026-12-12', fromSc:{ start:'09:00', end:'18:00' }, reason:'병원', status:'owner', createdAt:kt('11:00', '2026-12-08') },
+    q4:{ type:'swap', from:'a', to:'b', date:'2026-12-10', status:'peer', createdAt:kt('11:00', '2026-12-08') },
+    q5:{ type:'leave', from:'a', date:'2026-12-20', status:'ok', createdAt:kt('11:00', '2026-12-01') },
+  };
+  let se = RU.shiftEvents({ reqs:sreqs, now:kt('11:05', '2026-12-08'), remindHours:3 });
+  assert.deepStrictEqual(se.filter(e => !e.remind).map(e => e.key).sort(), ['sh_q1_owner', 'sh_q2_post', 'sh_q3_owner'], '처리할 것만 처음 알림 (상대 수락 전·끝난 건 빼고)');
+  assert.ok(se.some(e => e.key === 'sh_q2_post_r1'), '3시간 지난 보고 = 다시 알림 1번째');
+  const msg = RU.shiftMessage('우리 가게', se, { staff:S.staff });
+  assert.ok(msg.includes('🔄 근무 바꾸기 승인 요청') && msg.includes('⚡ 먼저 바꾸고 보고') && msg.includes('🌴 *라마바* 휴무 신청') && msg.includes('12/10(목)') && msg.includes('승인·거절') && msg.includes('확인·되돌리기'), '슬랙 문구');
+  assert.ok(!msg.includes('아직 처리하지 않은 요청'), '처음 알리는 건 다시 알림에 또 안 넣음');
+  se = RU.shiftEvents({ reqs:sreqs, now:kt('16:20', '2026-12-08'), remindHours:3 });
+  assert.ok(se.some(e => e.key === 'sh_q1_owner_r2') && RU.shiftMessage('우리 가게', se.filter(e => e.remind)).includes('아직 처리하지 않은 요청'), '6시간 지나면 2번째 다시 알림');
+  assert.ok(!RU.shiftEvents({ reqs:sreqs, now:kt('23:30', '2026-12-08') }).some(e => e.remind), '밤에는 다시 알림 쉼');
+  assert.ok(!RU.shiftEvents({ reqs:sreqs, now:kt('12:00', '2026-12-09') }).some(e => e.id === 'q2' && e.remind), '근무날 지나면 다시 알림 그만');
   console.log('설정·서버 통과');
   process.exit(0);
 })().catch(e => { console.error('Error', e); process.exit(1); });

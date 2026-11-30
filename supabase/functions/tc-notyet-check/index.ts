@@ -22,7 +22,7 @@
 //       (인증은 아래 코드에서 직접 확인해요)
 
 import { createClient } from "npm:@supabase/supabase-js@2.45.4";
-import { kstDate, notyetList, notyetMessage, punchEvents, punchMessage, reportEvents, reportMessage, dueEvents, dueMessage, otEvents, otMessage } from "./rules.mjs";
+import { kstDate, notyetList, notyetMessage, punchEvents, punchMessage, reportEvents, reportMessage, dueEvents, dueMessage, otEvents, otMessage, shiftEvents, shiftMessage } from "./rules.mjs";
 import { BACKUP_BUCKET, BACKUP_HOUR, BACKUP_KEEP_DAYS, backupName, buildBackup, kstDay, kstHour, oldBackupNames } from "./backup.mjs";
 import { sendPush } from "./webpush.mjs";
 import { pushCfg, pushPayload, preShiftEvents, warnPushEvents } from "./pushrules.mjs";
@@ -231,7 +231,7 @@ Deno.serve(async req => {
     const push = await runPush(config, now).catch(e => { console.error("push", e); return { ok: false, err: e instanceof Error ? e.message : String(e) }; });
     if (!config.slack || !config.slack.on) return json({ ok: true, skipped: "off", backup, push });
     // 알림 종류별 켜기·끄기 (사장님 화면 현황 → 슬랙 알림). 없으면 모두 켜짐
-    const ev = { notyet: true, in: true, out: true, report: true, due: true, ot: true, ...(config.slack.ev || {}) };
+    const ev = { notyet: true, in: true, out: true, report: true, due: true, ot: true, shift: true, ...(config.slack.ev || {}) };
 
     const ds = kstDate(now), ym = ds.slice(0, 7);
     const yds = kstDate(now - 86400000), yym = yds.slice(0, 7);   // 어제 (자정 넘은 퇴근)
@@ -282,6 +282,13 @@ Deno.serve(async req => {
     if (ev.ot) {
       const ots = Object.fromEntries([...(await listDocs("ot", `%\\_${ds}`)), ...(yds === ds ? [] : await listDocs("ot", `%\\_${yds}`))].map(d => [d.id, d.data]));
       result.ot = await sendOnce(otEvents({ ots, now }), "ot", f => otMessage(store, f, { staff }), f => `추가근무 ${f.length}건`);
+    }
+
+    // 6. 근무 바꾸기 승인 요청·⚡ 먼저 바꾸고 보고·휴무 신청 (v47): 바로 + 처리할 때까지 다시 알림
+    if (ev.shift && (!config.shift || config.shift.on !== false)) {
+      const reqs = Object.fromEntries((await listDocs("shift_reqs")).filter(d => d.data && (d.data.status === "owner" || d.data.status === "post")).map(d => [d.id, d.data]));
+      const evs = shiftEvents({ reqs, now, remindHours: (config.shift && config.shift.remindHours) || 3 });
+      result.shift = await sendOnce(evs, "shift", f => shiftMessage(store, f, { staff }), f => `근무 요청 ${new Set(f.map(x => x.id)).size}건`);
     }
 
     if (sentText.length) await logStatus({ ok: true, kind: "events", text: sentText.join(" / ") });

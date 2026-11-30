@@ -172,3 +172,44 @@ export function notyetMessage(storeName, items, now) {
     "_가게 태블릿 인터넷이 끊겨 있었다면 실제로는 출근했을 수도 있어요._",
   ].join("\n");
 }
+
+// ===== 근무 바꾸기·휴무 신청 알림 (v47) =====
+// 앱 shift_reqs/ 문서 중 사장님이 처리할 것: owner(승인 요청), post(⚡ 먼저 바꾸고 보고 — 이미 반영됨, 확인 필요)
+// 처음 한 번 바로 알리고, 처리할 때까지 remindHours마다 다시 알림 (한국시간 밤 10시~아침 8시는 쉼, 그 근무날이 지나면 그만)
+// key: sh_{id}_{상태} (처음) / sh_{id}_{상태}_r{n} (n번째 다시 알림)
+const KDAYS = ["일", "월", "화", "수", "목", "금", "토"];
+const shDay = ds => { const [, m, d] = String(ds).split("-").map(Number); return `${m}/${d}(${KDAYS[weekday(ds)]})`; };
+const shSc = sc => sc ? ` ${sc.start}–${sc.end}` : "";
+export function shiftEvents({ reqs = {}, now, remindHours = 3 }) {
+  const ds = kstDate(now), hour = new Date(now + KST).getUTCHours();
+  const iv = Math.max(1, +remindHours || 3) * 3600000, out = [];
+  for (const [id, r] of Object.entries(reqs)) {
+    if (!r || (r.status !== "owner" && r.status !== "post")) continue;
+    const since = +(r.peerAt || r.createdAt) || now;
+    out.push({ id, r, kind: r.status, remind: 0, key: `sh_${id}_${r.status}` });
+    const n = Math.floor((now - since) / iv);
+    if (n >= 1 && r.date >= ds && hour >= 8 && hour < 22) out.push({ id, r, kind: r.status, remind: n, key: `sh_${id}_${r.status}_r${n}` });
+  }
+  return out;
+}
+export function shiftLine(r, staff = []) {
+  const nm = id => (staff.find(s => s.id === id) || {}).name;
+  const f = r.fromName || nm(r.from) || "직원", t = r.toName || nm(r.to) || "직원", why = r.reason ? ` · ${r.reason}` : "";
+  if (r.type === "leave") return `🌴 *${f}* 휴무 신청 · ${shDay(r.date)}${shSc(r.fromSc)}${why}`;
+  const back = r.back ? ` · 대신 ${shDay(r.back)}${shSc(r.backSc)}은 ${f}님이 근무 (맞바꾸기)` : "";
+  return `${r.status === "post" ? "⚡ 먼저 바꾸고 보고" : "🔄 근무 바꾸기 승인 요청"} · *${f}* → *${t}* · ${shDay(r.date)}${shSc(r.fromSc)} 근무를 ${t}님이 대신${back}${why}`;
+}
+export function shiftMessage(storeName, events, { staff = [] } = {}) {
+  const fresh = [], again = new Map();
+  for (const e of events) { if (e.remind) again.set(e.id, e); else fresh.push(e); }
+  for (const e of fresh) again.delete(e.id);   // 처음 알리는 건 다시 알림에 또 넣지 않음
+  const lines = [`*[${storeName}] 📅 근무 바꾸기·휴무*`];
+  if (fresh.length) lines.push(...fresh.map(e => shiftLine(e.r, staff)));
+  if (again.size) {
+    lines.push("", `⏰ *아직 처리하지 않은 요청 ${again.size}건* (다시 알림)`);
+    lines.push(...[...again.values()].map(e => "• " + shiftLine(e.r, staff)));
+  }
+  const needOk = events.some(e => e.kind === "owner"), needSeen = events.some(e => e.kind === "post");
+  lines.push("", `사장님 화면 → *근무표* 탭에서 ${[needOk && "승인·거절", needSeen && "확인·되돌리기"].filter(Boolean).join(" / ")} 해 주세요. 처리할 때까지 다시 알려 드려요.`);
+  return lines.join("\n");
+}
