@@ -59,7 +59,7 @@ const reqs = () => Object.entries(docs).filter(([k]) => k.startsWith('shift_reqs
 
   // ----- 2. 근무 바꾸기 요청 (맞바꾸기) -----
   ACT.shNew({ v:'swap' }); render(true);
-  assert.ok(view.innerHTML.includes('id="shDate"') && view.innerHTML.includes('value="2026-12-03"') && view.innerHTML.includes('value="2026-12-01"') && !view.innerHTML.includes('value="2026-12-05"'), '내 근무날만 (오늘은 출근 전이라 고를 수 있음)');
+  assert.ok(view.innerHTML.includes('id="shDate"') && view.innerHTML.includes('value="2026-12-03"') && !view.innerHTML.includes('value="2026-12-01"') && !view.innerHTML.includes('value="2026-12-05"'), '내 근무날만 (승인 받는 바꾸기는 내일부터)');
   S.shForm.date = '2026-12-03'; render(true);
   assert.ok(view.innerHTML.includes('id="shTo"') && view.innerHTML.includes('value="b"') && !view.innerHTML.includes('<option value="c"'), '그날 쉬는 사람만 고를 수 있음');
   S.shForm.to = 'b'; render(true);
@@ -164,13 +164,15 @@ const reqs = () => Object.entries(docs).filter(([k]) => k.startsWith('shift_reqs
   // ----- 7-2. ⚡ 급할 때 먼저 바꾸고 보고 (3일 안의 근무) -----
   NOW = kt('07:00', '2026-12-02');   // 수요일 아침
   S.mode = 'phone'; S.phone.staffId = C.id; S.phone.tab = 'sched'; resetKiosk();
-  ACT.shNew({ v:'swap' }); S.shForm.date = '2026-12-07'; S.shForm.to = 'b'; render(true);
-  assert.ok(!view.innerHTML.includes('name="shMode"'), '3일보다 먼 근무는 먼저 바꾸기 안 됨 (승인만)');
-  S.shForm.date = '2026-12-02'; S.shForm.to = 'b'; render(true);
-  assert.ok(view.innerHTML.includes('name="shMode" value="post"') && view.innerHTML.includes('급해요'), '오늘·3일 안의 근무는 ⚡ 선택 가능');
-  el.value = ''; S.shForm.mode = 'ask'; toasts.length = 0; await ACT.shSend();
+  render(true);
+  assert.ok(view.innerHTML.includes('data-act="shNew" data-v="post"') && view.innerHTML.includes('급하게 바꾸고 보고') && view.innerHTML.includes('data-v="swap"') && view.innerHTML.includes('data-v="leave"'), '단추 3개: 근무 바꾸기·급하게 바꾸고 보고·휴무 신청');
+  ACT.shNew({ v:'post' }); render(true);
+  assert.ok(S.shForm.mode === 'post' && view.innerHTML.includes('value="2026-12-02"') && view.innerHTML.includes('value="2026-12-03"') && !view.innerHTML.includes('value="2026-12-07"'), '⚡: 오늘부터 3일 안 근무만');
+  ACT.shNew({ v:'swap' }); S.shForm.date = '2026-12-02'; S.shForm.to = 'b'; el.value = ''; toasts.length = 0; await ACT.shSend();
   assert.ok(toasts.some(t => t.includes('오늘 근무는')), '오늘 근무는 승인 요청으로는 못 바꿈 (시간이 없어서)');
-  S.shForm.mode = 'post'; toasts.length = 0; await ACT.shSend();
+  ACT.shNew({ v:'post' }); S.shForm.date = '2026-12-07'; S.shForm.to = 'b'; toasts.length = 0; await ACT.shSend();
+  assert.ok(toasts.some(t => t.includes('3일 안')), '⚡는 3일 안 근무만');
+  S.shForm.date = '2026-12-02'; S.shForm.to = 'b'; toasts.length = 0; await ACT.shSend();
   assert.ok(toasts.some(t => t.includes('이유')), '⚡ 먼저 바꾸기는 이유 필수');
   el.value = '아이가 아파요'; await ACT.shSend(); await tick();
   const rp = reqs().find(x => x.mode === 'post');
@@ -185,8 +187,14 @@ const reqs = () => Object.entries(docs).filter(([k]) => k.startsWith('shift_reqs
   assert.ok(view.innerHTML.includes('먼저 바꾸고 보고한 근무') && view.innerHTML.includes('data-v="seen"') && view.innerHTML.includes('3시간마다'), '사장님: 확인·되돌리기');
   await ACT.shOwner({ id:rp.id, v:'seen' });
   assert.ok(reqs().find(x => x.id === rp.id).status === 'ok' && schedFor(B, '2026-12-02', null).start === '09:00', '확인 = 그대로 두고 알림 끝');
-  S.config.shift = { on:true, leaveDays:3, post:false }; S.mode = 'phone'; S.phone.staffId = C.id; ACT.shNew({ v:'swap' }); S.shForm.date = '2026-12-04'; S.shForm.to = 'b'; render(true);
-  assert.ok(!view.innerHTML.includes('name="shMode"'), '설정에서 끄면 ⚡ 없음'); S.config.shift = { on:true, leaveDays:3 }; S.shForm = null;
+  S.config.shift = { on:true, leaveDays:3, post:false }; S.mode = 'phone'; S.phone.staffId = C.id; S.shForm = null; render(true);
+  assert.ok(!view.innerHTML.includes('data-v="post"'), '설정에서 끄면 ⚡ 단추 없음'); S.config.shift = { on:true, leaveDays:3 }; S.shForm = null;
+  S.phone.tab = 'tasks'; render(true);
+  assert.ok(view.innerHTML.includes('class="shhome"') && view.innerHTML.includes('다음 근무'), '휴대폰 첫 화면: 다음 근무 + 근무표 단추');
+  ACT.shNew({ v:'leave' }); assert.strictEqual(S.phone.tab, 'sched', '단추 누르면 근무표 탭으로'); S.shForm = null;
+  S.mode = 'kiosk'; resetKiosk(); ACT.kPick({ id:A.id }); for (const d of A.pin) padPress('staff', d); render(true);
+  assert.ok(view.innerHTML.includes('class="shbtns3"') && view.innerHTML.includes('data-v="swap"'), '태블릿 출퇴근 화면에 단추 3개');
+  ACT.shNew({ v:'swap' }); assert.ok(S.kiosk.step === 'sched' && S.shForm.type === 'swap', '누르면 근무표 화면 + 신청서'); resetKiosk(); S.shForm = null;
   console.log('먼저 바꾸고 보고 통과');
 
   // ----- 8. 설정 · 서버 규칙 -----
