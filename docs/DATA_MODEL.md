@@ -25,6 +25,8 @@
 | `contracts/{staffId}_v{n}` | 근로계약서 (버전별) |
 | `strikes/{staffId}` | 무단 지각 요약 (v46) `{ count, limit, lates, lastLate, resetOn, ack:{ key, at, level, where } }` — 앱이 출근·지각 지우기 때 적고, 서버가 휴대폰 알림에 씀. ack = 경고 팝업 [확인했어요] |
 | `push_subs/{staffId}_{기기}` | 직원 휴대폰 알림 구독 (v46) `{ staffId, name, sub:{ endpoint, keys }, at, ua }` — 알림을 끈 휴대폰은 서버가 지움 |
+| `shift_reqs/{id}` | 근무 바꾸기·휴무 신청 (v47) `{ type:swap|leave, from, to, date, back, fromSc, backSc, reason, status:peer|owner|ok|no|cancel, createdAt, peerAt, ownerAt, decidedAt, ownerNote, via }` |
+| `shifts/{staffId}_{날짜}` | 사장님이 승인한 근무 바꾸기로 바뀐 그날 근무 (v47) `{ staffId, date, sc|null, kind:'swap', reqId, with }` — 앱·서버 schedFor가 요일별 근무표보다 먼저 봄 |
 | `reports/{YYYY-MM}` | 세무사 전달 내역 (고친 금액·보낸 기록) |
 | `status/mail` | 마지막 메일 발송 결과 |
 | `status/backup` | 마지막 백업 시각 |
@@ -102,6 +104,7 @@
 | `lateRule` | 새 지각 규칙 `{ since, limit }` — since부터 정해진 출근 시각을 1분이라도 넘으면 지각(봐주는 시간 없음), 무단 지각 limit회 = 퇴사 기준, 마지막 지각 뒤 한 달 동안 지각 없으면 0회로 (v43, since 비우면 예전 방식) | `{ since:'2026-12-01', limit:3 }` |
 | `rules` | 첫 화면 근무 규정 요약 카드 `{ on, absentLimit }` — 지각 규칙·무단 지각 기준은 `lateRule`에서 가져와 자동으로 만듦, absentLimit = 무단결근 퇴사 기준 (v45) | `{ on:true, absentLimit:2 }` |
 | `push` | 직원 휴대폰 알림 `{ on, pre, before }` — 지각 경고 알림, 지각 1회 이상인 직원에게 출근 before분 전 알림 (v46) | `{ on:true, pre:true, before:60 }` |
+| `shift` | 근무 바꾸기·휴무 신청 `{ on, leaveDays }` (v47) | `{ on:true, leaveDays:3 }` |
 | `otUnit` | 추가근무 인정 단위(분) | 10 |
 | `earlyClamp` | 일찍 와도 정해진 시각부터 계산 | true |
 | `otPremium` | 추가근무 1.5배 (5인 이상) | false |

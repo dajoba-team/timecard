@@ -137,6 +137,9 @@ async function backupLink(ds: string) {
   return { url: data.signedUrl };
 }
 
+// 오늘 날짜의 근무 바꾸기 (v47, shifts/{직원}_{날짜}) → 미출근·출근 전 알림이 바뀐 근무표로 판단
+const todayShifts = async (ds: string) => Object.fromEntries((await listDocs("shifts", `%\\_${ds}`)).map(d => [d.id, d.data]));
+
 // ===== 직원 휴대폰 알림 (v46, webpush.mjs · pushrules.mjs) =====
 // 슬랙을 꺼 둬도 돌아요. 가게 설정 push.on으로 켜기·끄기. 직원 휴대폰 구독은 push_subs/{직원}_{기기}
 // secret: TC_VAPID_PUBLIC (앱 VAPID_PUBLIC과 같은 값), TC_VAPID_PRIVATE (JWK JSON)
@@ -168,7 +171,8 @@ async function runPush(config: Record<string, unknown>, now: number) {
   const ds = kstDate(now), ym = ds.slice(0, 7), alertsCol = `months/${ym}/alerts`;
   const staff = (await listDocs("staff")).map(d => ({ id: d.id, ...d.data }));
   const punches = Object.fromEntries((await listDocs(`months/${ym}/punches`, `%\\_${ds}`)).map(d => [d.id, d.data]));
-  const evs = [...warnPushEvents({ config, strikes, staff, now }), ...preShiftEvents({ config, strikes, staff, punches, now })]
+  const shifts = await todayShifts(ds);
+  const evs = [...warnPushEvents({ config, strikes, staff, now }), ...preShiftEvents({ config, strikes, staff, punches, now, shifts })]
     .filter(e => subs.some(s => s.data.staffId === e.st.id));   // 알림을 켠 직원에게만
   let sent = 0;
   for (const ev of evs) {
@@ -257,7 +261,7 @@ Deno.serve(async req => {
 
     // 1. 미출근 (표시 id는 예전과 같이 {직원}_{날짜})
     if (ev.notyet) {
-      const due = notyetList({ config, staff, punches, now }).map(i => ({ ...i, key: `${i.st.id}_${ds}` }));
+      const due = notyetList({ config, staff, punches, now, shifts: await todayShifts(ds) }).map(i => ({ ...i, key: `${i.st.id}_${ds}` }));
       result.notyet = await sendOnce(due, "notyet", f => notyetMessage(store, f, now), f => `${f.map(x => x.st.name).join(", ")} 미출근`);
     }
     // 2. 출근·퇴근 (최근 1시간 안에 찍힌 것, 직원·날짜·출근/퇴근마다 한 번)

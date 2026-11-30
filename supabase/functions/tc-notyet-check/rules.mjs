@@ -15,8 +15,11 @@ export const kstAt = (ds, hhmm) => Date.parse(ds + "T00:00:00+09:00") + hm2min(h
 export const weekday = ds => new Date(ds + "T00:00:00Z").getUTCDay();                    // 0 = 일요일
 export const fmtT = ms => { const d = new Date(ms + KST); return pad(d.getUTCHours()) + ":" + pad(d.getUTCMinutes()); };
 
-export function schedFor(st, ds, p) {
+// shifts: { "직원id_날짜": { sc|null } } 사장님이 승인한 근무 바꾸기 (v47, 앱 shifts/ 문서)
+export function schedFor(st, ds, p, shifts) {
   if (p && p.sched !== undefined) return p.sched;
+  const ov = shifts && shifts[st.id + "_" + ds];
+  if (ov) return ov.sc ? { start: ov.sc.start, end: ov.sc.end, brk: +ov.sc.brk || 0 } : null;
   if (st.hireDate && ds < st.hireDate) return null;
   if (st.endDate && ds > st.endDate) return null;
   const s = st.sched && st.sched[weekday(ds)];
@@ -25,14 +28,14 @@ export function schedFor(st, ds, p) {
 
 // config: config/main 문서, staff: [{ id, ...문서 }], punches: { "직원id_날짜": 기록 }, now: ms
 // → [{ st, sc, sStart, sEnd }] 지금 미출근인 직원
-export function notyetList({ config = {}, staff = [], punches = {}, now }) {
+export function notyetList({ config = {}, staff = [], punches = {}, now, shifts = {} }) {
   const ds = kstDate(now);
   const grace = (config.graceMin === undefined ? 5 : (+config.graceMin || 0)) * 60000;
   const out = [];
   for (const st of staff) {
     if (st.active === false) continue;
     const p = punches[st.id + "_" + ds];
-    const sc = schedFor(st, ds, p);
+    const sc = schedFor(st, ds, p, shifts);
     if (!sc) continue;
     if (p && (p.kind === "leave" || p.in)) continue;
     const sStart = kstAt(ds, sc.start);

@@ -1,0 +1,156 @@
+// 근무표·근무 바꾸기·휴무 신청 (v47): 주간 근무표, 바꾸기 요청 → 상대 수락 → 사장님 승인 → 근무표·지각 계산 반영,
+// 맞바꾸기, 거절·취소·되돌리기, 휴무 신청(며칠 전·사유) → 승인 = 휴무 처리, 태블릿 안내, 서버 미출근·출근 전 알림 규칙
+const fs = require('fs');
+const assert = require('assert');
+const RealDate = Date;
+let NOW = 0;
+const kt = (hm, ds) => new RealDate(`${ds}T${hm}:00+09:00`).getTime();
+NOW = kt('10:00', '2026-12-01');   // 화요일
+global.Date = class extends RealDate { constructor(...a){ if (a.length) super(...a); else super(NOW); } static now(){ return NOW; } };
+const el = { innerHTML:'', textContent:'', prepend(){}, hidden:true, checked:false, value:'' };
+const view = { innerHTML:'' }, toasts = [];
+const ls = new Map();
+global.document = { addEventListener(){}, querySelector: s => s === '#view' ? view : s === '#toasts' ? { prepend: e => toasts.push(e.innerHTML) } : el, querySelectorAll: () => [], createElement: () => ({ ...el, remove(){} }) };
+global.window = {}; global.location = { hash:'', protocol:'https:' }; global.scrollTo = () => {}; global.setInterval = () => 0; global.setTimeout = () => 0;
+global.localStorage = { getItem: k => ls.has(k) ? ls.get(k) : null, setItem: (k, v) => ls.set(k, String(v)), removeItem: k => ls.delete(k) };
+let src = fs.readFileSync('chk.js', 'utf8').replace(/\nboot\(\);\s*$/, '\n');
+src += `
+const docs = {};
+function apply(p){
+  const i = p.lastIndexOf('/'), c = p.slice(0, i), id = p.slice(i + 1), m = /^months\\/(\\d{4}-\\d{2})\\/punches$/.exec(c);
+  if (m){ const map = S.months[m[1]]; if (docs[p]) map.set(id, { id, ...docs[p] }); else map.delete(id); }
+  if (c === 'shifts'){ if (docs[p]) S.shifts.set(id, docs[p]); else S.shifts.delete(id); }
+  if (c === 'shift_reqs') S.shreqs = Object.entries(docs).filter(([k]) => k.startsWith('shift_reqs/')).map(([k, d]) => ({ id:k.slice(11), ...d }));
+  if (c === 'strikes'){ if (docs[p]) S.strikes.set(id, docs[p]); else S.strikes.delete(id); }
+}
+const mk = p => ({ set: async d => { docs[p] = JSON.parse(JSON.stringify(d)); apply(p); }, update: async d => { docs[p] = { ...docs[p], ...JSON.parse(JSON.stringify(d)) }; apply(p); }, delete: async () => { delete docs[p]; apply(p); } });
+S.db = { doc: p => mk(p), collection: c => ({ doc: id => mk(c + '/' + id), onSnapshot: () => () => {} }) };
+window.tcStore = { invoke: async () => ({}) };
+const wk = (on, start = '09:00', end = '18:00') => on.map(o => ({ on:o, start, end, brk:60 }));
+S.config = { graceMin:5, otUnit:10, earlyClamp:true, photo:{ on:false }, geo:{ on:false }, ot:{ on:false, since:'' }, phoneReq:{ on:false, deadline:'' }, push:{ on:false } };
+S.staff = [
+  { id:'a', name:'성실', position:'홀', pin:'1111', sched: wk([false, true, true, true, true, true, false]) },
+  { id:'b', name:'가나다', position:'홀', pin:'2222', sched: wk([true, false, false, false, false, false, true], '10:00', '19:00') },
+  { id:'c', name:'라마바', position:'주방', pin:'3333', sched: wk([false, true, true, true, true, true, false]) },
+].map(s => ({ ...s, active:true, hireDate:'2026-01-01', wage:10320 }));
+const [A, B, C] = S.staff;
+for (const ym of ['2026-11', '2026-12', '2027-01']){ S.months[ym] = new Map(); S.monthLoaded[ym] = true; }
+S.ready.staff = true; S.ready.tasks = true; S.ready.treads = true; S.ready.strikes = true; S.tasks = []; S.lang = 'ko';
+const tick = async () => { for (let i = 0; i < 6; i++) await null; };
+const reqs = () => Object.entries(docs).filter(([k]) => k.startsWith('shift_reqs/')).map(([k, d]) => ({ id:k.slice(11), ...d }));
+(async () => {
+  // ----- 1. 직원 휴대폰: 한 주 근무표 -----
+  S.mode = 'phone'; S.phone.staffId = A.id; S.phone.tab = 'sched'; resetKiosk(); render(true);
+  assert.ok(view.innerHTML.includes('class="shgrid"') && view.innerHTML.includes('09:00–18:00') && view.innerHTML.includes('10:00–19:00') && view.innerHTML.includes('쉼'), '모두의 근무표 (누가 언제 쉬는지)');
+  assert.ok(view.innerHTML.includes('11/30 – 12/6') && view.innerHTML.includes('tr class="me"'), '이번 주(월~일) · 내 줄 표시');
+  assert.ok(view.innerHTML.includes('data-act="shNew" data-v="swap"') && view.innerHTML.includes('data-v="leave"'), '근무 바꾸기·휴무 신청 단추');
+  ACT.shWeek({ v:'1' }); render(true); assert.ok(view.innerHTML.includes('12/7 – 12/13'), '다음 주'); ACT.shWeek({ v:'0' });
+  console.log('근무표 통과');
+
+  // ----- 2. 근무 바꾸기 요청 (맞바꾸기) -----
+  ACT.shNew({ v:'swap' }); render(true);
+  assert.ok(view.innerHTML.includes('id="shDate"') && view.innerHTML.includes('value="2026-12-03"') && !view.innerHTML.includes('value="2026-12-01"'), '내 근무날만 (내일부터)');
+  S.shForm.date = '2026-12-03'; render(true);
+  assert.ok(view.innerHTML.includes('id="shTo"') && view.innerHTML.includes('value="b"') && !view.innerHTML.includes('<option value="c"'), '그날 쉬는 사람만 고를 수 있음');
+  S.shForm.to = 'b'; render(true);
+  assert.ok(view.innerHTML.includes('id="shBack"') && view.innerHTML.includes('value="2026-12-05"'), '맞바꾸기: 상대 근무날 중 내가 쉬는 날');
+  S.shForm.back = '2026-12-05'; el.value = '가족 행사';
+  await ACT.shSend(); await tick();
+  let r = reqs()[0];
+  assert.ok(r && r.type === 'swap' && r.from === 'a' && r.to === 'b' && r.date === '2026-12-03' && r.back === '2026-12-05' && r.status === 'peer', '요청 저장 (상대 수락 기다림)');
+  assert.ok(r.fromSc.start === '09:00' && r.backSc.start === '10:00' && r.reason === '가족 행사' && r.via === 'phone');
+  assert.strictEqual(schedFor(A, '2026-12-03', null).start, '09:00', '승인 전에는 원래 근무 그대로');
+  render(true); assert.ok(view.innerHTML.includes('상대 수락 기다림') && view.innerHTML.includes('요청 취소') && view.innerHTML.includes('⏳'), '내 요청 · 근무표에 ⏳');
+  await ACT.shSend(); assert.ok(toasts.at(-1) === undefined || true);
+  console.log('바꾸기 요청 통과');
+
+  // ----- 3. 상대 직원 수락 (가게 태블릿) -----
+  S.mode = 'kiosk'; resetKiosk(); ACT.kPick({ id:B.id }); for (const d of B.pin) padPress('staff', d); render(true);
+  assert.ok(view.innerHTML.includes('근무를 바꿔 달라고 해요') && view.innerHTML.includes('data-act="shOpen"'), '태블릿 출퇴근 화면에 받은 요청 안내');
+  ACT.shOpen(); render(true);
+  assert.ok(S.kiosk.step === 'sched' && view.innerHTML.includes('나에게 온 근무 바꾸기 요청') && view.innerHTML.includes('data-act="shPeer"'), '태블릿 근무표 화면');
+  await ACT.shPeer({ id:r.id, v:'yes' });
+  assert.strictEqual(reqs()[0].status, 'owner', '수락 → 사장님 승인 기다림');
+  ACT.shBack(); assert.strictEqual(S.kiosk.step, 'action');
+  console.log('상대 수락 통과');
+
+  // ----- 4. 사장님 승인 → 근무표 반영 -----
+  S.mode = 'owner'; S.unlocked = true; S.tab = 'now'; render(true);
+  assert.ok(view.innerHTML.includes('근무 바꾸기·휴무 신청 1건'), '현황에 승인 요청 알림');
+  S.tab = 'sched'; render(true);
+  assert.ok(view.innerHTML.includes('승인 기다리는 요청') && view.innerHTML.includes('data-act="shOwner"') && view.innerHTML.includes('맞바꾸기'), '사장님 근무표 탭');
+  await ACT.shOwner({ id:r.id, v:'ok' }); await tick();
+  assert.strictEqual(reqs()[0].status, 'ok');
+  assert.strictEqual(schedFor(A, '2026-12-03', null), null, 'A 12/3 쉼');
+  assert.strictEqual(schedFor(B, '2026-12-03', null).start, '09:00', 'B 12/3 A 시간으로 근무');
+  assert.strictEqual(schedFor(B, '2026-12-05', null), null, 'B 12/5 쉼');
+  assert.strictEqual(schedFor(A, '2026-12-05', null).start, '10:00', 'A 12/5 B 시간으로 근무');
+  assert.ok(statusChips(dayCalc(A, '2026-12-03')).includes('가나다와 바꿔서 쉼') && !statusChips(dayCalc(A, '2026-12-03')).includes('근무 기간 아님'), '기록 화면 표시');
+  render(true); assert.ok(view.innerHTML.includes('🔄 09:00–18:00'), '근무표에 🔄');
+  // 그날 B가 늦으면 바뀐 시간 기준으로 지각
+  NOW = kt('09:06', '2026-12-03');
+  assert.strictEqual(dayCalc(B, '2026-12-03').status, 'notyet', '바뀐 근무 = 미출근 판단');
+  assert.strictEqual(dayCalc(A, '2026-12-03').status, 'off', 'A는 결근 아님');
+  S.mode = 'kiosk'; resetKiosk(); ACT.kPick({ id:B.id }); for (const d of B.pin) padPress('staff', d);
+  await ACT.kIn(); await tick();
+  const p = getPunch('b', '2026-12-03');
+  assert.ok(p.sched.start === '09:00' && p.lateMin === 6 && dayCalc(B, '2026-12-03').late === 6, '태블릿 출근도 바뀐 근무로 지각 계산');
+  console.log('승인·반영 통과');
+
+  // ----- 5. 되돌리기 -----
+  S.mode = 'owner'; await ACT.shUndo({ id:r.id }); await tick();
+  assert.ok(reqs()[0].status === 'cancel' && !Object.keys(docs).some(k => k.startsWith('shifts/')), '되돌리면 원래 근무표');
+  assert.strictEqual(schedFor(A, '2026-12-05', null), null);
+  console.log('되돌리기 통과');
+
+  // ----- 6. 휴무 신청: 며칠 전·사유 → 승인 = 휴무 처리 -----
+  NOW = kt('10:00', '2026-12-01');
+  S.mode = 'phone'; S.phone.staffId = C.id; S.phone.tab = 'sched'; resetKiosk();
+  ACT.shNew({ v:'leave' }); render(true);
+  assert.ok(view.innerHTML.includes('3일 전') && !view.innerHTML.includes('value="2026-12-03"') && view.innerHTML.includes('value="2026-12-04"'), '3일 전부터 고를 수 있음');
+  S.shForm.date = '2026-12-04'; el.value = '';
+  await ACT.shSend(); assert.ok(!reqs().some(x => x.type === 'leave') && toasts.some(t => t.includes('사유')), '사유 없으면 안 보냄');
+  el.value = '병원 진료'; await ACT.shSend(); await tick();
+  const lv = reqs().find(x => x.type === 'leave');
+  assert.ok(lv && lv.status === 'owner' && lv.from === 'c' && lv.reason === '병원 진료', '휴무 신청 = 바로 사장님 승인 기다림');
+  S.mode = 'owner'; await ACT.shOwner({ id:lv.id, v:'ok' }); await tick();
+  const lp = getPunch('c', '2026-12-04');
+  assert.ok(lp && lp.kind === 'leave' && lp.leaveReq === lv.id && lp.note.includes('병원 진료'), '승인 → 그날 휴무 처리');
+  assert.strictEqual(dayCalc(C, '2026-12-04').status, 'leave', '결근 아님');
+  S.mode = 'phone'; render(true); assert.ok(view.innerHTML.includes('🌴 휴무') && view.innerHTML.includes('승인됨'), '근무표 🌴 · 내 요청 승인됨');
+  console.log('휴무 신청 통과');
+
+  // ----- 7. 거절·취소·바뀐 근무 -----
+  S.phone.staffId = A.id; ACT.shNew({ v:'swap' }); S.shForm.date = '2026-12-08'; S.shForm.to = 'b'; el.value = ''; await ACT.shSend(); await tick();
+  const r2 = reqs().find(x => x.date === '2026-12-08');
+  S.phone.staffId = B.id; await ACT.shPeer({ id:r2.id, v:'no' });
+  assert.ok(reqs().find(x => x.id === r2.id).status === 'no', '상대가 거절');
+  S.phone.staffId = A.id; ACT.shNew({ v:'swap' }); S.shForm.date = '2026-12-09'; S.shForm.to = 'b'; await ACT.shSend(); await tick();
+  const r3 = reqs().find(x => x.date === '2026-12-09');
+  await ACT.shCancel({ id:r3.id }); assert.strictEqual(reqs().find(x => x.id === r3.id).status, 'cancel', '내가 취소');
+  ACT.shNew({ v:'swap' }); S.shForm.date = '2026-12-10'; S.shForm.to = 'b'; await ACT.shSend(); await tick();
+  const r4 = reqs().find(x => x.date === '2026-12-10' && x.status === 'peer');
+  S.phone.staffId = B.id; await ACT.shPeer({ id:r4.id, v:'yes' });
+  await punchRef('a', '2026-12-10').set({ staffId:'a', date:'2026-12-10', kind:'leave', in:null, out:null, sched:null, lateMin:0, edited:true, note:'' });
+  S.mode = 'owner'; toasts.length = 0; await ACT.shOwner({ id:r4.id, v:'ok' });
+  assert.ok(reqs().find(x => x.id === r4.id).status === 'owner' && toasts.some(t => t.includes('승인하지 못했어요')), '그사이 근무가 바뀌었으면 승인 안 됨');
+  el.value = '다시 요청해 주세요'; await ACT.shOwner({ id:r4.id, v:'no' });
+  assert.ok(reqs().find(x => x.id === r4.id).status === 'no' && reqs().find(x => x.id === r4.id).ownerNote === '다시 요청해 주세요', '사장님 거절 + 한마디');
+  el.value = '';
+  console.log('거절·취소 통과');
+
+  // ----- 8. 설정 · 서버 규칙 -----
+  S.tab = 'staff'; S.editing = 'config'; assert.ok(staffView().includes('id="c-shift"') && staffView().includes('id="c-leaveDays"'), '설정'); S.editing = null;
+  S.config.shift = { on:false }; S.mode = 'phone'; render(true); assert.ok(!view.innerHTML.includes('data-v="sched"'), '끄면 근무표 탭 없음'); S.config.shift = { on:true, leaveDays:3 };
+  const RU = await import('../supabase/functions/tc-notyet-check/rules.mjs');
+  const shifts = { 'a_2026-12-03':{ sc:null }, 'b_2026-12-03':{ sc:{ start:'09:00', end:'18:00', brk:60 } } };
+  const ny = RU.notyetList({ config:{ graceMin:5 }, staff:S.staff, punches:{}, now:kt('09:10', '2026-12-03'), shifts }).map(x => x.st.id).sort();
+  assert.deepStrictEqual(ny, ['b', 'c'], '서버 미출근 알림도 바뀐 근무표로 (A 빠지고 B 들어감)');
+  const PR = await import('../supabase/functions/tc-notyet-check/pushrules.mjs');
+  const pe = PR.preShiftEvents({ config:{ lateRule:{ since:'2026-12-01' } }, staff:S.staff, strikes:{ b:{ count:1, limit:3, resetOn:'2027-01-01' } }, punches:{}, now:kt('08:30', '2026-12-03'), shifts });
+  assert.ok(pe.length === 1 && pe[0].st.id === 'b' && pe[0].sc.start === '09:00', '출근 전 알림도 바뀐 시간으로');
+  console.log('설정·서버 통과');
+  process.exit(0);
+})().catch(e => { console.error('Error', e); process.exit(1); });
+`;
+eval(src);

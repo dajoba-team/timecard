@@ -36,7 +36,7 @@ export function warnPushEvents({ config = {}, strikes = {}, staff = [], now }) {
 }
 
 // 2. 출근 전 알림: 지각 1회 이상 + 오늘 근무 + 아직 출근 안 함 + 출근 before분 전 ~ 출근 시각
-export function preShiftEvents({ config = {}, strikes = {}, staff = [], punches = {}, now }) {
+export function preShiftEvents({ config = {}, strikes = {}, staff = [], punches = {}, now, shifts = {} }) {
   const ds = kstDate(now), P = pushCfg(config);
   if (!P.on || !P.pre || !ruleLive(config, ds)) return [];
   const before = Math.max(5, +P.before || 60) * 60000;
@@ -45,7 +45,7 @@ export function preShiftEvents({ config = {}, strikes = {}, staff = [], punches 
     if (st.active === false) continue;
     const sk = strikes[st.id], count = liveCount(sk, ds);
     if (!count) continue;
-    const p = punches[st.id + "_" + ds], sc = schedFor(st, ds, p);
+    const p = punches[st.id + "_" + ds], sc = schedFor(st, ds, p, shifts);   // 근무 바꾸기 반영 (v47)
     if (!sc || (p && (p.kind === "leave" || p.in))) continue;
     const sStart = kstAt(ds, sc.start);
     if (now >= sStart - before && now < sStart) out.push({ kind: "pre", st, sk, sc, count, level: warnLevel(count, +sk.limit || lateCfg(config).limit), key: `pp_${st.id}_${ds}` });
