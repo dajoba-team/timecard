@@ -150,6 +150,7 @@ needMonth(ym); bootTasks(S.db);
   ACT.pinMore({ id: pin.id }); assert.ok(view.innerHTML.includes('class="pin short"'), '접기');
   assert.ok(view.innerHTML.includes('class="rulecard"') && view.innerHTML.indexOf('rulecard') < view.innerHTML.indexOf('📌 공고'), '근무 규정 카드가 공고보다 위 (v45)');
   assert.ok(view.innerHTML.includes('5분 일찍 와서 옷 갈아입고 업무 준비합니다!'), '1분 지각 옆에 5분 일찍 문구 (v45.1)');
+  assert.ok(!view.innerHTML.includes('기록에서 지워 줌') && (view.innerHTML.match(/class="ri"/g) || []).length === 4 && view.innerHTML.includes('class="rs"'), '규정 4줄 (지각 지우기 줄은 뺌, v47.7) · 아이콘 칸·덧붙임 줄');
   S.lang = 'vi'; assert.ok(ruleCard().includes('Đến sớm 5 phút') && ruleCard().includes('5분 일찍'), '베트남어 화면은 베트남어 + 한국어'); S.lang = 'ko';
   S.mode = 'phone'; S.phone.staffId = B.id; S.phone.open = null; S.editing = null; resetKiosk(); render(true);
   assert.ok(view.innerHTML.includes('지각·결근 규정 안내') && view.innerHTML.includes('class="rulecard"'), '직원 휴대폰 첫 화면에도');

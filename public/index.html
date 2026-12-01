@@ -470,12 +470,16 @@ table.t{width:100%;border-collapse:collapse;font-size:14px}
 .pin.short p{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .pinmore{justify-self:start;margin:0;padding:2px 0;font-size:14px}
 /* 근무 규정 요약 카드 (v45) */
-.rulecard{background:var(--card);border:1px solid var(--line);border-left:5px solid var(--stamp);border-radius:12px;padding:12px 16px;text-align:left}
-.rulehead{font-size:16px;margin-bottom:6px}
-.rulecard ul{margin:0;padding:0;list-style:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:4px 18px}
-.rulecard li{font-size:14px;line-height:1.5;color:var(--ink)}
+.rulecard{background:var(--card);border:1px solid var(--line);border-left:5px solid var(--stamp);border-radius:12px;padding:14px 18px;text-align:left}
+.rulehead{font-size:17px;margin-bottom:10px}
+.rulecard ul{margin:0;padding:0;list-style:none;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 28px}
+.rulecard li{display:flex;align-items:flex-start;gap:10px;font-size:15px;line-height:1.55;color:var(--ink);padding:8px 10px;border-radius:10px;background:var(--soft)}
+.rulecard .ri{flex:none;width:24px;text-align:center;font-size:18px;line-height:1.35}
+.rulecard .rt{flex:1;min-width:0}
+.rulecard .rs{margin-top:3px;font-size:13px;color:var(--muted);line-height:1.45}
 .rulecard .kosub{font-size:12px}
 .rulenote{color:var(--stamp);font-weight:700}
+@media (max-width:640px){ .rulecard ul{grid-template-columns:1fr;gap:8px} .rulecard{padding:12px 14px} .rulecard li{font-size:14px} }
 /* 지각 경고 팝업·휴대폰 알림 켜기 (v46) */
 .lwarn{border-top:8px solid var(--amber);text-align:center}
 .lwarn.strong,.lwarn.over{border-top-color:var(--red)}
@@ -3480,16 +3484,16 @@ function ruleCard(){
   const c = cfg(), R = c.lateRule, rc = c.rules;
   if (!rc.on) return '';
   const d = R.since ? parseDate(R.since) : null, soon = R.since && todayStr() < R.since;
+  // [아이콘, 본문(한·베), 덧붙임(한·베)] — 아이콘 칸을 따로 두고 본문 굵게·덧붙임 작게 (v47.7, 대표님: 행간·정렬)
   const lines = [
-    R.since ? [`⏰ 출근 시각을 <b>1분이라도 넘으면 지각</b>${soon ? ` (${d.getMonth() + 1}월 ${d.getDate()}일부터)` : ''} <span class="rulenote">(5분 일찍 와서 옷 갈아입고 업무 준비합니다!)</span>`, `⏰ Quá giờ vào ca <b>dù 1 phút là đi muộn</b>${soon ? ` (từ ${d.getDate()}/${d.getMonth() + 1})` : ''} <span class="rulenote">(Đến sớm 5 phút để thay đồ và chuẩn bị công việc!)</span>`]
-      : [`⏰ 출근 시각 + ${num(+c.graceMin || 0)}분이 지나면 지각`, `⏰ Quá giờ vào ca ${num(+c.graceMin || 0)} phút là đi muộn`],
-    [`⚠️ 무단 지각 <b>${R.limit}회</b> · 무단결근 <b>${rc.absentLimit}회</b> = 퇴사`, `⚠️ Đi muộn không phép <b>${R.limit} lần</b> · Nghỉ không phép <b>${rc.absentLimit} lần</b> = cho nghỉ việc`],
-    R.since ? ['🔄 마지막 지각 뒤 <b>한 달 동안 지각이 없으면</b> 지각 횟수 <b>0회</b>로', '🔄 <b>1 tháng không đi muộn</b> kể từ lần cuối thì số lần về <b>0</b>'] : null,
-    R.since ? ['✅ 타당한 이유가 있는 지각은 사장님이 확인한 뒤 <b>기록에서 지워 줌</b>', '✅ Đi muộn có lý do chính đáng: chủ quán kiểm tra rồi <b>xóa khỏi ghi chép</b>'] : null,
-    ['📞 늦거나 못 오면 <b>출근 시각 전에</b> 사장님께 연락 (미리 연락·허락 = 무단 아님)', '📞 Đến muộn/nghỉ: <b>báo chủ quán trước giờ vào ca</b> (báo trước & được đồng ý = không tính)'],
+    R.since ? ['⏰', `출근 시각을 <b>1분이라도 넘으면 지각</b>${soon ? ` (${d.getMonth() + 1}월 ${d.getDate()}일부터)` : ''}`, `Quá giờ vào ca <b>dù 1 phút là đi muộn</b>${soon ? ` (từ ${d.getDate()}/${d.getMonth() + 1})` : ''}`, '<span class="rulenote">5분 일찍 와서 옷 갈아입고 업무 준비합니다!</span>', '<span class="rulenote">Đến sớm 5 phút để thay đồ và chuẩn bị công việc!</span>']
+      : ['⏰', `출근 시각 + ${num(+c.graceMin || 0)}분이 지나면 지각`, `Quá giờ vào ca ${num(+c.graceMin || 0)} phút là đi muộn`],
+    ['⚠️', `무단 지각 <b>${R.limit}회</b> · 무단결근 <b>${rc.absentLimit}회</b> = <b>퇴사</b>`, `Đi muộn không phép <b>${R.limit} lần</b> · Nghỉ không phép <b>${rc.absentLimit} lần</b> = <b>cho nghỉ việc</b>`],
+    R.since ? ['🔄', '마지막 지각 뒤 <b>한 달 동안 지각이 없으면</b> 지각 횟수 <b>0회</b>로', '<b>1 tháng không đi muộn</b> kể từ lần cuối thì số lần về <b>0</b>'] : null,
+    ['📞', '늦거나 못 오면 <b>출근 시각 전에</b> 사장님께 연락', 'Đến muộn/nghỉ: <b>báo chủ quán trước giờ vào ca</b>', '미리 연락하고 허락받으면 무단이 아니에요', 'Báo trước & được đồng ý = không tính'],
   ].filter(Boolean);
   return `<article class="rulecard" aria-label="근무 규정"><div class="rulehead">${BI('📋 <b>근무 규정</b>', '📋 <b>Quy định làm việc</b>')}</div>
-    <ul>${lines.map(([k, v]) => `<li>${BI(k, v)}</li>`).join('')}</ul></article>`;
+    <ul>${lines.map(([ic, k, v, sk, sv]) => `<li><span class="ri" aria-hidden="true">${ic}</span><div class="rt">${BI(k, v)}${sk ? `<div class="rs">${BI(sk, sv)}</div>` : ''}</div></li>`).join('')}</ul></article>`;
 }
 function pinBoard(st){
   const list = pinnedNotices(st), rules = ruleCard();
