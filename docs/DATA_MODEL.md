@@ -24,9 +24,10 @@
 | `months/{YYYY-MM}/mails/{staffId}_{YYYY-MM-DD}` | 미출근 메일 중복 방지 표시 |
 | `contracts/{staffId}_v{n}` | 근로계약서 (버전별) |
 | `strikes/{staffId}` | 무단 지각 요약 (v46) `{ count, limit, lates, lastLate, resetOn, ack:{ key, at, level, where } }` — 앱이 출근·지각 지우기 때 적고, 서버가 휴대폰 알림에 씀. ack = 경고 팝업 [확인했어요] |
-| `push_subs/{staffId}_{기기}` | 직원 휴대폰 알림 구독 (v46) `{ staffId, name, sub:{ endpoint, keys }, at, ua }` — 알림을 끈 휴대폰은 서버가 지움 |
+| `push_subs/{staffId}_{기기}` | 휴대폰 알림 구독 (v46, v48부터 사장님은 staffId 'owner') `{ staffId, name, sub:{ endpoint, keys }, at, ua }` — 알림을 끈 휴대폰은 서버가 지움 |
 | `shift_reqs/{id}` | 근무 바꾸기·휴무 신청 (v47) `{ type:swap|leave, from, to, date, back, fromSc, backSc, reason, mode:ask|post, status:peer|owner|post|ok|no|cancel, createdAt, peerAt, ownerAt, decidedAt, ownerNote, via }` — post = ⚡ 먼저 바꿔서 이미 반영됨, 사장님 확인 전 |
 | `shifts/{staffId}_{날짜}` | 사장님이 승인한 근무 바꾸기로 바뀐 그날 근무 (v47) `{ staffId, date, sc|null, kind:'swap', reqId, with }` — 앱·서버 schedFor가 요일별 근무표보다 먼저 봄 |
+| `msgs/{id}` | 사장님 ↔ 직원 1:1 메시지 (v48) `{ sid, from:owner|staff, text, tr(번역), lang:ko|vi, kind:msg|task, at, readAt, ackAt, via }` — task = 📌 업무 지시(직원 확인 ackAt), 90일 지나면 정리 |
 | `reports/{YYYY-MM}` | 세무사 전달 내역 (고친 금액·보낸 기록) |
 | `status/mail` | 마지막 메일 발송 결과 |
 | `status/backup` | 마지막 백업 시각 |
@@ -105,6 +106,7 @@
 | `rules` | 첫 화면 근무 규정 요약 카드 `{ on, absentLimit }` — 지각 규칙·무단 지각 기준은 `lateRule`에서 가져와 자동으로 만듦, absentLimit = 무단결근 퇴사 기준 (v45) | `{ on:true, absentLimit:2 }` |
 | `push` | 직원 휴대폰 알림 `{ on, pre, before }` — 지각 경고 알림, 지각 1회 이상인 직원에게 출근 before분 전 알림 (v46) | `{ on:true, pre:true, before:60 }` |
 | `shift` | 근무 바꾸기·휴무 신청 `{ on, leaveDays, post, postDays, remindHours }` (v47) — post: 급할 때(오늘부터 postDays일 안) 둘이 합의하면 먼저 바꾸고 보고, remindHours: 처리 안 한 요청 슬랙 다시 알림 간격 | `{ on:true, leaveDays:3, post:true, postDays:3, remindHours:3 }` |
+| `opush` | 사장님 휴대폰 알림 `{ on, ev:{ notyet, in, out, report, due, ot, shift, msg } }` (v48) — 슬랙(`slack`)과 따로 | `{ on:false, ev:{ … in:false, out:false } }` |
 | `otUnit` | 추가근무 인정 단위(분) | 10 |
 | `earlyClamp` | 일찍 와도 정해진 시각부터 계산 | true |
 | `otPremium` | 추가근무 1.5배 (5인 이상) | false |

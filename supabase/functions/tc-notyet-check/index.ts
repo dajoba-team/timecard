@@ -22,7 +22,7 @@
 //       (인증은 아래 코드에서 직접 확인해요)
 
 import { createClient } from "npm:@supabase/supabase-js@2.45.4";
-import { kstDate, notyetList, notyetMessage, punchEvents, punchMessage, reportEvents, reportMessage, dueEvents, dueMessage, otEvents, otMessage, shiftEvents, shiftMessage } from "./rules.mjs";
+import { kstDate, notyetList, notyetMessage, punchEvents, punchMessage, reportEvents, reportMessage, dueEvents, dueMessage, otEvents, otMessage, shiftEvents, shiftMessage, msgEvents, msgPayloadStaff, msgPayloadOwner, msgMessage } from "./rules.mjs";
 import { BACKUP_BUCKET, BACKUP_HOUR, BACKUP_KEEP_DAYS, backupName, buildBackup, kstDay, kstHour, oldBackupNames } from "./backup.mjs";
 import { sendPush } from "./webpush.mjs";
 import { pushCfg, pushPayload, preShiftEvents, warnPushEvents } from "./pushrules.mjs";
@@ -229,27 +229,50 @@ Deno.serve(async req => {
     const backup = await runBackup(now, store).catch(e => ({ ok: false, err: e instanceof Error ? e.message : String(e) }));
     // 직원 휴대폰 알림 (지각 경고·출근 전): 슬랙을 꺼 둬도 돌아요. 실패해도 슬랙 알림은 계속
     const push = await runPush(config, now).catch(e => { console.error("push", e); return { ok: false, err: e instanceof Error ? e.message : String(e) }; });
-    if (!config.slack || !config.slack.on) return json({ ok: true, skipped: "off", backup, push });
-    // 알림 종류별 켜기·끄기 (사장님 화면 현황 → 슬랙 알림). 없으면 모두 켜짐
-    const ev = { notyet: true, in: true, out: true, report: true, due: true, ot: true, shift: true, ...(config.slack.ev || {}) };
+    // 알림 받는 곳 두 가지 (v48): 슬랙(config.slack) · 사장님 휴대폰(config.opush, push_subs/owner_*). 종류별로 따로 켜고 끔
+    const slackOn = !!(config.slack && config.slack.on);
+    const ev: Record<string, boolean> = { notyet: true, in: true, out: true, report: true, due: true, ot: true, shift: true, msg: true, ...((config.slack && config.slack.ev) || {}) };
+    const op = { on: false, ...(config.opush || {}) };
+    const oev: Record<string, boolean> = { notyet: true, in: false, out: false, report: true, due: true, ot: true, shift: true, msg: true, ...(op.ev || {}) };
+    const vapid = vapidKeys();
+    const allSubs = vapid ? await listDocs("push_subs") as unknown as Sub[] : [];
+    const ownerSubs = op.on ? allSubs.filter(x => x.data.staffId === "owner") : [];
+    const opOn = ownerSubs.length > 0 && !!vapid;
+    const want = (k: string) => (slackOn && ev[k]) || (opOn && oev[k]);
 
     const ds = kstDate(now), ym = ds.slice(0, 7);
     const yds = kstDate(now - 86400000), yym = yds.slice(0, 7);   // 어제 (자정 넘은 퇴근)
     const staff = (await listDocs("staff")).map(d => ({ id: d.id, ...d.data }));
-    const punches = Object.fromEntries((await listDocs(`months/${ym}/punches`, `%\\_${ds}`)).map(d => [d.id, d.data]));
     const result: Record<string, unknown> = { ok: true, backup, push };
     const sentText: string[] = [];
+    const alertsCol = `months/${ym}/alerts`;
+
+    // 사장님 ↔ 직원 메시지 (v48): 받는 사람 휴대폰으로 (슬랙을 꺼 둬도). 직원 → 사장님은 슬랙에도 (아래 7번)
+    const msgItems = msgEvents({ msgs: Object.fromEntries((await listDocs("msgs")).filter(d => d.data && +d.data.at > now - 2 * 3600000).map(d => [d.id, d.data])), now });
+    if (vapid && msgItems.length) {
+      let n = 0;
+      for (const it of msgItems) {
+        const toOwner = it.m.from === "staff";
+        if (toOwner && !(opOn && oev.msg)) continue;
+        const { error } = await sb.from(DOCS).insert({ collection: alertsCol, id: "pm_" + it.id, data: { at: now, kind: "msg", ch: "push" } });
+        if (error) { if (error.code === "23505") continue; throw new Error(error.message); }
+        n += toOwner ? await pushTo(ownerSubs, "owner", msgPayloadOwner(it.m, staff), vapid) : await pushTo(allSubs, it.m.sid, msgPayloadStaff(it.m), vapid);
+      }
+      result.msgPush = n;
+    }
+    if (!slackOn && !opOn) return json({ ...result, skipped: "off" });
+
+    const punches = Object.fromEntries((await listDocs(`months/${ym}/punches`, `%\\_${ds}`)).map(d => [d.id, d.data]));
 
     // 중복 방지: 표시를 먼저 '추가'로 만들어서, 이미 있으면(다른 실행이 보냈으면) 건너뜀.
     // 못 보냈으면 표시를 지워서 다음 실행(5분 뒤)에 다시 시도
-    const alertsCol = `months/${ym}/alerts`;
-    const claim = async (id: string, kind: string) => {
-      const { error } = await sb.from(DOCS).insert({ collection: alertsCol, id, data: { at: now, kind, ch: "slack" } });
+    const claim = async (id: string, kind: string, ch = "slack") => {
+      const { error } = await sb.from(DOCS).insert({ collection: alertsCol, id, data: { at: now, kind, ch } });
       if (!error) return true;
       if (error.code === "23505") return false;   // 이미 보냄
       throw new Error(error.message);
     };
-    const sendOnce = async <T extends { key: string }>(items: T[], kind: string, message: (fresh: T[]) => string, label: (fresh: T[]) => string) => {
+    const sendSlackOnce = async <T extends { key: string }>(items: T[], kind: string, message: (fresh: T[]) => string, label: (fresh: T[]) => string) => {
       const fresh: T[] = [];
       for (const it of items) if (await claim(it.key, kind)) fresh.push(it);
       if (!fresh.length) return 0;
@@ -258,37 +281,61 @@ Deno.serve(async req => {
       sentText.push(label(fresh));
       return fresh.length;
     };
+    // 사장님 휴대폰: 슬랙과 같은 내용을 짧게 (첫 줄 = 제목, 다음 줄들 = 본문)
+    const ownerPushOnce = async <T extends { key: string }>(items: T[], kind: string, message: (fresh: T[]) => string) => {
+      const fresh: T[] = [];
+      for (const it of items) if (await claim("op_" + it.key, kind, "opush")) fresh.push(it);
+      if (!fresh.length) return 0;
+      const lines = message(fresh).replace(/[*_`]/g, "").split("\n").map(x => x.trim()).filter(Boolean);
+      await pushTo(ownerSubs, "owner", { title: lines[0] || "타임카드", body: lines.slice(1, 7).join("\n"), tag: "tc-owner-" + kind, url: "/" }, vapid!);
+      return fresh.length;
+    };
+    const sendOnce = async <T extends { key: string }>(items: T[], kind: string, evKey: string, message: (fresh: T[]) => string, label: (fresh: T[]) => string) => {
+      let n = 0;
+      if (slackOn && ev[evKey]) n = await sendSlackOnce(items, kind, message, label);
+      if (opOn && oev[evKey]) await ownerPushOnce(items, kind, message).catch(e => console.warn("owner push", e));
+      return n;
+    };
 
     // 1. 미출근 (표시 id는 예전과 같이 {직원}_{날짜})
-    if (ev.notyet) {
+    if (want("notyet")) {
       const due = notyetList({ config, staff, punches, now, shifts: await todayShifts(ds) }).map(i => ({ ...i, key: `${i.st.id}_${ds}` }));
-      result.notyet = await sendOnce(due, "notyet", f => notyetMessage(store, f, now), f => `${f.map(x => x.st.name).join(", ")} 미출근`);
+      result.notyet = await sendOnce(due, "notyet", "notyet", f => notyetMessage(store, f, now), f => `${f.map(x => x.st.name).join(", ")} 미출근`);
     }
     // 2. 출근·퇴근 (최근 1시간 안에 찍힌 것, 직원·날짜·출근/퇴근마다 한 번)
-    if (ev.in || ev.out) {
+    if (want("in") || want("out")) {
       const yPunches = yds === ds ? {} : Object.fromEntries((await listDocs(`months/${yym}/punches`, `%\\_${yds}`)).map(d => [d.id, d.data]));
-      const evs = punchEvents({ staff, punches: { ...yPunches, ...punches }, now }).filter(e => ev[e.kind as "in" | "out"]);
-      result.punch = await sendOnce(evs, "punch", f => punchMessage(store, f), f => f.map(x => `${x.st.name} ${x.kind === "in" ? "출근" : "퇴근"}`).join(", "));
+      const all = punchEvents({ staff, punches: { ...yPunches, ...punches }, now });
+      for (const k of ["in", "out"]) {
+        const evs = all.filter(e => e.kind === k);
+        if (evs.length) result[k] = await sendOnce(evs, "punch", k, f => punchMessage(store, f), f => f.map(x => `${x.st.name} ${x.kind === "in" ? "출근" : "퇴근"}`).join(", "));
+      }
     }
     // 3·4. 업무 보고 도착 / 마감 지남
-    if (ev.report || ev.due) {
+    if (want("report") || want("due")) {
       const reports = Object.fromEntries((await listDocs(`months/${ym}/task_reports`)).map(d => [d.id, d.data]));
       const tasks = Object.fromEntries((await listDocs("tasks")).map(d => [d.id, d.data]));
-      if (ev.report) result.report = await sendOnce(reportEvents({ reports, now }), "report", f => reportMessage(store, f, { tasks, staff }), f => `업무 보고 ${f.length}건`);
-      if (ev.due) result.due = await sendOnce(dueEvents({ tasks, staff, reports, now }), "due", f => dueMessage(store, f), f => `마감 지남: ${f.map(x => x.t.title).join(", ")}`);
+      if (want("report")) result.report = await sendOnce(reportEvents({ reports, now }), "report", "report", f => reportMessage(store, f, { tasks, staff }), f => `업무 보고 ${f.length}건`);
+      if (want("due")) result.due = await sendOnce(dueEvents({ tasks, staff, reports, now }), "due", "due", f => dueMessage(store, f), f => `마감 지남: ${f.map(x => x.t.title).join(", ")}`);
     }
 
     // 5. 추가근무 요청·보고 (오늘·어제 날짜 문서: ot/{직원}_{날짜})
-    if (ev.ot) {
+    if (want("ot")) {
       const ots = Object.fromEntries([...(await listDocs("ot", `%\\_${ds}`)), ...(yds === ds ? [] : await listDocs("ot", `%\\_${yds}`))].map(d => [d.id, d.data]));
-      result.ot = await sendOnce(otEvents({ ots, now }), "ot", f => otMessage(store, f, { staff }), f => `추가근무 ${f.length}건`);
+      result.ot = await sendOnce(otEvents({ ots, now }), "ot", "ot", f => otMessage(store, f, { staff }), f => `추가근무 ${f.length}건`);
     }
 
     // 6. 근무 바꾸기 승인 요청·⚡ 먼저 바꾸고 보고·휴무 신청 (v47): 바로 + 처리할 때까지 다시 알림
-    if (ev.shift && (!config.shift || config.shift.on !== false)) {
+    if (want("shift") && (!config.shift || config.shift.on !== false)) {
       const reqs = Object.fromEntries((await listDocs("shift_reqs")).filter(d => d.data && (d.data.status === "owner" || d.data.status === "post")).map(d => [d.id, d.data]));
       const evs = shiftEvents({ reqs, now, remindHours: (config.shift && config.shift.remindHours) || 3 });
-      result.shift = await sendOnce(evs, "shift", f => shiftMessage(store, f, { staff }), f => `근무 요청 ${new Set(f.map(x => x.id)).size}건`);
+      result.shift = await sendOnce(evs, "shift", "shift", f => shiftMessage(store, f, { staff }), f => `근무 요청 ${new Set(f.map(x => x.id)).size}건`);
+    }
+
+    // 7. 직원 → 사장님 메시지 슬랙 (사장님 휴대폰 알림은 위에서)
+    if (slackOn && ev.msg) {
+      const toOwner = msgItems.filter(x => x.m.from === "staff");
+      if (toOwner.length) result.msg = await sendSlackOnce(toOwner, "msg", f => msgMessage(store, f, { staff }), f => `직원 메시지 ${f.length}건`);
     }
 
     if (sentText.length) await logStatus({ ok: true, kind: "events", text: sentText.join(" / ") });

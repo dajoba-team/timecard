@@ -213,3 +213,36 @@ export function shiftMessage(storeName, events, { staff = [] } = {}) {
   lines.push("", `사장님 화면 → *근무표* 탭에서 ${[needOk && "승인·거절", needSeen && "확인·되돌리기"].filter(Boolean).join(" / ")} 해 주세요. 처리할 때까지 다시 알려 드려요.`);
   return lines.join("\n");
 }
+
+// ===== 사장님 ↔ 직원 메시지 (v48) =====
+// 앱 msgs/ 문서: { sid(직원), from:'owner'|'staff', text, tr(번역), lang:'ko'|'vi', kind:'msg'|'task', at }
+// 최근 1시간 안의 새 메시지 → 받는 사람 휴대폰 알림 (사장님 → 직원 휴대폰 / 직원 → 사장님 휴대폰·슬랙). 같은 건 한 번만
+export const MSG_WINDOW = 60 * 60000;
+export function msgEvents({ msgs = {}, now, windowMs = MSG_WINDOW }) {
+  const out = [];
+  for (const [id, m] of Object.entries(msgs)) {
+    if (!m || !m.sid || !m.text) continue;
+    const t = +m.at || 0;
+    if (t && t <= now + 60000 && now - t <= windowMs) out.push({ id, m, key: `msg_${id}` });
+  }
+  return out.sort((a, b) => a.m.at - b.m.at);
+}
+const koOf = m => m.lang === "ko" ? m.text : (m.tr || m.text);
+const viOf = m => m.lang === "vi" ? m.text : (m.tr || m.text);
+const cut = (s, n = 160) => { s = String(s || ""); return s.length > n ? s.slice(0, n) + "…" : s; };
+// 사장님 → 직원 휴대폰 (베트남어 먼저, 한국어 함께)
+export function msgPayloadStaff(m) {
+  const task = m.kind === "task";
+  const vi = viOf(m), ko = koOf(m);
+  return { title: task ? "📌 Việc cần làm · 사장님 업무 지시" : "💬 Chủ quán · 사장님 메시지", body: vi === ko ? cut(vi) : `${cut(vi)}\n${cut(ko, 100)}`, strong: task, tag: "tc-msg", url: "/" };
+}
+// 직원 → 사장님 휴대폰 (한국어, 번역이면 원문 함께)
+export function msgPayloadOwner(m, staff = []) {
+  const name = (staff.find(s => s.id === m.sid) || {}).name || "직원", ko = koOf(m);
+  return { title: `💬 ${name}`, body: ko === m.text ? cut(ko) : `${cut(ko)}\n(원문: ${cut(m.text, 100)})`, tag: `tc-msg-${m.sid}`, url: "/" };
+}
+// 직원 → 사장님 슬랙
+export function msgMessage(storeName, events, { staff = [] } = {}) {
+  const nm = sid => (staff.find(s => s.id === sid) || {}).name || "직원";
+  return [`*[${storeName}] 💬 직원 메시지*`, ...events.map(e => { const ko = koOf(e.m); return `*${nm(e.m.sid)}*: ${ko}${ko !== e.m.text ? `  _(원문: ${e.m.text})_` : ""}`; }), "", "사장님 화면 → 현황 → 직원 이름을 누르면 답장할 수 있어요."].join("\n");
+}

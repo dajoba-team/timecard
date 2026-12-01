@@ -588,6 +588,36 @@ table.t{width:100%;border-collapse:collapse;font-size:14px}
 .shhome{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin:0 0 10px}
 .shhome>div{flex:1;min-width:180px}
 .shhome .hot{flex-basis:100%;color:var(--amber);font-weight:700}
+/* 사장님 ↔ 직원 메시지 (v48) */
+.bname{border:0;background:none;padding:0;font:inherit;color:inherit;cursor:pointer;display:inline-flex;align-items:center;gap:4px}
+.bname:hover b{text-decoration:underline}
+.mico{font-size:13px;opacity:.75;position:relative}
+.mico i{font-style:normal;position:absolute;top:-7px;right:-10px;min-width:16px;height:16px;padding:0 4px;border-radius:8px;background:var(--red);color:#fff;font-size:10px;line-height:16px;text-align:center;font-weight:800}
+.npop-card.mchat{max-width:560px;display:flex;flex-direction:column;gap:10px}
+.mhead{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:17px}
+.mthread{display:flex;flex-direction:column;gap:8px;max-height:46vh;min-height:120px;overflow-y:auto;padding:10px;background:var(--soft);border-radius:12px}
+.mchat.staff .mthread{max-height:52vh}
+.mb{max-width:82%;padding:8px 12px;border-radius:14px;background:var(--card);border:1px solid var(--line);align-self:flex-start;display:grid;gap:3px;text-align:left}
+.mb.me{align-self:flex-end;background:var(--stamp);color:#fff;border-color:var(--stamp)}
+.mb.me .morig,.mb.me .mfoot{color:rgba(255,255,255,.8)}
+.mb.task{border:2px solid var(--amber)}
+.mb.me.task{box-shadow:0 0 0 2px var(--amber)}
+.mtag{font-size:11px;font-weight:800;color:var(--amber)}
+.mb.me .mtag{color:#ffd99a}
+.mtext{font-size:15px;line-height:1.5;white-space:pre-wrap;word-break:break-word}
+.morig{font-size:12px;color:var(--muted);white-space:pre-wrap;border-top:1px dashed currentColor;padding-top:3px;opacity:.85}
+.mfoot{font-size:11px;color:var(--muted)}
+.mfoot .ack{color:var(--green)}
+.mb.me .mfoot .ack{color:#c8f7d8}
+.mfoot .wait{color:var(--amber)}
+.mb.me .mfoot .wait{color:#ffe08a}
+.mquick{display:flex;flex-wrap:wrap;gap:6px}
+.chipbtn{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:6px 10px;font:inherit;font-size:13px;cursor:pointer;text-align:left}
+.chipbtn:hover{border-color:var(--stamp)}
+.mcompose{display:grid;gap:8px}
+.mcompose textarea{font:inherit;font-size:15px;padding:10px;border:1px solid var(--line);border-radius:10px;resize:vertical;min-height:56px;background:var(--card);color:var(--ink)}
+.mhome{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 10px;text-align:left}
+.mhome>div{flex:1;min-width:180px}
 .shmd.mine{min-height:58px;align-items:center;text-align:center}
 .shmd.mine.on{background:var(--blue-soft, #e8eefc);border-color:var(--stamp)}
 .shmine{font-size:12px;line-height:1.25;font-weight:700;font-family:var(--mono, monospace)}
@@ -760,7 +790,8 @@ const DEFAULT_CONFIG = { storeName:'우리 가게', ownerPin:'0000', masterPin:'
   lateRule:{ since:'2026-12-01', limit:3 },
   rules:{ on:true, absentLimit:2 },
   push:{ on:true, pre:true, before:60 },
-  shift:{ on:true, leaveDays:3, post:true, postDays:3, remindHours:3 },   // post: 급할 때(postDays일 안) 먼저 바꾸고 보고 허용, remindHours: 처리 안 한 요청·보고 슬랙 다시 알림 간격   // 근무 바꾸기·휴무 신청 (v47): 직원이 요청 → (바꾸기는 상대 수락) → 사장님 승인. 휴무는 leaveDays일 전까지   // 직원 휴대폰 알림 (v46): 지각 경고(1회 약한·한 번 남으면 강한) + 지각 1회 이상인 직원에게 출근 before분 전 알림   // 첫 화면 근무 규정 요약 카드 (v45): 지각 규칙·무단 지각 기준은 lateRule에서, 무단결근 퇴사 기준만 여기   // 새 지각 규칙 (v42): since부터 정해진 출근 시각을 1분이라도 넘으면 지각(봐주는 시간 없음), 무단 지각 limit회 = 퇴사 기준, 한 달 동안 지각 없으면 0회로. since 비우면 예전 방식
+  shift:{ on:true, leaveDays:3, post:true, postDays:3, remindHours:3 },
+  opush:{ on:false, ev:{ notyet:true, in:false, out:false, report:true, due:true, ot:true, shift:true, msg:true } },   // 사장님 휴대폰 알림 (v48): 슬랙과 따로. 출근·퇴근은 많아서 처음엔 끔   // post: 급할 때(postDays일 안) 먼저 바꾸고 보고 허용, remindHours: 처리 안 한 요청·보고 슬랙 다시 알림 간격   // 근무 바꾸기·휴무 신청 (v47): 직원이 요청 → (바꾸기는 상대 수락) → 사장님 승인. 휴무는 leaveDays일 전까지   // 직원 휴대폰 알림 (v46): 지각 경고(1회 약한·한 번 남으면 강한) + 지각 1회 이상인 직원에게 출근 before분 전 알림   // 첫 화면 근무 규정 요약 카드 (v45): 지각 규칙·무단 지각 기준은 lateRule에서, 무단결근 퇴사 기준만 여기   // 새 지각 규칙 (v42): since부터 정해진 출근 시각을 1분이라도 넘으면 지각(봐주는 시간 없음), 무단 지각 limit회 = 퇴사 기준, 한 달 동안 지각 없으면 0회로. since 비우면 예전 방식
   phoneReq:{ on:false, deadline:'' } };   // 직원 휴대폰 연결 필수 (v38): 켜면 기한까지 모든 직원이 휴대폰 연결   // 출퇴근 평가 시작일 (v34): 이 날 전은 시험 기간이라 지각·결근·점수에서 뺌 (일한 시간은 급여에 그대로)   // 팀 목표 (v32): 가게 전체 정시 출근률   // 추가근무 승인제 (v27): 켜면 since 날짜부터 승인된 추가근무만 급여에 넣음
 const TABS = [['now','현황'],['tasks','업무 보고'],['award','동기부여'],['sched','근무표'],['records','출퇴근 기록'],['timecard','근무 집계'],['contract','근로계약'],['staff','직원·설정'],['payroll','인건비·급여']];
 const S = {
@@ -779,6 +810,7 @@ const S = {
   // 업무 지시·사진 보고: tasks 지시·공지 / treads 읽음 / trep[YYYY-MM] 그달 보고 (아래 '업무 지시·사진 보고' 참고)
   ots:new Map(), otForm:null, otEdit:null,
   badges:new Map(), thanks:new Map(), growthNews:{}, thForm:null,
+  msgs:[], chatSid:null, msgDraft:'', msgBusy:false,   // 사장님 ↔ 직원 메시지 (v48): msgs/, 사장님 대화창 직원, 쓰던 글
   shifts:new Map(), shreqs:[], shForm:null, shWeek:'', shMonth:'', shView:'month', shSel:'', shMine:false,   // 근무표·근무 바꾸기·휴무 신청 (v47): shifts/ 바뀐 근무, shift_reqs/ 요청, 요청 입력, 보고 있는 주(월요일)
   strikes:new Map(), pushSubs:[],   // 무단 지각 요약 strikes/{직원} (서버 알림·경고 확인용), 직원 휴대폰 알림 구독 push_subs/ (v46)
   plinks:new Map(),   // 직원 휴대폰 연결 기록 phone_links/{직원} (v38)   // 동기부여(v32): 배지·신기록, 동료 고마워요, 방금 받은 배지, 고마워요 입력   // 추가근무 요청·승인: ot/{직원}_{날짜}, 직원 요청 입력, 사장님 '시간 바꿔 승인' 입력
@@ -790,7 +822,7 @@ const S = {
 const cfg = () => ({ ...DEFAULT_CONFIG, ...S.config, rates:{ ...DEFAULT_CONFIG.rates, ...(S.config.rates||{}) },
   mail:{ ...DEFAULT_CONFIG.mail, ...(S.config.mail||{}), ev:{ ...DEFAULT_CONFIG.mail.ev, ...(S.config.mail?.ev||{}) } },
   photo:{ ...DEFAULT_CONFIG.photo, ...(S.config.photo||{}) }, slack:{ ...DEFAULT_CONFIG.slack, ...(S.config.slack||{}) },
-  biz:{ ...DEFAULT_CONFIG.biz, ...(S.config.biz||{}) }, contract:{ ...DEFAULT_CONFIG.contract, ...(S.config.contract||{}) }, tax:{ ...DEFAULT_CONFIG.tax, ...(S.config.tax||{}) }, geo:{ ...DEFAULT_CONFIG.geo, ...(S.config.geo||{}) }, award:{ ...DEFAULT_CONFIG.award, ...(S.config.award||{}) }, ot:{ ...DEFAULT_CONFIG.ot, ...(S.config.ot||{}) }, team:{ ...DEFAULT_CONFIG.team, ...(S.config.team||{}) }, phoneReq:{ ...DEFAULT_CONFIG.phoneReq, ...(S.config.phoneReq||{}) }, lateRule:{ ...DEFAULT_CONFIG.lateRule, ...(S.config.lateRule||{}) }, rules:{ ...DEFAULT_CONFIG.rules, ...(S.config.rules||{}) }, push:{ ...DEFAULT_CONFIG.push, ...(S.config.push||{}) }, shift:{ ...DEFAULT_CONFIG.shift, ...(S.config.shift||{}) } });
+  biz:{ ...DEFAULT_CONFIG.biz, ...(S.config.biz||{}) }, contract:{ ...DEFAULT_CONFIG.contract, ...(S.config.contract||{}) }, tax:{ ...DEFAULT_CONFIG.tax, ...(S.config.tax||{}) }, geo:{ ...DEFAULT_CONFIG.geo, ...(S.config.geo||{}) }, award:{ ...DEFAULT_CONFIG.award, ...(S.config.award||{}) }, ot:{ ...DEFAULT_CONFIG.ot, ...(S.config.ot||{}) }, team:{ ...DEFAULT_CONFIG.team, ...(S.config.team||{}) }, phoneReq:{ ...DEFAULT_CONFIG.phoneReq, ...(S.config.phoneReq||{}) }, lateRule:{ ...DEFAULT_CONFIG.lateRule, ...(S.config.lateRule||{}) }, rules:{ ...DEFAULT_CONFIG.rules, ...(S.config.rules||{}) }, push:{ ...DEFAULT_CONFIG.push, ...(S.config.push||{}) }, shift:{ ...DEFAULT_CONFIG.shift, ...(S.config.shift||{}) }, opush:{ ...DEFAULT_CONFIG.opush, ...(S.config.opush||{}), ev:{ ...DEFAULT_CONFIG.opush.ev, ...(S.config.opush?.ev||{}) } } });
 const staffById = id => S.staff.find(s => s.id === id);
 const activeStaff = () => S.staff.filter(s => s.active !== false);
 
@@ -1077,6 +1109,26 @@ function regSW(){ try { if (typeof navigator === 'undefined' || !navigator.servi
 async function pushOn(){
   const me = staffById(S.phone.staffId);
   if (!me || !S.db) return;
+  return pushSubscribe(me.id, me.name, 'pushId');
+}
+// 사장님 휴대폰 알림 (v48): push_subs/owner_{기기} — 슬랙과 같은 알림 + 직원 메시지
+const OPUSH_EV = [['notyet', '⏰ 미출근 (지각 의심)'], ['in', '출근'], ['out', '퇴근'], ['report', '📷 업무 보고 도착'], ['due', '⌛ 업무 마감 지남'], ['ot', '⏱ 추가근무 요청·보고'], ['shift', '📅 근무 바꾸기·휴무 (처리할 때까지 다시)'], ['msg', '💬 직원 메시지']];
+const myOwnerSub = () => { const id = store.get('pushIdOwner'); return id ? S.pushSubs.find(s => s.id === id && s.staffId === 'owner') : null; };
+function ownerPushBar(){
+  const o = cfg().opush, n = pushSubsOf('owner').length, mine = typeof Notification !== 'undefined' && Notification.permission === 'granted' && myOwnerSub();
+  const can = pushSupport(), iosHint = !can && isIOS() && !isStandalone();
+  return `<div class="alertbar mailbar ${o.on && n ? 'on' : ''}" id="opushBar">
+    <span>🔔 <b>사장님 휴대폰 알림 ${o.on ? '켜짐' : '꺼짐'}</b> — ${o.on ? `알림 받는 기기 ${n}대${mine ? ' (이 기기 포함)' : ''}. 슬랙과 따로 켜고 끌 수 있어요.` : '켜면 슬랙 없이도 이 휴대폰(타임카드 앱)으로 알림이 와요.'}
+      ${o.on ? `<span class="row" style="margin-top:6px;gap:12px">${OPUSH_EV.map(([k, l]) => `<label class="check" style="font-size:13px!important"><input type="checkbox" name="opushEv" value="${k}" ${o.ev[k] ? 'checked' : ''}> ${l}</label>`).join('')}</span>` : ''}
+      ${iosHint ? '<small class="mailst">아이폰은 홈 화면에 설치한 타임카드 앱에서 켤 수 있어요 (공유 → 홈 화면에 추가).</small>' : ''}</span>
+    <span class="spacer"></span>
+    ${can && !mine ? '<button class="btn sm pri" data-act="opushOn">이 휴대폰으로 알림 받기</button>' : ''}
+    ${mine ? '<button class="btn sm" data-act="opushTest">시험 알림</button>' : ''}
+    ${o.on ? '<button class="btn sm" data-act="opushOff">끄기</button>' : ''}
+  </div>`;
+}
+async function pushSubscribe(sid, name, storeKey){   // 직원(pushId)·사장님(pushIdOwner) 공통
+  if (!S.db) return;
   if (!pushSupport()){ toast('알림을 켜지 못했어요', isIOS() ? '아이폰은 홈 화면에 설치한 앱에서 켤 수 있어요 · iPhone: hãy mở ứng dụng trên màn hình chính' : '이 브라우저는 알림을 지원하지 않아요', 'warn'); return; }
   try {
     const perm = await Notification.requestPermission();
@@ -1084,24 +1136,27 @@ async function pushOn(){
     const reg = await navigator.serviceWorker.register('/sw.js');
     await navigator.serviceWorker.ready;
     const sub = (await reg.pushManager.getSubscription()) || await reg.pushManager.subscribe({ userVisibleOnly:true, applicationServerKey: b64uBytes(VAPID_PUBLIC) });
-    const j = sub.toJSON(), id = `${me.id}_${hashStr(j.endpoint)}`, old = store.get('pushId');
+    const j = sub.toJSON(), id = `${sid}_${hashStr(j.endpoint)}`, old = store.get(storeKey);
     if (old && old !== id) S.db.doc('push_subs/' + old).delete().catch(() => {});
-    await write(() => S.db.doc('push_subs/' + id).set({ staffId:me.id, name:me.name, sub:{ endpoint:j.endpoint, keys:j.keys }, at:Date.now(), ua:(navigator.userAgent || '').slice(0, 120) }));
-    store.set('pushId', id);
-    toast('🔔 알림을 켰어요', '지각이 생기면 경고·출근 전 알림이 와요 · Sẽ có cảnh báo khi đi muộn', 'ok');
+    await write(() => S.db.doc('push_subs/' + id).set({ staffId:sid, name, sub:{ endpoint:j.endpoint, keys:j.keys }, at:Date.now(), ua:(navigator.userAgent || '').slice(0, 120) }));
+    store.set(storeKey, id);
+    toast('🔔 알림을 켰어요', sid === 'owner' ? '고른 알림이 이 휴대폰으로 와요' : '사장님 메시지·지각 경고가 휴대폰으로 와요 · Tin nhắn chủ quán & cảnh báo sẽ báo về điện thoại', 'ok');
   } catch (e){ console.warn('push', e); toast('알림을 켜지 못했어요', '잠시 뒤 다시 눌러 주세요 · Hãy thử lại sau', 'warn'); }
   render(true);
+}
+async function opushOn(){   // 사장님: 이 휴대폰으로 받기 = 설정 켜기 + 기기 등록
+  if (!cfg().opush.on) await write(() => S.db.doc('config/main').set({ ...S.config, opush:{ ...cfg().opush, on:true } }));
+  return pushSubscribe('owner', '사장님', 'pushIdOwner');
 }
 async function pushTestSend(sid){
   try { const r = await window.tcStore.invoke('tc-notyet-check', { pushTest: sid }); toast(r?.sent ? '시험 알림을 보냈어요' : '시험 알림을 보내지 못했어요', r?.sent ? `${r.sent}대 · ${r.sent} máy` : '알림을 다시 켜 주세요 · Hãy bật lại thông báo', r?.sent ? 'ok' : 'warn'); }
   catch { toast('시험 알림을 보내지 못했어요', '잠시 뒤 다시 해 주세요', 'warn'); }
 }
-function pushCard(me){
-  if (!cfg().push.on) return '';
+function pushCard(me){   // 지각 경고를 꺼 둬도 사장님 메시지 알림 때문에 늘 보여 줌 (v48)
   if (!pushSupport()) return isIOS() && !isStandalone() ? `<div class="pushcard muted"><span class="small">${BI('🔔 아이폰은 <b>홈 화면에 설치한 타임카드 앱</b>에서 알림을 켤 수 있어요 (공유 → 홈 화면에 추가)', '🔔 iPhone: bật thông báo trong <b>ứng dụng đã thêm vào màn hình chính</b> (Chia sẻ → Thêm vào MH chính)')}</span></div>` : '';
   if (Notification.permission === 'denied') return `<div class="pushcard muted"><span class="small">${BI('🔕 알림이 막혀 있어요 — 휴대폰 설정에서 이 앱의 알림을 허용해 주세요', '🔕 Thông báo đang bị chặn — hãy cho phép trong cài đặt điện thoại')}</span></div>`;
   if (Notification.permission === 'granted' && myPushSub(me)) return `<div class="pushok small">${BI('🔔 알림 받는 중', '🔔 Đang nhận thông báo')} <button class="linkbtn" data-act="pushTest">${BI('시험 알림', 'Thử')}</button></div>`;
-  return `<div class="pushcard"><div>${BI('🔔 <b>알림 켜기</b> — 지각이 생기면 경고와 출근 전 알림이 휴대폰으로 와요', '🔔 <b>Bật thông báo</b> — nhận cảnh báo đi muộn & nhắc giờ vào ca')}</div><button class="btn pri" data-act="pushOn">${BI('알림 켜기', 'Bật thông báo')}</button></div>`;
+  return `<div class="pushcard"><div>${BI('🔔 <b>알림 켜기</b> — 사장님 메시지, 지각 경고, 출근 전 알림이 휴대폰으로 와요', '🔔 <b>Bật thông báo</b> — nhận tin nhắn chủ quán, cảnh báo đi muộn & nhắc giờ vào ca')}</div><button class="btn pri" data-act="pushOn">${BI('알림 켜기', 'Bật thông báo')}</button></div>`;
 }
 function strikeMine(st){   // 직원 화면 (한국어·베트남어)
   const R = cfg().lateRule;
@@ -1537,7 +1592,9 @@ function render(force){
   // 화면을 먼저 만든 뒤(그리는 중에 단계가 바뀔 수 있음) 맨 위에 [← 뒤로] [⌂ 처음으로]
   const html = S.mode === 'phone' ? phoneView() : S.mode === 'kiosk' ? kioskView() : !S.unlocked ? lockView()
     : ({ now:nowView, tasks:tasksView, award:awardView, sched:schedOwnerView, records:recordsView, timecard:timecardView, payroll:payrollView, contract:contractView, staff:staffView }[S.tab] || nowView)();
+  const ae = typeof document !== 'undefined' ? document.activeElement : null, keep = ae && ae.id === 'msgText' ? [ae.selectionStart, ae.selectionEnd] : null;   // 메시지 쓰는 중에 새 글이 와도 입력칸 그대로 (v48)
   v.innerHTML = navBar() + html;
+  if (keep){ const t = $('#msgText'); if (t && t.focus){ t.focus(); try { t.setSelectionRange(keep[0], keep[1]); } catch {} } }
   seasonFx(S.mode === 'kiosk' && S.kiosk.step === 'list' ? seasonNow() : null);   // 눈 내림은 태블릿 첫 화면에서만
   if (S.mode !== 'owner') attachCam();
   initSigs();
@@ -1761,8 +1818,10 @@ function kioskView(){
       body = (pr.length ? `<div class="shbox hot" style="text-align:left">${BI(`🙋 <b>${esc(pr[0].fromName || shName(pr[0].from))}</b>님이 ${dLabel(pr[0].date)[0]} 근무를 바꿔 달라고 해요${pr.length > 1 ? ` (외 ${pr.length - 1}건)` : ''}`, `🙋 <b>${esc(pr[0].fromName || shName(pr[0].from))}</b> nhờ đổi ca ${dLabel(pr[0].date)[1]}${pr.length > 1 ? ` (+${pr.length - 1})` : ''}`)}<button class="btn pri" data-act="shOpen">${BI('확인하기', 'Xem')}</button></div>` : '') + body
         + `<button class="linkbtn" data-act="shOpen">${BI('📅 근무표 · 근무 바꾸기 · 휴무 신청', '📅 Lịch làm · Đổi ca · Xin nghỉ')}</button>`;   // 신청 단추 3개는 근무표 화면 안에만 (v47.5, 대표님)
     }
+    if (!k.master){ body = msgHomeCard(st) + body + `<button class="linkbtn" data-act="msgOpen">${BI('💬 사장님께 메시지', '💬 Nhắn cho chủ quán')}</button>`; }   // 1:1 메시지 (v48)
     return clock + `<div class="kpanel"><h2>${TV('{name}님', { name:st.name })}</h2>${k.master ? `<p><span class="chip amber">${TV('사장님 마스터 번호로 들어왔어요 · 대리 입력으로 기록돼요')}</span></p>` : ''}${body}${mySummary(st)}<button class="linkbtn" data-act="kCancel">${T('처음으로')}</button></div>`;
   }
+  if (k.step === 'msg') return clock + `<div class="kpanel wide"><h2>${BI('💬 사장님과 메시지', '💬 Tin nhắn với chủ quán')}</h2>${staffChatPanel(st)}<button class="linkbtn" data-act="msgBack">${BI('← 돌아가기', '← Quay lại')}</button></div>`;   // v48
   if (k.step === 'sched') return clock + `<div class="kpanel wide shpanel"><h2>${BI('📅 근무표', '📅 Lịch làm việc')}</h2>${shStaffPanel(st)}<button class="linkbtn" data-act="shBack">${BI('← 돌아가기', '← Quay lại')}</button></div>`;   // v47
   if (k.step === 'contract'){ const html = kioskContract(st); if (html) return html; resetKiosk(); return kioskView(); }
   if (['notices', 'remind', 'outwarn', 'end'].includes(k.step)) return kioskTaskStep(st, clock);   // 업무 지시·사진 보고
@@ -1840,8 +1899,8 @@ function buildFeed(today, now){
   return items.sort((a, b) => b.t - a.t);
 }
 // 슬랙 알림 종류 (서버 함수 tc-notyet-check가 보냄). config/main slack.ev에 켜기·끄기, 없으면 모두 켜짐
-const SLACK_EV = [['notyet','미출근 (지각)'],['in','출근'],['out','퇴근'],['report','업무 보고 도착'],['due','업무 마감 지남'],['ot','추가근무 요청·보고'],['shift','근무 바꾸기·휴무 (처리할 때까지 다시 알림)']];
-const slackEv = () => ({ notyet:true, in:true, out:true, report:true, due:true, ot:true, shift:true, ...(cfg().slack.ev || {}) });
+const SLACK_EV = [['notyet','미출근 (지각)'],['in','출근'],['out','퇴근'],['report','업무 보고 도착'],['due','업무 마감 지남'],['ot','추가근무 요청·보고'],['shift','근무 바꾸기·휴무 (처리할 때까지 다시 알림)'],['msg','직원 메시지']];
+const slackEv = () => ({ notyet:true, in:true, out:true, report:true, due:true, ot:true, shift:true, msg:true, ...(cfg().slack.ev || {}) });
 function slackBar(){   // 현황 탭의 슬랙 알림 칸 (직원이 없을 때도 보여서 시험 알림을 먼저 해 볼 수 있게)
   const k = cfg().slack, ev = slackEv();
   return `<div class="alertbar mailbar ${k.on ? 'on' : ''}" id="slackBar">
@@ -1856,7 +1915,7 @@ function slackBar(){   // 현황 탭의 슬랙 알림 칸 (직원이 없을 때�
 // 출퇴근을 찍거나 업무 보고를 보낸 직후 서버에 '지금 확인해 줘' (5분 기다리지 않게). 실패해도 5분 뒤 예약 실행이 보냄
 let slackKickT = null;
 function slackKick(){
-  if ((!cfg().slack.on && !cfg().push.on) || !window.tcStore?.invoke) return;   // 직원 휴대폰 알림(지각 경고)도 같은 서버 함수가 바로 보냄 (v46)
+  if ((!cfg().slack.on && !cfg().push.on && !cfg().opush.on) || !window.tcStore?.invoke) return;   // + 사장님 휴대폰 알림 (v48)   // 직원 휴대폰 알림(지각 경고)도 같은 서버 함수가 바로 보냄 (v46)
   clearTimeout(slackKickT);
   slackKickT = setTimeout(() => { window.tcStore.invoke('tc-notyet-check', { kick:true }).catch(e => console.warn('slack kick', e)); }, 1500);
 }
@@ -1890,6 +1949,7 @@ function nowView(){
   return `
   ${reportReminder()}
   ${otReminder()}
+  ${msgReminderOwner()}
   ${shReminder()}
   ${strikeReminder()}
   <div class="alertbar">
@@ -1905,6 +1965,7 @@ function nowView(){
     <button class="btn sm ${m.on ? '' : 'pri'}" role="switch" aria-checked="${m.on}" data-act="mailToggle">${m.on ? '메일 알림 끄기' : '메일 알림 켜기'}</button>
   </div>`; })()}
   ${slackBar()}
+  ${ownerPushBar()}
   <div class="stats">
     <div class="stat blue"><small>지금 근무 중</small><b>${working}</b><em> / 오늘 예정 ${sched}명</em></div>
     <div class="stat ${late ? 'red' : ''}"><small>오늘 지각</small><b>${late}</b><em>명</em></div>
@@ -1917,7 +1978,8 @@ function nowView(){
         const p = op || r.p;
         const dotc = r.status === 'notyet' || r.status === 'absent' ? 'late' : r.late ? 'late' : op ? 'working' : r.status === 'done' ? 'done' : '';
         const times = p && p.in ? `${fmtT(p.in)} → ${p.out ? fmtT(p.out, p.date) : '근무 중'}` : '';
-        return `<div class="bitem"><span class="dot ${dotc}"></span><div><b>${esc(st.name)}</b> <span class="small muted">${esc(st.position || '')}</span>
+        const un = msgUnreadOwner(st.id);   // 이름 누르면 1:1 메시지 (v48)
+        return `<div class="bitem"><span class="dot ${dotc}"></span><div><button class="bname" data-act="chatOpen" data-id="${esc(st.id)}" title="${esc(st.name)}에게 메시지"><b>${esc(st.name)}</b> <span class="mico">💬${un ? `<i>${un}</i>` : ''}</span></button> <span class="small muted">${esc(st.position || '')}</span>
           <div class="sub">${r.sc ? `예정 ${r.sc.start}–${r.sc.end}` : '정해진 근무 없음'}${times ? ` · 실제 ${times}` : ''}${op ? ` · ${fmtH(dayCalc(st, op.date, now).worked)}째` : ''}</div>
           ${p && (p.inPhoto !== undefined || p.outPhoto !== undefined) ? `<div class="sub" style="margin-top:4px">${p.inPhoto !== undefined ? `출근${photoBits(p, 'in')}` : ''}${p.outPhoto !== undefined ? ` &nbsp;퇴근${photoBits(p, 'out')}` : ''}</div>` : ''}</div>
           <div>${op && op.date !== today ? '<span class="chip blue">근무 중 (어제부터)</span>' : statusChips(r)}</div></div>`;
@@ -1926,7 +1988,7 @@ function nowView(){
     <section class="panel"><h3>오늘 알림 <small>${feed.length}건</small></h3>
       ${feed.length ? `<ul class="feed">${feed.map(f => `<li class="${f.cls}"><time>${fmtT(f.t)}</time><span>${f.text}</span></li>`).join('')}</ul>` : '<p class="muted small">아직 오늘 기록이 없어요.</p>'}
     </section>
-  </div>`;
+  </div>${S.chatSid ? ownerChatModal() : ''}`;
 }
 
 /* ---------- 출퇴근 기록 (일·월·년) ---------- */
@@ -3605,7 +3667,7 @@ function phoneView(){
   return `<div class="phone tr">
     <div class="phead"><span class="mark">IN</span><div><b>${TV('{name}님', { name:me.name })}</b><div class="small muted">${me.position ? `${esc(me.position)} · ` : ''}${fmtDateK(ds)}</div></div><button class="linkbtn" data-act="phSwitch">${TV('다른 사람')}</button></div>
     ${pinBoard(me)}
-    ${(phoneHeartbeat(me), '')}${installCard()}${pushCard(me)}${phonePunchCard(me)}${P.tab === 'sched' ? '' : shHomeCard(me)}
+    ${(phoneHeartbeat(me), '')}${installCard()}${P.tab === 'msg' ? '' : msgHomeCard(me)}${pushCard(me)}${phonePunchCard(me)}${P.tab === 'sched' ? '' : shHomeCard(me)}
     ${(() => { const w = warnPending(me); return w ? warnPopup(w) : ''; })()}
     ${otKioskBit(me) || otStaffLine(me)}
     ${myScoreCard(me)}
@@ -3613,8 +3675,9 @@ function phoneView(){
       <button role="tab" aria-selected="${P.tab === 'tasks'}" data-act="phTab" data-v="tasks">${TV('오늘 할 일')} ${todo.length ? `(${todo.length})` : ''}</button>
       <button role="tab" aria-selected="${P.tab === 'notices'}" data-act="phTab" data-v="notices">${TV('공지')} ${unread ? '<span class="rdot" aria-label="안 읽음"></span>' : ''}</button>
       ${cfg().shift.on ? `<button role="tab" aria-selected="${P.tab === 'sched'}" data-act="phTab" data-v="sched">${LV('📅 근무표', '📅 Lịch')} ${shPeerFor(me).length ? '<span class="rdot" aria-label="새 요청"></span>' : ''}</button>` : ''}
+      <button role="tab" aria-selected="${P.tab === 'msg'}" data-act="phTab" data-v="msg">${LV('💬 사장님', '💬 Chủ quán')} ${msgUnreadStaff(me.id) || msgOpenTasks(me.id).length ? '<span class="rdot" aria-label="새 메시지"></span>' : ''}</button>
     </div>
-    ${P.tab === 'sched' && cfg().shift.on ? `<div class="shpanel">${shStaffPanel(me)}</div>` : P.tab === 'tasks'
+    ${P.tab === 'msg' ? staffChatPanel(me) : P.tab === 'sched' && cfg().shift.on ? `<div class="shpanel">${shStaffPanel(me)}</div>` : P.tab === 'tasks'
       ? (todo.length ? todo.map(t => { const x = trStatus(t, me, ds), [cls] = TR_STATUS[x.s], n = t.minPhotos || 1, sent = x.r?.sentAt ? fmtT(x.r.sentAt) : '';
           return `<button class="pcard" data-act="phOpen" data-id="${esc(t.id)}"><div class="ttop"><b>${taskTitle(t)}</b><span class="chip ${cls}">${TV(lab[x.s])}</span></div><div class="sub">${BI(esc(`${t.due ? `${t.due}까지 · ` : ''}사진 ${n}장 이상${sent ? ` · ${sent} 보냄` : ''}`), esc(`${t.due ? `trước ${t.due} · ` : ''}ít nhất ${n} ảnh${sent ? ` · đã gửi ${sent}` : ''}`))}</div>${x.s === 'redo' && x.r.ownerNote ? `<div class="quote red">${ownerNoteHtml(x.r)}</div>` : ''}</button>`; }).join('')
         : `<div class="empty"><b>${T('오늘 할 일이 없어요')}</b>${T('사장님이 사진 보고 업무를 보내면 여기에 떠요.')}</div>`)
@@ -3794,7 +3857,7 @@ const TRACT = {
   pushTest(){ return pushTestSend(S.phone.staffId); },
   phSwitch(){ const pid = store.get('pushId'); if (pid){ S.db?.doc('push_subs/' + pid).delete().catch(() => {}); store.del('pushId'); }   // 다른 사람으로 바꾸면 이 휴대폰 알림도 끊음 (v46)
     clearShots(); Object.assign(S.phone, { staffId:null, pickId:null, open:null, pin:'', err:'', step:'' }); store.del('phoneStaff'); S.editing = null; resetKiosk(); render(true); },
-  phTab(d){ S.phone.tab = d.v; render(true); },
+  phTab(d){ S.phone.tab = d.v; if (d.v === 'msg' && S.phone.staffId) msgMarkRead(S.phone.staffId, 'owner'); render(true); if (d.v === 'msg') setTimeout(() => { const t = $('#mthread'); if (t) t.scrollTop = t.scrollHeight; }, 30); },
   phOpen(d){
     const me = staffById(S.phone.staffId), t = taskById(d.id);
     if (S.kiosk.step !== 'list') resetKiosk();
@@ -5158,6 +5221,119 @@ const SHACT = {
     toast('되돌렸어요', '원래 근무표로 돌아갔어요', 'ok'); render(true);
   },
 };
+/* ===================== 사장님 ↔ 직원 1:1 메시지 (v48) ===================== */
+// 사장님: 현황에서 직원 이름을 누르면 대화창 (빠른 문구, 📌 업무 지시 = 직원이 [확인했어요]). 직원: 휴대폰 [💬 사장님] 탭·가게 태블릿에서 답장·상황 설명
+// msgs/{id}: { sid, from:'owner'|'staff', text, tr(번역), lang:'ko'|'vi', kind:'msg'|'task', at, readAt, ackAt, via }
+// 사장님 글은 베트남어로, 직원 베트남어 글은 한국어로 자동 번역해서 함께 저장. 받는 사람 휴대폰 알림은 서버(tc-notyet-check)가 보냄
+const msgsOf = sid => S.msgs.filter(m => m.sid === sid).sort((a, b) => a.at - b.at);
+const msgUnreadOwner = sid => S.msgs.filter(m => m.from === 'staff' && !m.readAt && (!sid || m.sid === sid)).length;   // 사장님이 안 읽은 직원 글
+const msgUnreadStaff = sid => S.msgs.filter(m => m.sid === sid && m.from === 'owner' && !m.readAt).length;
+const msgOpenTasks = sid => S.msgs.filter(m => m.sid === sid && m.from === 'owner' && m.kind === 'task' && !m.ackAt);
+const OWNER_QUICK = [
+  st => `${st.name}야, 지금 어디야? 어디쯤 왔어?`,
+  () => '출근 시간이 지났어요. 보면 바로 연락 주세요.',
+  () => '오늘 수고 많았어요 👍',
+  () => '시간 될 때 사장님께 잠깐 연락 주세요.',
+];
+const STAFF_QUICK = [   // [베트남어, 한국어] — 번역 없이 바로 둘 다
+  ['Hôm nay tàu điện ngầm có sự cố nên em sẽ đến muộn một chút ạ.', '오늘 지하철 문제로 조금 늦을 것 같아요.'],
+  ['Xe buýt đến muộn, em sắp tới rồi ạ.', '버스가 늦어요. 곧 도착해요.'],
+  ['Em đang trên đường, khoảng 10 phút nữa em tới ạ.', '가는 중이에요. 10분쯤 뒤에 도착해요.'],
+  ['Em bị ốm nên hôm nay khó đi làm ạ.', '몸이 아파서 오늘 출근이 어려워요.'],
+  ['Vâng, em hiểu rồi ạ.', '네, 알겠습니다.'],
+];
+function msgBubble(m, role){   // role: 보는 사람 owner / staff
+  const mine = m.from === role, viewerVi = role === 'staff' && isVi();
+  const want = role === 'owner' ? 'ko' : (viewerVi ? 'vi' : 'ko');
+  const main = m.lang === want ? m.text : (m.tr || m.text), orig = main === m.text ? '' : m.text;
+  const d = new Date(m.at), when = ymd(d) === todayStr() ? fmtT(m.at) : `${fmtMD(ymd(d))} ${fmtT(m.at)}`;
+  const task = m.kind === 'task';
+  let foot = `<time>${when}</time>`;
+  if (mine && m.readAt) foot += ` · ${role === 'owner' ? '읽음' : LV('읽음', 'Đã xem')}`;
+  if (task) foot += m.ackAt ? ` · <b class="ack">✅ ${role === 'owner' ? '확인함' : LV('확인함', 'Đã xác nhận')} ${fmtT(m.ackAt)}</b>` : role === 'owner' ? ' · <b class="wait">아직 확인 안 함</b>' : '';
+  return `<div class="mb ${mine ? 'me' : 'them'} ${task ? 'task' : ''}">${task ? `<div class="mtag">${role === 'owner' ? '📌 업무 지시' : BI('📌 업무 지시', '📌 Việc cần làm')}</div>` : ''}
+    <div class="mtext">${esc(main)}</div>${orig ? `<div class="morig">${esc(orig)}</div>` : ''}
+    ${task && !mine && !m.ackAt ? `<button class="btn sm okb" data-act="msgAck" data-id="${esc(m.id)}">${BI('✅ 확인했어요', '✅ Đã hiểu')}</button>` : ''}
+    <div class="mfoot">${foot}</div></div>`;
+}
+function msgThread(sid, role){
+  const list = msgsOf(sid);
+  return `<div class="mthread" id="mthread">${list.length ? list.map(m => msgBubble(m, role)).join('') : `<p class="muted small" style="text-align:center">${role === 'owner' ? '아직 주고받은 메시지가 없어요.' : BI('아직 메시지가 없어요.', 'Chưa có tin nhắn.')}</p>`}</div>`;
+}
+function msgComposer(sid, role){
+  const st = staffById(sid);
+  if (role === 'owner') return `<div class="mquick">${OWNER_QUICK.map((f, i) => `<button class="chipbtn" data-act="msgQuick" data-v="${i}">${esc(f(st))}</button>`).join('')}</div>
+    <div class="mcompose"><textarea id="msgText" rows="2" placeholder="${esc(st.name)}님에게 보낼 말 (베트남어로 자동 번역돼요)">${esc(S.msgDraft || '')}</textarea>
+    <div class="row"><button class="btn pri" data-act="msgSend" ${S.msgBusy ? 'disabled' : ''}>보내기</button><button class="btn" data-act="msgSend" data-v="task" ${S.msgBusy ? 'disabled' : ''} title="직원이 [확인했어요]를 눌러야 해요">📌 업무 지시로 보내기</button></div></div>`;
+  return `<div class="mquick">${STAFF_QUICK.map(([vi, ko], i) => `<button class="chipbtn" data-act="msgQuick" data-v="${i}">${isVi() ? esc(vi) : esc(ko)}</button>`).join('')}</div>
+    <div class="mcompose"><textarea id="msgText" rows="2" placeholder="${LV('사장님께 보낼 말', 'Nhắn cho chủ quán (tự dịch sang tiếng Hàn)')}">${esc(S.msgDraft || '')}</textarea>
+    <div class="row"><button class="btn pri" data-act="msgSend" ${S.msgBusy ? 'disabled' : ''}>${BI('보내기', 'Gửi')}</button></div></div>`;
+}
+function ownerChatModal(){
+  const st = staffById(S.chatSid); if (!st) return '';
+  const r = dayCalc(st, todayStr(), Date.now());
+  return `<div class="npop" role="dialog" aria-modal="true" aria-label="${esc(st.name)} 메시지"><div class="npop-card mchat">
+    <div class="mhead"><b>💬 ${esc(st.name)}</b> <span class="small muted">${esc(st.position || '')}</span> ${statusChips(r)}<span class="spacer"></span><button class="btn sm" data-act="chatClose">닫기</button></div>
+    ${msgThread(st.id, 'owner')}${msgComposer(st.id, 'owner')}
+    <p class="hint">직원 휴대폰에 알림이 가요 (직원이 알림을 켰을 때). 📌 업무 지시는 직원이 [확인했어요]를 누르면 여기 ‘확인함’으로 바뀌어요.</p></div></div>`;
+}
+function msgHomeCard(me){   // 직원 첫 화면(휴대폰)·출퇴근 화면(태블릿): 안 읽은 사장님 메시지
+  const un = msgsOf(me.id).filter(m => m.from === 'owner' && (!m.readAt || (m.kind === 'task' && !m.ackAt)));
+  if (!un.length) return '';
+  const last = un[un.length - 1], txt = isVi() && last.lang !== 'vi' ? (last.tr || last.text) : last.text;
+  return `<div class="shbox hot mhome"><div>${BI(`💬 <b>사장님 메시지 ${un.length}건</b>`, `💬 <b>${un.length} tin nhắn từ chủ quán</b>`)}${last.kind === 'task' ? ' 📌' : ''}<div class="small">${esc(txt.length > 60 ? txt.slice(0, 60) + '…' : txt)}</div></div><button class="btn pri" data-act="msgOpen">${BI('보기 · 답장', 'Xem · Trả lời')}</button></div>`;
+}
+function staffChatPanel(me){   // 직원: 휴대폰 [💬 사장님] 탭 · 태블릿 메시지 화면
+  const open = msgOpenTasks(me.id);
+  return `<div class="mchat staff">${open.length ? `<div class="shbox hot">${BI(`📌 확인할 업무 지시 <b>${open.length}건</b>`, `📌 Có <b>${open.length}</b> việc cần xác nhận`)}</div>` : ''}${msgThread(me.id, 'staff')}${msgComposer(me.id, 'staff')}</div>`;
+}
+function msgReminderOwner(){   // 현황 맨 위: 안 읽은 직원 메시지
+  const by = activeStaff().map(st => [st, msgUnreadOwner(st.id)]).filter(([, n]) => n);
+  return by.length ? `<div class="alertbar" style="border-color:var(--stamp)"><span>💬 <b>직원 메시지 ${by.reduce((t, [, n]) => t + n, 0)}건</b> — ${by.map(([st, n]) => `<button class="linkbtn" data-act="chatOpen" data-id="${esc(st.id)}">${esc(st.name)} ${n}</button>`).join(' · ')}</span></div>` : '';
+}
+async function msgMarkRead(sid, from){   // from: 읽음 처리할 쪽이 보낸 글 (사장님이 보면 staff 글, 직원이 보면 owner 글)
+  const now = Date.now();
+  for (const m of S.msgs.filter(x => x.sid === sid && x.from === from && !x.readAt)){ m.readAt = now; S.db?.doc('msgs/' + m.id).update({ readAt:now }).catch(() => {}); }
+}
+function msgKick(){ if (!window.tcStore?.invoke) return; clearTimeout(slackKickT); slackKickT = setTimeout(() => { window.tcStore.invoke('tc-notyet-check', { kick:true }).catch(e => console.warn('msg kick', e)); }, 800); }
+async function msgSend(sid, role, kind, preset){   // preset: 빠른 문구 [원문, 번역, 원문 언어]
+  if (!S.db || S.msgBusy) return;
+  const text = preset ? preset[0] : ($('#msgText')?.value || '').trim();
+  if (!text) return toast(role === 'owner' ? '보낼 말을 적어 주세요' : '보낼 말을 적어 주세요 · Hãy nhập tin nhắn', '', 'warn');
+  S.msgBusy = true; render(true);
+  let lang = preset ? preset[2] : (hasHangul(text) ? 'ko' : 'vi'), tr = preset ? preset[1] : '';
+  if (!preset){ const to = lang === 'ko' ? 'vi' : 'ko'; const t = await tryTranslate([text], to); tr = t ? t[0] : ''; }
+  const id = 'm' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+  try {
+    await write(() => S.db.doc('msgs/' + id).set({ sid, from:role, text, tr, lang, kind: kind === 'task' ? 'task' : 'msg', at:Date.now(), via: S.mode === 'phone' ? 'phone' : S.mode === 'owner' ? 'owner' : 'tablet' }));
+    S.msgDraft = ''; const el = $('#msgText'); if (el) el.value = '';
+    msgKick();
+  } finally { S.msgBusy = false; S.kiosk.at = Date.now(); render(true); setTimeout(() => { const t = $('#mthread'); if (t) t.scrollTop = t.scrollHeight; }, 30); }
+}
+const MSGACT = {
+  chatOpen(d){ S.chatSid = d.id; S.msgDraft = ''; msgMarkRead(d.id, 'staff'); render(true); setTimeout(() => { const t = $('#mthread'); if (t) t.scrollTop = t.scrollHeight; }, 30); },
+  chatClose(){ S.chatSid = null; render(true); },
+  msgOpen(){ const me = shMe(); if (!me) return; S.msgDraft = ''; if (S.mode === 'phone' && S.kiosk.step === 'list') S.phone.tab = 'msg'; else { S.kiosk.step = 'msg'; S.kiosk.at = Date.now(); } msgMarkRead(me.id, 'owner'); render(true); scrollTo(0, 0); setTimeout(() => { $('.mchat')?.scrollIntoView?.({ block:'start' }); const t = $('#mthread'); if (t) t.scrollTop = t.scrollHeight; }, 40); },
+  msgBack(){ S.kiosk.step = 'action'; S.kiosk.at = Date.now(); render(true); },
+  msgQuick(d){
+    if (S.mode === 'owner'){   // 사장님 빠른 문구: 입력칸에 넣어 주고 고쳐서 보내기
+      const st = staffById(S.chatSid); if (!st) return;
+      S.msgDraft = OWNER_QUICK[+d.v](st); render(true); setTimeout(() => $('#msgText')?.focus?.(), 20); return;
+    }
+    const me = shMe(); if (!me) return; const [vi, ko] = STAFF_QUICK[+d.v] || [];
+    if (vi) msgSend(me.id, 'staff', 'msg', isVi() ? [vi, ko, 'vi'] : [ko, vi, 'ko']);
+  },
+  msgSend(d){ if (S.mode === 'owner'){ if (S.chatSid) return msgSend(S.chatSid, 'owner', d.v); return; } const me = shMe(); if (me) return msgSend(me.id, 'staff', 'msg'); },
+  async msgAck(d){ const m = S.msgs.find(x => x.id === d.id); if (!m || m.ackAt) return; m.ackAt = Date.now(); m.readAt = m.readAt || m.ackAt; await write(() => S.db.doc('msgs/' + m.id).update({ ackAt:m.ackAt, readAt:m.readAt })); toast('확인했어요 · Đã xác nhận', '', 'ok'); S.kiosk.at = Date.now(); render(true); },
+};
+document.addEventListener('input', e => { if (e.target.id === 'msgText'){ S.msgDraft = e.target.value; S.kiosk.at = Date.now(); } });   // 쓰는 동안 태블릿이 처음 화면으로 안 넘어가게
+document.addEventListener('change', async e => {   // 사장님 휴대폰 알림 종류 켜기·끄기
+  if (e.target.name !== 'opushEv' || !S.db) return;
+  const o = cfg().opush, ev = { ...o.ev, [e.target.value]: !!e.target.checked };
+  await write(() => S.db.doc('config/main').set({ ...S.config, opush:{ ...o, ev } }));
+  toast(`휴대폰 ${OPUSH_EV.find(x => x[0] === e.target.value)?.[1]} 알림을 ${e.target.checked ? '켰어요' : '껐어요'}`, '', 'ok');
+});
+
 document.addEventListener('change', e => {
   const f = S.shForm; if (!f) return;
   const id = e.target.id;
@@ -5308,7 +5484,10 @@ const ACT = {
   },
   async clearSamples(){ if (!S.confirmClear){ S.confirmClear = true; render(true); setTimeout(() => { S.confirmClear = false; scheduleRender(); }, 5000); return; } S.confirmClear = false; await clearSamples(); }
 };
-Object.assign(ACT, CACT, RACT, BACT, GACT, TRACT, ABACT, AWACT, RCACT, OTACT, THACT, INSTALLACT, SHACT, { rpOpen(){ S.tab = 'payroll'; S.editing = null; store.set('tab', 'payroll'); render(true); $('#taxSec')?.scrollIntoView({ block:'start' }); } });
+Object.assign(ACT, CACT, RACT, BACT, GACT, TRACT, ABACT, AWACT, RCACT, OTACT, THACT, INSTALLACT, SHACT, MSGACT, {
+  opushOn(){ return opushOn(); },
+  opushTest(){ return pushTestSend('owner'); },
+  async opushOff(){ await write(() => S.db.doc('config/main').set({ ...S.config, opush:{ ...cfg().opush, on:false } })); const pid = store.get('pushIdOwner'); if (pid){ S.db.doc('push_subs/' + pid).delete().catch(() => {}); store.del('pushIdOwner'); } toast('사장님 휴대폰 알림을 껐어요', '슬랙 알림은 그대로예요', 'ok'); render(true); }, rpOpen(){ S.tab = 'payroll'; S.editing = null; store.set('tab', 'payroll'); render(true); $('#taxSec')?.scrollIntoView({ block:'start' }); } });
 document.addEventListener('click', e => {
   initAudio();
   S.kiosk.at = Date.now();
@@ -5531,7 +5710,7 @@ function tick1(){
   if ((S.mode === 'kiosk' || S.mode === 'phone') && k.step !== 'list' && !k.busy){
     const idle = now - (k.at || now), st = staffById(k.staffId);
     if (k.step === 'done' && k.didIn && idle > 2500 && kNextStep(st)){ k.step = kNextStep(st); k.at = now; render(true); }   // 출근 도장 → 새 공지·오늘 할 일
-    else if ((k.step === 'done' && idle > 6000) || idle > (k.step === 'contract' ? 300000 : k.step === 'prenotice' || k.step === 'sched' || k.step === 'schedview' ? 180000 : ['lwarn', 'notices', 'remind', 'outwarn', 'ot', 'otreq', 'thanks', 'phonereq'].includes(k.step) ? 120000 : 30000)){ resetKiosk(); render(true); }
+    else if ((k.step === 'done' && idle > 6000) || idle > (k.step === 'contract' ? 300000 : k.step === 'prenotice' || k.step === 'sched' || k.step === 'schedview' || k.step === 'msg' ? 180000 : ['lwarn', 'notices', 'remind', 'outwarn', 'ot', 'otreq', 'thanks', 'phonereq'].includes(k.step) ? 120000 : 30000)){ resetKiosk(); render(true); }
   }
   if (todayStr() !== lastDay){
     lastDay = todayStr(); S.notified = new Set(); S.mailed = new Set();
@@ -5585,6 +5764,15 @@ async function boot(){
   db.collection('strikes').onSnapshot(s => { S.strikes = new Map(s.docs.map(d => [d.id, d.data()])); S.ready.strikes = true; scheduleRender(); }, e => { S.ready.strikes = true; console.warn('strikes', e); });   // 무단 지각 요약·경고 확인 (v46)
   db.collection('push_subs').onSnapshot(s => { S.pushSubs = s.docs.map(d => ({ id:d.id, ...d.data() })); scheduleRender(); }, e => console.warn('push_subs', e));   // 직원 휴대폰 알림 구독 (v46)
   regSW();
+  db.collection('msgs').onSnapshot(s => {   // 사장님 ↔ 직원 메시지 (v48)
+    S.msgs = s.docs.map(d => ({ id:d.id, ...d.data() }));
+    if (S.mode === 'owner' && S.chatSid) msgMarkRead(S.chatSid, 'staff');   // 대화창을 열어 둔 채 새 글이 오면 읽음
+    const me = S.mode === 'phone' ? staffById(S.phone.staffId) : null;
+    if (me && ((S.phone.tab === 'msg' && S.kiosk.step === 'list') || S.kiosk.step === 'msg')) msgMarkRead(me.id, 'owner');
+    if (S.mode === 'kiosk' && S.kiosk.step === 'msg' && S.kiosk.staffId) msgMarkRead(S.kiosk.staffId, 'owner');
+    scheduleRender(); setTimeout(() => { const t = $('#mthread'); if (t) t.scrollTop = t.scrollHeight; }, 30);
+  }, e => console.warn('msgs', e));
+  setTimeout(() => { if (S.mode === 'owner') for (const m of S.msgs) if (Date.now() - (+m.at || 0) > 90 * 86400000) db.doc('msgs/' + m.id).delete().catch(() => {}); }, 15000);   // 90일 지난 메시지 정리 (사장님 기기)
   db.collection('shifts').onSnapshot(s => { S.shifts = new Map(s.docs.map(d => [d.id, d.data()])); scheduleRender(); }, e => console.warn('shifts', e));   // 근무 바꾸기 반영 (v47)
   db.collection('shift_reqs').onSnapshot(s => { S.shreqs = s.docs.map(d => ({ id:d.id, ...d.data() })); scheduleRender(); }, e => console.warn('shift_reqs', e));
   db.collection('praise').onSnapshot(s => { S.praise = s.docs.map(d => ({ id:d.id, ...d.data() })); scheduleRender(); }, e => console.warn('praise', e));
