@@ -536,11 +536,34 @@ table.t{width:100%;border-collapse:collapse;font-size:14px}
 .shmd.out{opacity:.45}
 .shmd.today{border:2px solid var(--stamp)}
 .shmd.sel{background:var(--soft);box-shadow:inset 0 0 0 2px var(--amber)}
-.shc{display:block;font-size:11px;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-radius:4px;padding:0 3px;background:var(--soft)}
-.shc i{font-style:normal;color:var(--muted)}
-.shc.swapin{background:var(--blue-soft, #e8eefc);color:var(--stamp)}
+/* 달력 칸: 🍳 주방 / 🍽 홀 무리마다 색, 이름 굵게 + 출근 시각 작게 (v47.6) */
+.shg{border-radius:7px;padding:3px 4px 4px;margin-top:3px;border-left:3px solid transparent}
+.shg.k{background:rgba(217,119,6,.10);border-left-color:#d97706}
+.shg.h{background:rgba(42,63,199,.08);border-left-color:var(--stamp)}
+.shg.o{background:var(--soft);border-left-color:var(--line)}
+.shgl{display:flex;align-items:center;gap:4px;font-size:10.5px;font-weight:800;margin-bottom:2px;white-space:nowrap}
+.shg.k .shgl{color:#b45309}
+.shg.h .shgl{color:var(--stamp)}
+.shgl em{font-style:normal;margin-left:auto;font-size:10px;padding:0 5px;border-radius:999px;background:var(--card)}
+.shgc{display:flex;flex-wrap:wrap;gap:2px}
+.shc{display:inline-flex;align-items:baseline;gap:2px;max-width:100%;font-size:12px;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-radius:5px;padding:1px 5px;background:var(--card);color:var(--ink)}
+.shc b{font-weight:700;overflow:hidden;text-overflow:ellipsis}
+.shc i{font-style:normal;font-size:10px;color:var(--muted)}
+.shc.swapin{box-shadow:inset 0 0 0 1.5px var(--stamp)}
 .shc.leave{background:var(--green-soft, #e8f6ee);color:var(--green)}
-.shc.me{box-shadow:inset 0 0 0 1.5px var(--amber);font-weight:700}
+.shc.leave b{font-weight:500;text-decoration:line-through}
+.shc.me{background:var(--amber);color:#fff}
+.shc.me i{color:rgba(255,255,255,.85)}
+.shgrid thead small .gk{color:#b45309}
+.shgrid thead small .gh{color:var(--stamp)}
+.shgrow th{text-align:left!important;font-size:12px;font-weight:800;padding:6px 8px!important;border-radius:8px}
+.shgrow.k th{background:rgba(217,119,6,.12);color:#b45309}
+.shgrow.h th{background:rgba(42,63,199,.10);color:var(--stamp)}
+.shgrow.o th{background:var(--soft);color:var(--muted)}
+.shdetail li.shdg{font-size:12px;font-weight:800;margin-top:6px;padding:3px 8px;border-radius:6px}
+.shdetail li.shdg.k{background:rgba(217,119,6,.12);color:#b45309}
+.shdetail li.shdg.h{background:rgba(42,63,199,.10);color:var(--stamp)}
+.shdetail li.shdg.o{background:var(--soft);color:var(--muted)}
 .shdetail{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
 .shdetail ul{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:4px}
 .shdetail li{display:flex;gap:8px;align-items:baseline;font-size:14px;color:var(--muted)}
@@ -567,7 +590,7 @@ table.t{width:100%;border-collapse:collapse;font-size:14px}
 .shmd.mine:not(.on) .shmine{color:var(--muted);font-weight:500;font-family:inherit}
 .shmode{display:grid;gap:6px;background:var(--soft);border-radius:10px;padding:8px 10px}
 .shmode .opt{display:flex;gap:8px;align-items:flex-start;font-weight:500}
-@media (max-width:600px){ .shmd{min-height:64px;padding:3px} .shc{font-size:10px;padding:0 2px} .shc i{display:none} }
+@media (max-width:600px){ .shmd{min-height:64px;padding:2px} .shg{padding:2px;margin-top:2px} .shgl{font-size:9px} .shgl .lbl{display:none} .shc{font-size:10px;padding:0 3px} .shc i{display:none} }
 .tgrp{display:grid;gap:4px;margin-top:6px}
 .tgrp small{color:var(--muted);font-weight:700}
 .phone .pinboard{margin:0}
@@ -1248,8 +1271,10 @@ async function write(fn){
 }
 function ensureMonth(ym){
   if (!S.db || S.monthSubs[ym]) return;
+  const col = S.db.collection(`months/${ym}/punches`);
+  if (typeof col.onSnapshot !== 'function') return;   // 시험용 가짜 저장소 등
   S.months[ym] = S.months[ym] || new Map();
-  S.monthSubs[ym] = S.db.collection(`months/${ym}/punches`).onSnapshot(snap => {
+  S.monthSubs[ym] = col.onSnapshot(snap => {
     const m = new Map();
     snap.docs.forEach(d => m.set(d.id, { id:d.id, ...d.data() }));
     S.months[ym] = m;
@@ -4861,14 +4886,22 @@ function shDay(st, ds){   // 그날 근무 상태: work / swapin(바꿔서 일�
   return { kind: sc ? (ov ? 'swapin' : 'work') : (ov ? 'swapout' : 'off'), sc, ov, p };
 }
 function shMyDays(me, from, n = 28){ const out = []; for (let i = 0; i < n; i++){ const ds = addDays(from, i), s = shDay(me, ds); if (s.sc && s.kind !== 'leave') out.push({ ds, sc:s.sc }); } return out; }
+// 주방·홀 나눠 보기 (v47.6, 대표님: 주방 먼저). 포지션 이름에 '주방'·'홀'이 들어가면 그 무리, 아니면 기타
+const SH_GROUPS = [['k', '🍳', '주방', 'Bếp'], ['h', '🍽', '홀', 'Sảnh'], ['o', '👤', '기타', 'Khác']];
+const posGroup = st => /주방|kitchen|bếp|bep/i.test(st.position || '') ? 'k' : /홀|hall|sảnh|서빙|phục vụ/i.test(st.position || '') ? 'h' : 'o';
+const shGroupLabel = g => { const x = SH_GROUPS.find(y => y[0] === g); return `${x[1]} ${LV(x[2], x[3])}`; };
+const byGroup = list => SH_GROUPS.map(([g]) => [g, list.filter(x => posGroup(x.st || x) === g)]).filter(([, xs]) => xs.length);
 function shWeekGrid(mon, me){
   const days = Array.from({ length:7 }, (_, i) => addDays(mon, i)), today = todayStr(), list = activeStaff(), pend = shPending();
   days.forEach(ds => ensureMonth(ymOf(ds)));
-  const head = days.map(ds => { const n = list.filter(st => { const s = shDay(st, ds); return s.sc && s.kind !== 'leave'; }).length; return `<th class="${ds === today ? 'today' : ''}">${LV(...dLabel(ds))}<small>${LV(`${n}명`, `${n} người`)}</small></th>`; }).join('');
-  const rows = list.map(st => `<tr class="${me && me.id === st.id ? 'me' : ''}"><th>${esc(st.name)}${st.position ? `<small>${esc(st.position)}</small>` : ''}</th>${days.map(ds => {
+  const head = days.map(ds => { const w = list.filter(st => { const s = shDay(st, ds); return s.sc && s.kind !== 'leave'; }), nk = w.filter(st => posGroup(st) === 'k').length, nh = w.filter(st => posGroup(st) === 'h').length;
+    return `<th class="${ds === today ? 'today' : ''}">${LV(...dLabel(ds))}<small>${nk || nh ? `<span class="gk">🍳${nk}</span> <span class="gh">🍽${nh}</span>` : LV(`${w.length}명`, `${w.length} người`)}</small></th>`; }).join('');
+  const row = st => `<tr class="${me && me.id === st.id ? 'me' : ''}"><th>${esc(st.name)}${st.position ? `<small>${esc(st.position)}</small>` : ''}</th>${days.map(ds => {
     const s = shDay(st, ds), wait = pend.some(r => (r.from === st.id || r.to === st.id) && (r.date === ds || r.back === ds));
     const cell = s.kind === 'leave' ? `<span class="sh leave">🌴 ${LV('휴무', 'Nghỉ')}</span>` : s.sc ? `<span class="sh ${s.kind}">${s.kind === 'swapin' ? '🔄 ' : ''}${scText(s.sc)}</span>` : `<span class="sh off">${s.kind === 'swapout' ? '🔄 ' : ''}${LV('쉼', 'Nghỉ')}</span>`;
-    return `<td class="${ds === today ? 'today' : ''}">${cell}${wait ? '<i class="shwait" title="요청 진행 중">⏳</i>' : ''}</td>`; }).join('')}</tr>`).join('');
+    return `<td class="${ds === today ? 'today' : ''}">${cell}${wait ? '<i class="shwait" title="요청 진행 중">⏳</i>' : ''}</td>`; }).join('')}</tr>`;
+  const groups = byGroup(list);
+  const rows = groups.map(([g, sts]) => `${groups.length > 1 ? `<tr class="shgrow ${g}"><th colspan="8">${shGroupLabel(g)} <small>${sts.length}${LV('명', '')}</small></th></tr>` : ''}${sts.map(row).join('')}`).join('');
   return `<div class="shgrid-wrap"><table class="shgrid"><thead><tr><th></th>${head}</tr></thead><tbody>${rows}</tbody></table></div>
     <p class="hint">${BI('🔄 근무 바꾼 날 · 🌴 휴무 승인 · ⏳ 요청 진행 중 · 숫자 = 그날 근무 인원', '🔄 đã đổi ca · 🌴 nghỉ đã duyệt · ⏳ đang chờ · số = số người làm')}</p>`;
 }
@@ -4888,20 +4921,21 @@ function shMonthGrid(ym, me){
     const ents = list.map(st => ({ st, s: shDay(st, ds) })).filter(x => x.s.sc || x.s.kind === 'leave')
       .sort((a, b) => (a.s.kind === 'leave') - (b.s.kind === 'leave') || (a.s.sc?.start || '').localeCompare(b.s.sc?.start || ''));   // 출근 빠른 순, 휴무는 끝
     const pend = shPending().some(r => r.date === ds || r.back === ds);
-    const chips = ents.map(({ st, s }) => `<span class="shc ${s.kind} ${me && me.id === st.id ? 'me' : ''}">${s.kind === 'leave' ? '🌴' : s.kind === 'swapin' ? '🔄' : ''}${esc(st.name)}${s.sc && s.kind !== 'leave' ? ` <i>${s.sc.start.replace(/^0/, '')}</i>` : ''}</span>`).join('');
-    return `<button class="shmd ${ymOf(ds) === ym ? '' : 'out'} ${ds === today ? 'today' : ''} ${ds === sel ? 'sel' : ''}" data-act="shSel" data-v="${ds}"><b>${parseDate(ds).getDate()}${pend ? ' ⏳' : ''}</b>${chips}</button>`;
+    const chip = ({ st, s }) => `<span class="shc ${s.kind} ${me && me.id === st.id ? 'me' : ''}">${s.kind === 'leave' ? '🌴' : s.kind === 'swapin' ? '🔄' : ''}<b>${esc(st.name)}</b>${s.sc && s.kind !== 'leave' ? `<i>${s.sc.start.replace(/^0/, '')}</i>` : ''}</span>`;
+    const groups = byGroup(ents).map(([g, xs]) => { const G = SH_GROUPS.find(y => y[0] === g); return `<div class="shg ${g}"><span class="shgl">${G[1]} <span class="lbl">${LV(G[2], G[3])}</span> <em>${xs.filter(x => x.s.kind !== 'leave').length}</em></span><div class="shgc">${xs.map(chip).join('')}</div></div>`; }).join('');   // 🍳 주방 먼저 → 🍽 홀
+    return `<button class="shmd ${ymOf(ds) === ym ? '' : 'out'} ${ds === today ? 'today' : ''} ${ds === sel ? 'sel' : ''}" data-act="shSel" data-v="${ds}"><b>${parseDate(ds).getDate()}${pend ? ' ⏳' : ''}</b>${groups}</button>`;
   }).join('');
   return `<div class="shmonth">${head}${body}</div>${sel && ymOf(sel) === ym ? shDayDetail(sel, me) : `<p class="hint">${BI('날짜를 누르면 그날 모두의 근무가 보여요.', 'Bấm vào ngày để xem lịch của mọi người.')}</p>`}`;
 }
 function shDayDetail(ds, me){
   const all = activeStaff().map(st => ({ st, s: shDay(st, ds) })), rank = s => s.sc && s.kind !== 'leave' ? 0 : s.kind === 'leave' ? 1 : 2;
   all.sort((a, b) => rank(a.s) - rank(b.s) || (a.s.sc?.start || '').localeCompare(b.s.sc?.start || ''));   // 일하는 사람(출근 빠른 순) → 휴무 → 쉼
-  const work = all.filter(x => rank(x.s) === 0), pos = {};
-  work.forEach(x => { const k = x.st.position || '기타'; pos[k] = (pos[k] || 0) + 1; });
-  const sum = LV(`근무 ${work.length}명${Object.keys(pos).length > 1 ? ` (${Object.entries(pos).map(([k, n]) => `${esc(k)} ${n}`).join(' · ')})` : ''} · 쉼 ${all.length - work.length}명`, `Làm ${work.length} người${Object.keys(pos).length > 1 ? ` (${Object.entries(pos).map(([k, n]) => `${esc(k)} ${n}`).join(' · ')})` : ''} · Nghỉ ${all.length - work.length}`);
-  const rows = all.map(({ st, s }) => {
+  const work = all.filter(x => rank(x.s) === 0), rest = all.filter(x => rank(x.s) > 0), wg = byGroup(work);   // 일하는 사람: 🍳 주방 → 🍽 홀 (v47.6)
+  const sum = `${LV(`근무 ${work.length}명`, `Làm ${work.length} người`)}${wg.length > 1 ? ` (${wg.map(([g, xs]) => `${shGroupLabel(g)} ${xs.length}`).join(' · ')})` : ''} · ${LV(`쉼 ${rest.length}명`, `Nghỉ ${rest.length}`)}`;
+  const li = ({ st, s }) => {
     const t = s.kind === 'leave' ? `🌴 ${LV('휴무', 'Nghỉ')}` : s.sc ? `${s.kind === 'swapin' ? '🔄 ' : ''}${scText(s.sc)}` : `${s.kind === 'swapout' ? '🔄 ' : ''}${LV('쉼', 'Nghỉ')}`;
-    return `<li class="${s.sc && s.kind !== 'leave' ? 'w' : ''} ${me && me.id === st.id ? 'me' : ''}"><b>${esc(st.name)}</b>${st.position ? `<small>${esc(st.position)}</small>` : ''}<span>${t}</span></li>`; }).join('');
+    return `<li class="${s.sc && s.kind !== 'leave' ? 'w' : ''} ${me && me.id === st.id ? 'me' : ''}"><b>${esc(st.name)}</b>${st.position ? `<small>${esc(st.position)}</small>` : ''}<span>${t}</span></li>`; };
+  const rows = wg.map(([g, xs]) => `<li class="shdg ${g}">${shGroupLabel(g)} ${xs.length}</li>${xs.map(li).join('')}`).join('') + (rest.length ? `<li class="shdg o">${LV('😴 쉼·휴무', '😴 Nghỉ')} ${rest.length}</li>${rest.map(li).join('')}` : '');
   return `<div class="shdetail"><b>${LV(...dLabel(ds))}</b> <span class="small muted">${sum}</span><ul>${rows}</ul></div>`;
 }
 function shCalendar(me){   // 월간 / 주간 바꿔 보기
