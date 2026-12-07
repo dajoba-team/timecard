@@ -37,14 +37,14 @@
     if (!el) {
       el = document.createElement("div");
       el.id = "st-overlay";
-      el.style.cssText = "position:fixed;inset:0;z-index:10000;background:#F0F2F5;display:flex;align-items:center;justify-content:center;padding:24px;font-family:'IBM Plex Sans KR',-apple-system,sans-serif;color:#151B24";
+      el.style.cssText = "position:fixed;inset:0;z-index:10000;background:#F7F7F5;display:flex;align-items:center;justify-content:center;padding:24px;font-family:'Inter','Noto Sans KR',-apple-system,sans-serif;color:#18181B";
       document.body.appendChild(el);
     }
     el.innerHTML = '<div style="width:100%;max-width:360px;background:#fff;border:1px solid #DADFE7;border-radius:16px;padding:28px 24px;box-shadow:0 4px 24px rgba(0,0,0,.06)">' + html + "</div>";
     return el;
   };
   const closeOverlay = () => { const el = document.getElementById("st-overlay"); if (el) el.remove(); };
-  const btnCss = "width:100%;padding:14px;border:none;border-radius:12px;background:#2A3FC7;color:#fff;font-size:15px;font-weight:700;cursor:pointer";
+  const btnCss = "width:100%;padding:14px;border:none;border-radius:12px;background:#0F766E;color:#fff;font-size:15px;font-weight:700;cursor:pointer";
   const inpCss = "width:100%;box-sizing:border-box;padding:12px 14px;border:1px solid #DADFE7;border-radius:10px;font-size:15px;margin-bottom:10px;outline:none";
 
   let loginP = null, userEmail = "", userRole = "";

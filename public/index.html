@@ -6,7 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="타임카드">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="theme-color" content="#F0F2F5">
+<meta name="theme-color" content="#F7F7F5">
 <!-- 앱처럼 설치 (v41): 홈 화면 아이콘·이름 -->
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png">
@@ -16,26 +16,27 @@
 <script src="storage.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+KR:wght@400;500;600;700&display=swap">
 <style>
 /* Layout: 한 페이지에 두 모드 — 가게 태블릿용 '출퇴근 화면'(큰 시계 + 이름 버튼 + 번호 패드)과 사장님용 관리 화면(탭).
    타임카드 펀치 잉크(파랑 = 정상, 빨강 = 지각)를 상태색의 기본으로 삼는다. */
 :root{
-  --paper:#F0F2F5; --card:#FFFFFF; --ink:#151B24; --muted:#5E6774; --line:#DADFE7; --soft:#E8ECF1;
-  --stamp:#2A3FC7; --stamp-soft:#E3E7FB; --red:#C4302A; --red-soft:#FBE5E3;
-  --green:#1D7A4E; --green-soft:#E0F2E8; --amber:#A05D00; --amber-soft:#FBEED6;
-  --f-body:"IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
-  --f-mono:"IBM Plex Mono",ui-monospace,"SFMono-Regular",Consolas,monospace;
-  --r:10px;
+  /* v49 디자인 A — 차분한 밝은 업무 도구: 흰 카드 + 청록 포인트 */
+  --paper:#F7F7F5; --card:#FFFFFF; --ink:#18181B; --muted:#52525B; --line:#E4E4E7; --soft:#F4F4F5;
+  --stamp:#0F766E; --stamp-ink:#115E59; --stamp-soft:#E6F4F1; --red:#B91C1C; --red-soft:#FEE2E2;
+  --green:#166534; --green-soft:#DCFCE7; --amber:#92400E; --amber-soft:#FEF3C7;
+  --f-body:"Inter","Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
+  --f-mono:"Inter","Noto Sans KR",ui-sans-serif,system-ui,sans-serif;
+  --r:12px;
 }
 @media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
-  --paper:#0E1217; --card:#161B22; --ink:#E7EBF1; --muted:#97A1AF; --line:#2A313B; --soft:#1E242D;
-  --stamp:#8391FF; --stamp-soft:#1E2444; --red:#FF6E64; --red-soft:#3A1D1B;
-  --green:#4FC48B; --green-soft:#132E20; --amber:#F2A73D; --amber-soft:#33260F; color-scheme:dark } }
+  --paper:#111113; --card:#1A1A1D; --ink:#EDEDEF; --muted:#A1A1AA; --line:#2E2E33; --soft:#222226;
+  --stamp:#2DD4BF; --stamp-ink:#5EEAD4; --stamp-soft:#123B37; --red:#F87171; --red-soft:#3B1A1A;
+  --green:#4ADE80; --green-soft:#12301E; --amber:#FBBF24; --amber-soft:#36290C; color-scheme:dark } }
 :root[data-theme="dark"]{
-  --paper:#0E1217; --card:#161B22; --ink:#E7EBF1; --muted:#97A1AF; --line:#2A313B; --soft:#1E242D;
-  --stamp:#8391FF; --stamp-soft:#1E2444; --red:#FF6E64; --red-soft:#3A1D1B;
-  --green:#4FC48B; --green-soft:#132E20; --amber:#F2A73D; --amber-soft:#33260F; color-scheme:dark }
+  --paper:#111113; --card:#1A1A1D; --ink:#EDEDEF; --muted:#A1A1AA; --line:#2E2E33; --soft:#222226;
+  --stamp:#2DD4BF; --stamp-ink:#5EEAD4; --stamp-soft:#123B37; --red:#F87171; --red-soft:#3B1A1A;
+  --green:#4ADE80; --green-soft:#12301E; --amber:#FBBF24; --amber-soft:#36290C; color-scheme:dark }
 
 *{box-sizing:border-box}
 body{background:var(--paper);color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.5;
@@ -727,6 +728,161 @@ table.t{width:100%;border-collapse:collapse;font-size:14px}
 .who button{border:1px solid var(--line);background:var(--card);border-radius:12px;padding:14px;text-align:left;display:grid;gap:2px}
 .who button b{font-size:18px}
 .who button small{color:var(--muted)}
+/* ===================== v49 디자인 A (2026-12) =====================
+   차분한 밝은 업무 도구: 흰 카드 · 얇은 회색 선 · 청록 포인트 하나. 왼쪽 굵은 색 띠 없앰.
+   태블릿 = 왼쪽(시계·규정·공고) + 오른쪽(이름), 사장님 = 왼쪽 메뉴, 휴대폰 = 아래 탭 */
+body{font-size:15px;letter-spacing:-.005em;-webkit-font-smoothing:antialiased}
+.mono,.stat b,.ktime,.pad button,.mysum b,.feed time,.bitem .sub,.kname em{font-feature-settings:"tnum" 1;font-variant-numeric:tabular-nums}
+.top{background:var(--paper)}   /* 흐림 효과(backdrop-filter)는 왼쪽 고정 메뉴를 가둬서 안 씀 */
+.mark{transform:none;border:0;background:var(--stamp);color:#fff;border-radius:10px;font-family:var(--f-body);font-weight:700;font-size:12px;letter-spacing:.04em}
+.brand b{font-weight:700;letter-spacing:-.01em}
+.ptitle{display:none}
+.tabs button{border-radius:10px;font-weight:500}
+.tabs button:hover{background:var(--soft);color:var(--ink)}
+.tabs button.on{background:var(--stamp-soft);color:var(--stamp-ink,var(--stamp));box-shadow:none;font-weight:600}
+.badge{background:var(--red)}
+.btn,.ghost{border-radius:10px;font-weight:600;transition:background .15s,border-color .15s,color .15s}
+.btn{padding:9px 15px;box-shadow:0 1px 0 rgba(24,24,27,.04)}
+.btn:hover{border-color:#A1A1AA;background:var(--soft)}
+.btn.pri{background:var(--stamp);border-color:var(--stamp);color:#fff}
+.btn.pri:hover{background:var(--stamp-ink,var(--stamp));border-color:var(--stamp-ink,var(--stamp))}
+.btn.danger:hover{background:var(--red-soft)}
+.btn.sm{padding:5px 11px;border-radius:8px}
+.ghost:hover{background:var(--soft)}
+.seg{border-radius:10px;padding:2px;gap:2px;background:var(--soft);border-color:var(--soft)}
+.seg button{border-radius:8px;padding:6px 14px}
+.seg button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 2px rgba(24,24,27,.12);font-weight:600}
+.nav button{border-radius:10px}
+.panel{border-radius:16px;padding:18px 20px;box-shadow:0 1px 2px rgba(24,24,27,.04)}
+.panel h3{font-size:15px;font-weight:700;letter-spacing:-.01em}
+.sec-head h2{font-size:22px;font-weight:700;letter-spacing:-.02em}
+.stats{gap:12px}
+.stat{border-radius:14px;padding:14px 16px;box-shadow:0 1px 2px rgba(24,24,27,.04)}
+.stat small{font-size:13px;letter-spacing:0;font-weight:500}
+.stat b{font-family:var(--f-body);font-size:28px;font-weight:700;letter-spacing:-.02em;line-height:1.25}
+.chip{font-weight:600;padding:2px 9px}
+.empty{border-radius:16px;border-style:solid}
+.t th{font-weight:600}
+.alertbar{border-radius:12px;border:1px solid var(--line);background:var(--card)}
+.alertbar b{color:var(--ink)}
+.mailbar{background:var(--card)}
+.mailbar.on{background:var(--card)}
+.mailbar.on b{color:var(--green)}
+.bitem{border-color:var(--line);border-radius:12px;padding:11px 14px}
+.toast{border-left-width:1px;border-radius:14px;box-shadow:0 12px 32px rgba(24,24,27,.16);position:relative;padding-left:22px}
+.toast::before{content:"";position:absolute;left:10px;top:16px;width:6px;height:6px;border-radius:50%;background:var(--stamp)}
+.toast.late{border-left-color:var(--line)} .toast.late::before{background:var(--red)}
+.toast.warn{border-left-color:var(--line)} .toast.warn::before{background:var(--amber)}
+.toast.ok{border-left-color:var(--line)} .toast.ok::before{background:var(--green)}
+.pin{border:1px solid #FDE68A;border-left-width:1px;background:#FFFBEB;border-radius:14px}
+.pin .chip.red{background:#FEF3C7;color:#92400E}
+.rulecard{border-left:1px solid var(--line);border-radius:14px}
+.rulecard li{background:var(--soft);border-radius:10px}
+.pushcard{border-left:1px solid var(--line);border-radius:14px}
+.pushcard.muted{border-left-color:var(--line)}
+.shform{border-left:1px solid var(--line);border-radius:14px}
+.shform.post{border-left-color:var(--line);background:var(--amber-soft)}
+.kpanel{border-radius:20px;box-shadow:0 1px 2px rgba(24,24,27,.04),0 8px 24px rgba(24,24,27,.05)}
+.pad button{border-radius:14px;background:var(--card)}
+.pad button:hover{background:var(--soft)}
+.bigbtn{border-radius:16px}
+.teamgoal{border-radius:14px;padding:12px 14px;background:var(--card);border:1px solid var(--line)}
+.teamgoal.ok{background:var(--green-soft);border-color:transparent}
+.lvbar{background:var(--soft)}
+.lvbar i{background:var(--stamp)}
+.pcard{border-radius:14px}
+.mysum{border-radius:12px}
+:root[data-theme="dark"] .pin{background:#2A2410;border-color:#4A3F15}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .pin{background:#2A2410;border-color:#4A3F15}}
+:root[data-theme="dark"] .pin .chip.red{background:#3A300F;color:#FBBF24}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .pin .chip.red{background:#3A300F;color:#FBBF24}}
+
+/* --- 태블릿 첫 화면: 왼쪽 정보 + 오른쪽 이름 --- */
+.klayout{display:grid;gap:20px;max-width:1240px;margin:0 auto}
+.kside{display:grid;gap:12px;align-content:start;min-width:0}
+.kside .kclock{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px 16px 16px;box-shadow:0 1px 2px rgba(24,24,27,.04)}
+.kside .ktime{font-weight:700;letter-spacing:-.02em}
+.kside .pinboard{margin:0;max-width:none}
+.kside .teamgoal{margin:0}
+.kmain{min-width:0}
+.kmain .khint{text-align:left;margin:2px 0 14px;font-size:14px}
+.kgroup + .kgroup{margin-top:18px}
+.kgh{font-size:13px;font-weight:700;color:var(--muted);letter-spacing:.02em;margin:0 0 8px;display:flex;align-items:center;gap:6px}
+.kgh small{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 6px;border-radius:999px;background:var(--soft);font-size:12px;color:var(--muted)}
+.kmain .kgrid{max-width:none;margin:0}
+.kname{border-radius:14px;min-height:104px;padding:14px 16px;box-shadow:0 1px 2px rgba(24,24,27,.04);transition:border-color .15s,box-shadow .15s}
+.kname:hover{border-color:var(--stamp);box-shadow:0 0 0 3px var(--stamp-soft)}
+.kname b{font-size:19px;font-weight:700;letter-spacing:-.01em}
+.kmain .kschedbtn{justify-content:flex-start;margin-top:18px}
+@media (min-width:1000px){
+  .klayout{grid-template-columns:minmax(300px,340px) 1fr;align-items:start;padding-top:8px}
+  .klayout.noside{grid-template-columns:minmax(260px,300px) 1fr}
+  .kside{position:sticky;top:76px;max-height:calc(100vh - 92px);overflow:auto;scrollbar-width:thin}
+  .kside .ktime{font-size:56px}
+  .kside .season .ktime{font-size:48px}
+  .kside .kdate{font-size:15px}
+  .kside .rulecard{padding:14px}
+  .kside .rulecard ul{grid-template-columns:1fr;gap:8px}
+  .kside .rulecard li{font-size:14px;padding:8px 10px}
+  .kside .rulehead{font-size:15px}
+  .kside .pin{padding:12px 14px}
+  .kside .pinhead b{font-size:15px}
+  .kside .pin p{font-size:14px}
+  .kmain .kgrid{grid-template-columns:repeat(auto-fill,minmax(180px,1fr))}
+  /* 시즌 장식은 왼쪽 시계 상자 안에 작게 */
+  .kside .kclock.season{max-width:none;margin:0;padding-top:20px;overflow:hidden}
+  .kside .xlights{max-width:100%;gap:10px;height:16px}
+  .kside .xlights i{width:8px;height:11px}
+  .kside .xtree,.kside .xfire{left:6px;width:58px;bottom:6px}
+  .kside .xsnow{right:6px;width:50px;bottom:6px}
+  .kside .xfire{font-size:28px}
+  .kside .xmsg{font-size:15px}
+}
+@media (max-width:999px){ .kside .pinboard .rulecard ul{grid-template-columns:1fr} }
+
+/* --- 사장님 화면: 넓은 화면에서 왼쪽 메뉴 --- */
+.todo{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 18px 6px;margin-bottom:16px;box-shadow:0 1px 2px rgba(24,24,27,.04)}
+.todo h3{font-size:15px;font-weight:700;margin:0 0 10px}
+.todo.none{padding-bottom:14px}
+.todo.none p{margin:0}
+.todo .alertbar{border:0!important;border-top:1px solid var(--line)!important;border-radius:0;background:transparent!important;margin:0;padding:12px 2px}
+.todo .alertbar:first-of-type,.todo h3+.alertbar{border-top:0!important}
+.todo > .panel,.todo > section{border:0;border-top:1px solid var(--line);border-radius:0;box-shadow:none;padding:12px 2px;margin:0;background:transparent}
+.todo h3+.panel,.todo h3+section{border-top:0}
+.setbox{margin-top:16px;background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.sethead{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:8px;width:100%;padding:14px 18px}
+.sethead:focus-visible{outline:3px solid var(--stamp);outline-offset:-3px}
+.sethead b{font-size:15px;margin-right:4px}
+.setbox:not(.open) .setbody{display:none}
+.setbody{padding:0 14px 6px;border-top:1px solid var(--line)}
+.setbody .alertbar{border:0;border-bottom:1px solid var(--line);border-radius:0;background:transparent;margin:0;padding:12px 4px}
+.setbody .alertbar:last-child{border-bottom:0}
+@media (min-width:1100px){
+  body.ownerui{padding-left:max(256px,env(safe-area-inset-left,0px))}
+  body.ownerui .wrap{max-width:1240px}
+  body.ownerui .top{min-height:64px}
+  body.ownerui .brand{position:fixed;left:16px;top:calc(14px + env(safe-area-inset-top,0px));width:208px;z-index:8;margin:0}
+  body.ownerui .ptitle{display:block;font-size:20px;font-weight:700;letter-spacing:-.02em;margin-right:auto}
+  body.ownerui .tabs{position:fixed;left:0;top:0;bottom:0;width:240px;z-index:7;order:0;flex-direction:column;gap:2px;overflow-y:auto;
+    padding:calc(76px + env(safe-area-inset-top,0px)) 12px 20px;background:var(--card);border-right:1px solid var(--line)}
+  body.ownerui .tabs button{text-align:left;padding:10px 12px;font-size:14px;display:flex;align-items:center}
+  body.ownerui .tabs button .badge{margin-left:auto}
+  body.ownerui .navbar{max-width:1240px}
+}
+
+/* --- 직원 휴대폰: 아래 탭 --- */
+body.phoneui{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}
+.phead{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px}
+.phead .mark{width:40px;height:40px}
+.punch{border-width:1px;border-radius:16px;background:var(--stamp-soft);border-color:transparent}
+.punch.on{background:var(--green-soft);border-color:transparent}
+.punch.done{background:var(--card);border-color:var(--line)}
+body.phoneui .phone .ptabs{position:fixed;left:0;right:0;bottom:0;z-index:20;background:color-mix(in srgb,var(--card) 94%,transparent);
+  backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-top:1px solid var(--line);border-bottom:0;
+  padding:6px max(8px,calc(50% - 230px)) calc(6px + env(safe-area-inset-bottom,0px))}
+body.phoneui .phone .ptabs button{border:0;border-radius:12px;padding:9px 4px;font-size:13px;line-height:1.25;display:flex;flex-direction:column;align-items:center;gap:2px;position:relative}
+body.phoneui .phone .ptabs button[aria-selected="true"]{color:var(--stamp-ink,var(--stamp));background:var(--stamp-soft)}
+body.phoneui .phone .ptabs .rdot{position:absolute;top:6px;right:calc(50% - 30px)}
 </style>
 </head>
 <body>
@@ -1509,13 +1665,13 @@ function stampPhoto(src, w0, h0, st, kind, t, geo){
   grd.addColorStop(0, 'rgba(0,0,0,0)'); grd.addColorStop(1, 'rgba(0,0,0,.78)');
   g.fillStyle = grd; g.fillRect(0, h - band, w, band);
   g.fillStyle = '#fff';
-  g.font = `600 ${Math.round(u*2.1)}px "IBM Plex Mono", monospace`; g.fillText(fmtClock(t), u*0.8, h - u*2.5 - up);
-  g.font = `600 ${Math.round(u*0.85)}px "IBM Plex Sans KR", sans-serif`;
+  g.font = `600 ${Math.round(u*2.1)}px "Inter", sans-serif`; g.fillText(fmtClock(t), u*0.8, h - u*2.5 - up);
+  g.font = `600 ${Math.round(u*0.85)}px "Noto Sans KR", sans-serif`;
   g.fillText(fmtDateLong(ymd(new Date(t))), u*0.8, h - u*1.45 - up);
   g.fillText(`${cfg().storeName} · ${st.name} · ${kind === 'in' ? '출근' : '퇴근'}`, u*0.8, h - u*0.5 - up);
   if (gl){   // 위치 줄: 길면 글씨를 줄여서 한 줄에 맞춤
-    let fs = u*0.8; g.font = `600 ${Math.round(fs)}px "IBM Plex Sans KR", sans-serif`;
-    while (fs > u*0.5 && g.measureText('📍 ' + gl).width > w - u*1.6){ fs -= u*0.05; g.font = `600 ${Math.round(fs)}px "IBM Plex Sans KR", sans-serif`; }
+    let fs = u*0.8; g.font = `600 ${Math.round(fs)}px "Noto Sans KR", sans-serif`;
+    while (fs > u*0.5 && g.measureText('📍 ' + gl).width > w - u*1.6){ fs -= u*0.05; g.font = `600 ${Math.round(fs)}px "Noto Sans KR", sans-serif`; }
     if (geo?.out) g.fillStyle = '#ffb4a8';
     g.fillText('📍 ' + gl, u*0.8, h - u*0.5);
   }
@@ -1678,9 +1834,12 @@ function renderTop(){
   const c = cfg(), owner = S.mode === 'owner' && S.unlocked, att = owner ? attentionCount() : 0;
   $('#top').innerHTML = `
     <button type="button" class="brand" data-act="navHome" title="처음 화면으로" aria-label="${esc(c.storeName)} · 처음 화면으로"><span class="mark">IN</span><div><b>${esc(c.storeName)}</b><small>${S.mode === 'kiosk' ? TV('출퇴근 화면') : S.mode === 'phone' ? TV('직원 휴대폰') : '사장님 화면'}</small></div></button>
+    ${owner ? `<h1 class="ptitle">${esc((TABS.find(t => t[0] === S.tab) || TABS[0])[1])}</h1>` : ''}
     ${owner ? `<nav class="tabs">${TABS.map(([k, l]) => { const n = k === 'now' ? att : k === 'tasks' && S.ready.tasks ? trWaiting().length : 0; return `<button data-act="tab" data-v="${k}" class="${S.tab === k ? 'on' : ''}">${l}${n ? `<i class="badge">${n}</i>` : ''}</button>`; }).join('')}</nav>` : ''}
     ${S.mode !== 'owner' ? `${langSwitch()}${isPhoneAcct() ? '' : `<button class="ghost" data-act="toOwner">${TV('사장님 화면')}</button>`}` : `<button class="ghost" data-act="toKiosk">${deviceMode() === 'phone' ? '직원 휴대폰 화면으로' : '출퇴근 화면으로'}</button>`}`;
   document.documentElement && (document.documentElement.lang = isVi() ? 'vi' : 'ko');
+  const cl = typeof document !== 'undefined' && document.body && document.body.classList;   // v49: 사장님 화면 = 왼쪽 메뉴, 휴대폰 = 아래 탭 (CSS용)
+  if (cl && cl.toggle){ cl.toggle('ownerui', !!owner); cl.toggle('phoneui', S.mode === 'phone'); }
 }
 function renderBanner(){
   let msg = '';
@@ -1779,10 +1938,17 @@ function kioskView(){
     if (!list.length) return clock + `<div class="empty"><b>${T('아직 등록된 직원이 없어요')}</b>오른쪽 위 ‘사장님 화면’ → ‘직원·설정’에서 직원과 근무 시간을 먼저 등록해 주세요.</div>`;
     const hint = BI(`본인 이름을 누르고 개인 번호 4자리를 입력하세요${cfg().photo.on ? ' · 📷 출퇴근할 때 얼굴 사진을 찍어요' : ''}${cfg().geo.on ? ' · 📍 위치도 함께 기록돼요' : ''}`,
       `${VI['본인 이름을 누르고 개인 번호 4자리를 입력하세요']}${cfg().photo.on ? ' · ' + VI['📷 출퇴근할 때 얼굴 사진을 찍어요'] : ''}${cfg().geo.on ? ' · ' + VI['📍 위치도 함께 기록돼요'] : ''}`);
-    return clock + teamBanner() + pinBoard() + `<p class="khint">${hint}</p>
-      <div class="kgrid">${(() => { const eb = earlyBird(); return list.map(st => { const i = kioskStatus(st, now), nn = unreadFor(st).length, first = eb?.sid === st.id;
-        return `<button class="kname ${first ? 'early1' : ''}" data-act="kPick" data-id="${st.id}"><span class="dot ${i.cls}"></span><b>${esc(st.name)}</b><small>${st.position ? esc(st.position) : TV('직원')}</small><em>${i.text}</em>${first ? `<i class="ebird">${TV('🌅 오늘 가장 일찍 출근 👏')}</i><span class="claps" aria-hidden="true"><span>👏</span><span>✨</span><span>👏</span><span>🎉</span><span>👏</span></span>` : ''}${nn ? `<i class="nbadge">${TV('새 공지 {n}', { n:nn })}</i>` : ''}</button>`; }).join(''); })()}</div>
-      ${cfg().shift.on ? `<div class="kschedbtn"><button class="btn big" data-act="shBoard">${BI('📅 근무표 보기 (모든 직원)', '📅 Xem lịch làm (mọi người)')}</button></div>` : ''}`;   // 누구나 번호 없이 근무표 보기 (v47)
+    // v49 디자인 A: 왼쪽(시계·팀 목표·규정·공고) + 오른쪽(이름 카드를 주방·홀로 나눠서) — 태블릿 첫 화면에서 이름이 바로 보이게
+    const eb = earlyBird();
+    const card = st => { const i = kioskStatus(st, now), nn = unreadFor(st).length, first = eb?.sid === st.id;
+      return `<button class="kname ${first ? 'early1' : ''}" data-act="kPick" data-id="${st.id}"><span class="dot ${i.cls}"></span><b>${esc(st.name)}</b><small>${st.position ? esc(st.position) : TV('직원')}</small><em>${i.text}</em>${first ? `<i class="ebird">${TV('🌅 오늘 가장 일찍 출근 👏')}</i><span class="claps" aria-hidden="true"><span>👏</span><span>✨</span><span>👏</span><span>🎉</span><span>👏</span></span>` : ''}${nn ? `<i class="nbadge">${TV('새 공지 {n}', { n:nn })}</i>` : ''}</button>`; };
+    const groups = byGroup(list), one = groups.length < 2;
+    const names = groups.map(([g, xs]) => { const x = SH_GROUPS.find(y => y[0] === g);
+      return `<section class="kgroup">${one ? '' : `<h3 class="kgh">${LV(x[2], x[3])} <small>${xs.length}</small></h3>`}<div class="kgrid">${xs.map(card).join('')}</div></section>`; }).join('');
+    const side = teamBanner() + pinBoard();
+    return `<div class="klayout ${side ? '' : 'noside'}"><aside class="kside">${clock}${side}</aside>
+      <section class="kmain"><p class="khint">${hint}</p>${names}
+      ${cfg().shift.on ? `<div class="kschedbtn"><button class="btn big" data-act="shBoard">${BI('📅 근무표 보기 (모든 직원)', '📅 Xem lịch làm (mọi người)')}</button></div>` : ''}</section></div>`;   // 누구나 번호 없이 근무표 보기 (v47)
   }
   if (k.step === 'schedview') return clock + `<div class="kpanel wide shpanel"><h2>${BI('📅 근무표', '📅 Lịch làm việc')}</h2>${shCalendar(null)}<p class="hint">${BI('근무 바꾸기·휴무 신청은 처음 화면에서 <b>내 이름</b>을 누르고 번호를 넣은 뒤 할 수 있어요. 내 휴대폰 앱의 [📅 근무표] 탭에서도 볼 수 있어요.', 'Đổi ca · xin nghỉ: bấm <b>tên mình</b> ở màn hình đầu rồi nhập mã. Cũng xem được ở tab [📅 Lịch] trên điện thoại.')}</p><button class="linkbtn" data-act="kCancel">${T('처음으로')}</button></div>`;   // v47
   const st = staffById(k.staffId);
@@ -1946,13 +2112,9 @@ function nowView(){
   const feed = buildFeed(today, now);
   const order = { notyet:0, working:1, upcoming:2, done:3, extra:3, absent:0, noout:1, leave:4, off:5 };
   rows.sort((a, b) => (order[a.r.status] ?? 9) - (order[b.r.status] ?? 9));
-  return `
-  ${reportReminder()}
-  ${otReminder()}
-  ${msgReminderOwner()}
-  ${shReminder()}
-  ${strikeReminder()}
-  <div class="alertbar">
+  // v49 디자인 A: 승인·확인이 필요한 것만 ‘처리할 일’ 한 상자에, 알림 켜고 끄기는 맨 아래 ‘알림 설정’(접기)
+  const todo = [reportReminder(), otReminder(), msgReminderOwner(), shReminder(), strikeReminder()].join('').trim();
+  const m0 = cfg().mail, ntf = `<div class="alertbar">
     <span>${S.sound ? '🔔 <b>소리 알림 켜짐</b>' : '이 화면을 켜 두면 직원이 출근·퇴근할 때, 그리고 <b>정해진 시간이 지나도 출근하지 않으면</b> 알림이 떠요.'}</span>
     <span class="spacer"></span>
     <button class="btn sm ${S.sound ? '' : 'pri'}" data-act="sound">${S.sound ? '소리 끄기' : '소리 알림 켜기'}</button>
@@ -1965,13 +2127,15 @@ function nowView(){
     <button class="btn sm ${m.on ? '' : 'pri'}" role="switch" aria-checked="${m.on}" data-act="mailToggle">${m.on ? '메일 알림 끄기' : '메일 알림 켜기'}</button>
   </div>`; })()}
   ${slackBar()}
-  ${ownerPushBar()}
+  ${ownerPushBar()}`;
+  return `
   <div class="stats">
     <div class="stat blue"><small>지금 근무 중</small><b>${working}</b><em> / 오늘 예정 ${sched}명</em></div>
     <div class="stat ${late ? 'red' : ''}"><small>오늘 지각</small><b>${late}</b><em>명</em></div>
     <div class="stat ${notyet ? 'amber' : ''}"><small>아직 미출근</small><b>${notyet}</b><em>명 (지각 의심)</em></div>
     <div class="stat"><small>오늘 인건비 (지금까지)</small><b>${num(costToday)}</b><em>원</em></div>
   </div>
+  <section class="todo ${todo ? '' : 'none'}"><h3>처리할 일</h3>${todo || '<p class="muted small">지금 확인할 일이 없어요.</p>'}</section>
   <div class="cols">
     <section class="panel"><h3>오늘 근무 현황 <small>${fmtDateLong(today)}</small></h3>
       <div class="board">${rows.map(({ st, r, op }) => {
@@ -1988,7 +2152,13 @@ function nowView(){
     <section class="panel"><h3>오늘 알림 <small>${feed.length}건</small></h3>
       ${feed.length ? `<ul class="feed">${feed.map(f => `<li class="${f.cls}"><time>${fmtT(f.t)}</time><span>${f.text}</span></li>`).join('')}</ul>` : '<p class="muted small">아직 오늘 기록이 없어요.</p>'}
     </section>
-  </div>${S.chatSid ? ownerChatModal() : ''}`;
+  </div>
+  <section class="setbox ${S.ntfOpen ? 'open' : ''}">
+    <button class="sethead" data-act="ntfToggle" aria-expanded="${!!S.ntfOpen}"><b>알림 설정</b>
+      <span class="chip ${S.sound ? 'ok' : ''}">소리 ${S.sound ? '켜짐' : '꺼짐'}</span><span class="chip ${m0.on ? 'ok' : ''}">메일 ${m0.on ? '켜짐' : '꺼짐'}</span>
+      <span class="spacer"></span><span class="muted small">${S.ntfOpen ? '접기' : '펼치기'}</span></button>
+    <div class="setbody">${ntf}</div>
+  </section>${S.chatSid ? ownerChatModal() : ''}`;
 }
 
 /* ---------- 출퇴근 기록 (일·월·년) ---------- */
@@ -3275,12 +3445,12 @@ async function toJpeg(file, label){
     const grd = g.createLinearGradient(0, h - band, 0, h); grd.addColorStop(0, 'rgba(0,0,0,0)'); grd.addColorStop(1, 'rgba(0,0,0,.78)');
     g.fillStyle = grd; g.fillRect(0, h - band, w, band);
     g.fillStyle = '#fff';
-    g.font = `600 ${Math.round(u * 1.9)}px "IBM Plex Mono", monospace`; g.fillText(fmtT(t0), u * 0.7, h - u * 2.4);
+    g.font = `600 ${Math.round(u * 1.9)}px "Inter", sans-serif`; g.fillText(fmtT(t0), u * 0.7, h - u * 2.4);
     const tw = g.measureText(fmtT(t0)).width;
-    g.font = `500 ${Math.round(u * 0.8)}px "IBM Plex Sans KR", sans-serif`; g.fillText(fmtDateLong(ymd(new Date(t0))), u * 0.7 + tw + u * 0.5, h - u * 2.5);
+    g.font = `500 ${Math.round(u * 0.8)}px "Noto Sans KR", sans-serif`; g.fillText(fmtDateLong(ymd(new Date(t0))), u * 0.7 + tw + u * 0.5, h - u * 2.5);
     let fs = u * 0.85;
-    g.font = `600 ${Math.round(fs)}px "IBM Plex Sans KR", sans-serif`;
-    while (fs > u * 0.5 && g.measureText(label).width > w - u * 1.4){ fs -= u * 0.05; g.font = `600 ${Math.round(fs)}px "IBM Plex Sans KR", sans-serif`; }
+    g.font = `600 ${Math.round(fs)}px "Noto Sans KR", sans-serif`;
+    while (fs > u * 0.5 && g.measureText(label).width > w - u * 1.4){ fs -= u * 0.05; g.font = `600 ${Math.round(fs)}px "Noto Sans KR", sans-serif`; }
     g.fillText(label, u * 0.7, h - u * 0.9);
   }
   const blob = await new Promise((res, rej) => c.toBlob(b => b ? res(b) : rej(new Error('blob')), 'image/jpeg', 0.82));
@@ -5485,6 +5655,7 @@ const ACT = {
   async clearSamples(){ if (!S.confirmClear){ S.confirmClear = true; render(true); setTimeout(() => { S.confirmClear = false; scheduleRender(); }, 5000); return; } S.confirmClear = false; await clearSamples(); }
 };
 Object.assign(ACT, CACT, RACT, BACT, GACT, TRACT, ABACT, AWACT, RCACT, OTACT, THACT, INSTALLACT, SHACT, MSGACT, {
+  ntfToggle(){ S.ntfOpen = !S.ntfOpen; render(true); },   // v49: 현황 맨 아래 ‘알림 설정’ 접기·펼치기
   opushOn(){ return opushOn(); },
   opushTest(){ return pushTestSend('owner'); },
   async opushOff(){ await write(() => S.db.doc('config/main').set({ ...S.config, opush:{ ...cfg().opush, on:false } })); const pid = store.get('pushIdOwner'); if (pid){ S.db.doc('push_subs/' + pid).delete().catch(() => {}); store.del('pushIdOwner'); } toast('사장님 휴대폰 알림을 껐어요', '슬랙 알림은 그대로예요', 'ok'); render(true); }, rpOpen(){ S.tab = 'payroll'; S.editing = null; store.set('tab', 'payroll'); render(true); $('#taxSec')?.scrollIntoView({ block:'start' }); } });
