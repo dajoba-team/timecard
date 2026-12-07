@@ -275,6 +275,9 @@ table.t{width:100%;border-collapse:collapse;font-size:14px}
 .mailbar.on{background:var(--green-soft)}
 .mailbar.on b{color:var(--green)}
 .mailst{display:block;margin-top:4px;font-size:12px;color:var(--muted)}
+.reprow{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin-top:10px;padding-top:10px;border-top:1px dashed var(--line);font-size:13px}
+.reprow select{font:inherit;font-size:13px;padding:4px 8px;border:1px solid var(--line);border-radius:8px;background:var(--card);margin-left:4px}
+.reprow .mailst{flex-basis:100%;margin-top:0}
 
 /* timecard */
 .tcs{display:grid;gap:16px;grid-template-columns:repeat(auto-fill,minmax(320px,1fr))}
@@ -947,7 +950,8 @@ const DEFAULT_CONFIG = { storeName:'우리 가게', ownerPin:'0000', masterPin:'
   rules:{ on:true, absentLimit:2 },
   push:{ on:true, pre:true, before:60 },
   shift:{ on:true, leaveDays:3, post:true, postDays:3, remindHours:3 },
-  opush:{ on:false, ev:{ notyet:true, in:false, out:false, report:true, due:true, ot:true, shift:true, msg:true } },   // 사장님 휴대폰 알림 (v48): 슬랙과 따로. 출근·퇴근은 많아서 처음엔 끔   // post: 급할 때(postDays일 안) 먼저 바꾸고 보고 허용, remindHours: 처리 안 한 요청·보고 슬랙 다시 알림 간격   // 근무 바꾸기·휴무 신청 (v47): 직원이 요청 → (바꾸기는 상대 수락) → 사장님 승인. 휴무는 leaveDays일 전까지   // 직원 휴대폰 알림 (v46): 지각 경고(1회 약한·한 번 남으면 강한) + 지각 1회 이상인 직원에게 출근 before분 전 알림   // 첫 화면 근무 규정 요약 카드 (v45): 지각 규칙·무단 지각 기준은 lateRule에서, 무단결근 퇴사 기준만 여기   // 새 지각 규칙 (v42): since부터 정해진 출근 시각을 1분이라도 넘으면 지각(봐주는 시간 없음), 무단 지각 limit회 = 퇴사 기준, 한 달 동안 지각 없으면 0회로. since 비우면 예전 방식
+  opush:{ on:false, ev:{ notyet:true, in:false, out:false, report:true, due:true, ot:true, shift:true, msg:true }, rep:{ n:-1, every:10, night:true } },   // rep (v50): 안 읽은 직원 메시지 다시 알림 — n 횟수(0 끄기·-1 읽을 때까지), every 분, night 밤 10시~아침 8시 쉼
+    // 사장님 휴대폰 알림 (v48): 슬랙과 따로. 출근·퇴근은 많아서 처음엔 끔   // post: 급할 때(postDays일 안) 먼저 바꾸고 보고 허용, remindHours: 처리 안 한 요청·보고 슬랙 다시 알림 간격   // 근무 바꾸기·휴무 신청 (v47): 직원이 요청 → (바꾸기는 상대 수락) → 사장님 승인. 휴무는 leaveDays일 전까지   // 직원 휴대폰 알림 (v46): 지각 경고(1회 약한·한 번 남으면 강한) + 지각 1회 이상인 직원에게 출근 before분 전 알림   // 첫 화면 근무 규정 요약 카드 (v45): 지각 규칙·무단 지각 기준은 lateRule에서, 무단결근 퇴사 기준만 여기   // 새 지각 규칙 (v42): since부터 정해진 출근 시각을 1분이라도 넘으면 지각(봐주는 시간 없음), 무단 지각 limit회 = 퇴사 기준, 한 달 동안 지각 없으면 0회로. since 비우면 예전 방식
   phoneReq:{ on:false, deadline:'' } };   // 직원 휴대폰 연결 필수 (v38): 켜면 기한까지 모든 직원이 휴대폰 연결   // 출퇴근 평가 시작일 (v34): 이 날 전은 시험 기간이라 지각·결근·점수에서 뺌 (일한 시간은 급여에 그대로)   // 팀 목표 (v32): 가게 전체 정시 출근률   // 추가근무 승인제 (v27): 켜면 since 날짜부터 승인된 추가근무만 급여에 넣음
 const TABS = [['now','현황'],['tasks','업무 보고'],['award','동기부여'],['sched','근무표'],['records','출퇴근 기록'],['timecard','근무 집계'],['contract','근로계약'],['staff','직원·설정'],['payroll','인건비·급여']];
 const S = {
@@ -978,7 +982,7 @@ const S = {
 const cfg = () => ({ ...DEFAULT_CONFIG, ...S.config, rates:{ ...DEFAULT_CONFIG.rates, ...(S.config.rates||{}) },
   mail:{ ...DEFAULT_CONFIG.mail, ...(S.config.mail||{}), ev:{ ...DEFAULT_CONFIG.mail.ev, ...(S.config.mail?.ev||{}) } },
   photo:{ ...DEFAULT_CONFIG.photo, ...(S.config.photo||{}) }, slack:{ ...DEFAULT_CONFIG.slack, ...(S.config.slack||{}) },
-  biz:{ ...DEFAULT_CONFIG.biz, ...(S.config.biz||{}) }, contract:{ ...DEFAULT_CONFIG.contract, ...(S.config.contract||{}) }, tax:{ ...DEFAULT_CONFIG.tax, ...(S.config.tax||{}) }, geo:{ ...DEFAULT_CONFIG.geo, ...(S.config.geo||{}) }, award:{ ...DEFAULT_CONFIG.award, ...(S.config.award||{}) }, ot:{ ...DEFAULT_CONFIG.ot, ...(S.config.ot||{}) }, team:{ ...DEFAULT_CONFIG.team, ...(S.config.team||{}) }, phoneReq:{ ...DEFAULT_CONFIG.phoneReq, ...(S.config.phoneReq||{}) }, lateRule:{ ...DEFAULT_CONFIG.lateRule, ...(S.config.lateRule||{}) }, rules:{ ...DEFAULT_CONFIG.rules, ...(S.config.rules||{}) }, push:{ ...DEFAULT_CONFIG.push, ...(S.config.push||{}) }, shift:{ ...DEFAULT_CONFIG.shift, ...(S.config.shift||{}) }, opush:{ ...DEFAULT_CONFIG.opush, ...(S.config.opush||{}), ev:{ ...DEFAULT_CONFIG.opush.ev, ...(S.config.opush?.ev||{}) } } });
+  biz:{ ...DEFAULT_CONFIG.biz, ...(S.config.biz||{}) }, contract:{ ...DEFAULT_CONFIG.contract, ...(S.config.contract||{}) }, tax:{ ...DEFAULT_CONFIG.tax, ...(S.config.tax||{}) }, geo:{ ...DEFAULT_CONFIG.geo, ...(S.config.geo||{}) }, award:{ ...DEFAULT_CONFIG.award, ...(S.config.award||{}) }, ot:{ ...DEFAULT_CONFIG.ot, ...(S.config.ot||{}) }, team:{ ...DEFAULT_CONFIG.team, ...(S.config.team||{}) }, phoneReq:{ ...DEFAULT_CONFIG.phoneReq, ...(S.config.phoneReq||{}) }, lateRule:{ ...DEFAULT_CONFIG.lateRule, ...(S.config.lateRule||{}) }, rules:{ ...DEFAULT_CONFIG.rules, ...(S.config.rules||{}) }, push:{ ...DEFAULT_CONFIG.push, ...(S.config.push||{}) }, shift:{ ...DEFAULT_CONFIG.shift, ...(S.config.shift||{}) }, opush:{ ...DEFAULT_CONFIG.opush, ...(S.config.opush||{}), ev:{ ...DEFAULT_CONFIG.opush.ev, ...(S.config.opush?.ev||{}) }, rep:{ ...DEFAULT_CONFIG.opush.rep, ...(S.config.opush?.rep||{}) } } });
 const staffById = id => S.staff.find(s => s.id === id);
 const activeStaff = () => S.staff.filter(s => s.active !== false);
 
@@ -1276,12 +1280,22 @@ function ownerPushBar(){
   return `<div class="alertbar mailbar ${o.on && n ? 'on' : ''}" id="opushBar">
     <span>🔔 <b>사장님 휴대폰 알림 ${o.on ? '켜짐' : '꺼짐'}</b> — ${o.on ? `알림 받는 기기 ${n}대${mine ? ' (이 기기 포함)' : ''}. 슬랙과 따로 켜고 끌 수 있어요.` : '켜면 슬랙 없이도 이 휴대폰(타임카드 앱)으로 알림이 와요.'}
       ${o.on ? `<span class="row" style="margin-top:6px;gap:12px">${OPUSH_EV.map(([k, l]) => `<label class="check" style="font-size:13px!important"><input type="checkbox" name="opushEv" value="${k}" ${o.ev[k] ? 'checked' : ''}> ${l}</label>`).join('')}</span>` : ''}
+      ${o.on && o.ev.msg ? opushRepRow(o.rep) : ''}
       ${iosHint ? '<small class="mailst">아이폰은 홈 화면에 설치한 타임카드 앱에서 켤 수 있어요 (공유 → 홈 화면에 추가).</small>' : ''}</span>
     <span class="spacer"></span>
     ${can && !mine ? '<button class="btn sm pri" data-act="opushOn">이 휴대폰으로 알림 받기</button>' : ''}
     ${mine ? '<button class="btn sm" data-act="opushTest">시험 알림</button>' : ''}
     ${o.on ? '<button class="btn sm" data-act="opushOff">끄기</button>' : ''}
   </div>`;
+}
+// 직원 메시지 다시 알림 설정 (v50): 사장님이 대화를 열어 읽을 때까지(또는 정한 횟수만큼) 정한 간격마다 다시 울림 — 서버가 5분마다 확인
+const REP_N = [[0, '끄기'], [3, '3번'], [5, '5번'], [10, '10번'], [-1, '읽을 때까지']], REP_EVERY = [5, 10, 15, 30, 60];
+function opushRepRow(r){
+  return `<span class="reprow"><b>💬 안 읽은 직원 메시지 다시 알림</b>
+    <label>횟수 <select name="opushRepN">${REP_N.map(([v, l]) => `<option value="${v}" ${+r.n === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
+    ${+r.n ? `<label>간격 <select name="opushRepEvery">${REP_EVERY.map(v => `<option value="${v}" ${+r.every === v ? 'selected' : ''}>${v}분마다</option>`).join('')}</select></label>
+    <label class="check" style="font-size:13px!important"><input type="checkbox" name="opushRepNight" ${r.night ? 'checked' : ''}> 밤 10시~아침 8시엔 쉬기</label>` : ''}
+    <small class="mailst">${+r.n ? `직원 메시지를 열어 보지 않으면 ${r.every}분마다 ${+r.n > 0 ? `최대 ${r.n}번` : '읽을 때까지(최대 12시간)'} 다시 울려요. 알림을 누르면 그 직원 대화가 바로 열려요.` : '처음 한 번만 울려요.'}</small></span>`;
 }
 async function pushSubscribe(sid, name, storeKey){   // 직원(pushId)·사장님(pushIdOwner) 공통
   if (!S.db) return;
@@ -4069,7 +4083,16 @@ document.addEventListener('dragover', e => { const d = e.target.closest?.('#trDr
 document.addEventListener('dragleave', e => { const d = e.target.closest?.('#trDrop'); if (d) d.classList.remove('on'); });
 document.addEventListener('drop', e => { const d = e.target.closest?.('#trDrop'); if (d){ e.preventDefault(); d.classList.remove('on'); addRefFiles(e.dataTransfer?.files || []); } });
 // 열어 둔 채 주소 끝만 #phone / #kiosk로 바꿔도 바로 전환
-window.addEventListener?.('hashchange', () => { const h = (location.hash || '').slice(1); if (h === 'phone') ACT.toPhone(); else if (h === 'kiosk') ACT.toTablet(); });
+window.addEventListener?.('hashchange', () => { const h = (location.hash || '').slice(1); if (h === 'phone') ACT.toPhone(); else if (h === 'kiosk') ACT.toTablet(); else if (h.startsWith('chat=')){ openChatFromLink(h); render(true); } });
+// 알림을 눌러 #chat=<직원>으로 열리면: 이 기기가 사장님 기기일 때만 그 직원 대화창을 엶 (열면 읽음 → 다시 알림 멈춤). 직원 기기에선 무시
+function openChatFromLink(h){
+  const sid = decodeURIComponent(String(h).slice(5));
+  try { history.replaceState?.(null, '', location.pathname + location.search); } catch {}
+  if (store.get('ownerDevice') !== '1' || !sid) return;
+  S.mode = 'owner'; S.unlocked = true; S.tab = 'now'; S.editing = null; S.chatSid = sid; S.msgDraft = '';
+  if (S.msgs.length) msgMarkRead(sid, 'staff');   // 아직 안 불러왔으면 메시지를 받는 즉시 읽음 처리 (msgs onSnapshot)
+}
+navigator.serviceWorker?.addEventListener?.('message', e => { const u = e.data && e.data.tcOpen; if (typeof u === 'string' && u.includes('#chat=')) { openChatFromLink(u.slice(u.indexOf('#') + 1)); render(true); } });
 document.addEventListener('paste', e => { if (S.mode !== 'owner' || !S.tform) return; const files = [...(e.clipboardData?.files || [])]; if (files.length){ e.preventDefault(); addRefFiles(files); } });
 
 /* ===================== 이달의 우수직원 (활동 점수) =====================
@@ -5497,6 +5520,16 @@ const MSGACT = {
   async msgAck(d){ const m = S.msgs.find(x => x.id === d.id); if (!m || m.ackAt) return; m.ackAt = Date.now(); m.readAt = m.readAt || m.ackAt; await write(() => S.db.doc('msgs/' + m.id).update({ ackAt:m.ackAt, readAt:m.readAt })); toast('확인했어요 · Đã xác nhận', '', 'ok'); S.kiosk.at = Date.now(); render(true); },
 };
 document.addEventListener('input', e => { if (e.target.id === 'msgText'){ S.msgDraft = e.target.value; S.kiosk.at = Date.now(); } });   // 쓰는 동안 태블릿이 처음 화면으로 안 넘어가게
+document.addEventListener('change', async e => {   // 직원 메시지 다시 알림 설정 (v50)
+  const nm = e.target.name;
+  if (!S.db || !['opushRepN', 'opushRepEvery', 'opushRepNight'].includes(nm)) return;
+  const o = cfg().opush, r = { ...o.rep };
+  if (nm === 'opushRepN') r.n = +e.target.value;
+  if (nm === 'opushRepEvery') r.every = +e.target.value;
+  if (nm === 'opushRepNight') r.night = !!e.target.checked;
+  await write(() => S.db.doc('config/main').set({ ...S.config, opush:{ ...o, rep:r } }));
+  toast('다시 알림 설정을 바꿨어요', +r.n ? `${r.every}분마다 ${+r.n > 0 ? `최대 ${r.n}번` : '읽을 때까지'}${r.night ? ' · 밤엔 쉼' : ''}` : '처음 한 번만 울려요', 'ok');
+});
 document.addEventListener('change', async e => {   // 사장님 휴대폰 알림 종류 켜기·끄기
   if (e.target.name !== 'opushEv' || !S.db) return;
   const o = cfg().opush, ev = { ...o.ev, [e.target.value]: !!e.target.checked };
@@ -5906,6 +5939,7 @@ async function boot(){
   if (S.mode === 'kiosk' || S.mode === 'phone') S.mode = deviceMode();
   S.tab = TABS.some(t => t[0] === h) ? h : (store.get('tab') || 'now');
   S.unlocked = S.mode === 'owner' && store.get('ownerDevice') === '1';
+  if (h.startsWith('chat=')) openChatFromLink(h);   // 사장님 휴대폰 알림을 눌러서 열림 (v50)
   loadNotified(); loadMailed();
   S.pending = window.tcStore?.pendingCount?.() || 0;
   window.addEventListener?.('tc-pending', e => { S.pending = e.detail || 0; renderBanner(); if (S.mode === 'owner' && S.tab === 'staff') scheduleRender(); });

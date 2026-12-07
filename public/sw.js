@@ -22,8 +22,9 @@ self.addEventListener('push', e => {
 self.addEventListener('notificationclick', e => {
   e.notification.close();
   const url = (e.notification.data && e.notification.data.url) || '/';
+  // 열려 있는 앱이 있으면 앞으로 가져오고 주소(#chat=직원 등)를 알려 줌 (v50: 직원 메시지 알림 → 그 대화창), 없으면 새로 열기
   e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(ws => {
-    for (const w of ws) if ('focus' in w) return w.focus();
+    for (const w of ws) if ('focus' in w) { if (url !== '/') w.postMessage({ tcOpen: url }); return w.focus(); }
     return self.clients.openWindow(url);
   }));
 });

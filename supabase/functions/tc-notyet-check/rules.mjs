@@ -239,10 +239,53 @@ export function msgPayloadStaff(m) {
 // 직원 → 사장님 휴대폰 (한국어, 번역이면 원문 함께)
 export function msgPayloadOwner(m, staff = []) {
   const name = (staff.find(s => s.id === m.sid) || {}).name || "직원", ko = koOf(m);
-  return { title: `💬 ${name}`, body: ko === m.text ? cut(ko) : `${cut(ko)}\n(원문: ${cut(m.text, 100)})`, tag: `tc-msg-${m.sid}`, url: "/" };
+  return { title: `💬 ${name}`, body: ko === m.text ? cut(ko) : `${cut(ko)}\n(원문: ${cut(m.text, 100)})`, tag: `tc-msg-${m.sid}`, url: `/#chat=${encodeURIComponent(m.sid)}` };   // 누르면 그 직원 대화가 열림 (v50)
 }
 // 직원 → 사장님 슬랙
 export function msgMessage(storeName, events, { staff = [] } = {}) {
   const nm = sid => (staff.find(s => s.id === sid) || {}).name || "직원";
   return [`*[${storeName}] 💬 직원 메시지*`, ...events.map(e => { const ko = koOf(e.m); return `*${nm(e.m.sid)}*: ${ko}${ko !== e.m.text ? `  _(원문: ${e.m.text})_` : ""}`; }), "", "사장님 화면 → 현황 → 직원 이름을 누르면 답장할 수 있어요."].join("\n");
+}
+
+// ===== 직원 메시지 다시 알림 (v50) =====
+// 직원 → 사장님 메시지를 사장님이 안 읽으면(readAt 없음) 사장님 휴대폰을 정한 간격마다 다시 울림.
+// config.opush.rep = { n: 다시 울릴 횟수(0 = 끄기, -1 = 읽을 때까지), every: 분(5분 단위, 서버가 5분마다 확인), night: 밤 10시~아침 8시엔 쉬기 }
+// 직원마다 안 읽은 글을 한 묶음으로: 첫 안 읽은 글 id로 표시(months/{그 글의 달}/alerts/pmr_{id}_{k}), 사장님이 그 직원 대화를 열면(readAt) 멈춤.
+// '읽을 때까지'도 첫 글부터 12시간이 지나면 멈춤 (밤새 울리지 않게 하는 안전장치)
+export const REP_DEFAULT = { n: -1, every: 10, night: true };
+export const REP_MAX_MS = 12 * 3600000;
+export const repCfg = op => ({ ...REP_DEFAULT, ...((op && op.rep) || {}) });
+export const isNightKst = now => { const h = new Date(now + KST).getUTCHours(); return h >= 22 || h < 8; };
+// sent: { [첫 글 id]: { count: 이미 다시 보낸 횟수, last: 마지막으로 보낸 시각 } }
+export function msgRepeatEvents({ msgs = {}, now, rep = REP_DEFAULT, sent = {} }) {
+  const R = { ...REP_DEFAULT, ...rep }, n = +R.n;
+  if (!n || (R.night && isNightKst(now))) return [];
+  const every = Math.max(5, +R.every || 10) * 60000, slack = 60000;   // 예약 실행이 몇십 초 늦거나 빨라도 건너뛰지 않게 1분 여유
+  const by = new Map();
+  for (const [id, m] of Object.entries(msgs)) {
+    if (!m || m.from !== "staff" || m.readAt || !m.sid) continue;
+    const t = +m.at || 0;
+    if (!t || t > now + 60000 || now - t > REP_MAX_MS) continue;
+    if (!by.has(m.sid)) by.set(m.sid, []);
+    by.get(m.sid).push({ id, m });
+  }
+  const out = [];
+  for (const [sid, list] of by) {
+    list.sort((a, b) => a.m.at - b.m.at);
+    const first = list[0], s = sent[first.id] || { count: 0, last: 0 };
+    if (n > 0 && s.count >= n) continue;
+    const last = Math.max(+s.last || 0, ...list.map(x => +x.m.at));   // 새 글이 오면 그 글 알림이 이미 울렸으니 거기서부터 다시 셈
+    if (now - last < every - slack) continue;
+    const k = s.count + 1;
+    out.push({ sid, first, list, k, n, key: `pmr_${first.id}_${k}`, ym: kstDate(+first.m.at).slice(0, 7) });
+  }
+  return out;
+}
+export function msgRepeatPayload(ev, staff = []) {
+  const name = (staff.find(s => s.id === ev.sid) || {}).name || "직원", latest = ev.list[ev.list.length - 1].m, cnt = ev.list.length;
+  return {
+    title: `🔔 ${name} 메시지 ${cnt}건 · 아직 안 읽음`,
+    body: `${cut(koOf(latest))}\n${ev.n > 0 ? `다시 알림 ${ev.k}/${ev.n}` : `다시 알림 ${ev.k}번째 · 읽을 때까지 울려요`} — 눌러서 확인해 주세요`,
+    strong: true, tag: `tc-msg-${ev.sid}`, url: `/#chat=${encodeURIComponent(ev.sid)}`,
+  };
 }

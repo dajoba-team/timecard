@@ -22,7 +22,7 @@
 //       (인증은 아래 코드에서 직접 확인해요)
 
 import { createClient } from "npm:@supabase/supabase-js@2.45.4";
-import { kstDate, notyetList, notyetMessage, punchEvents, punchMessage, reportEvents, reportMessage, dueEvents, dueMessage, otEvents, otMessage, shiftEvents, shiftMessage, msgEvents, msgPayloadStaff, msgPayloadOwner, msgMessage } from "./rules.mjs";
+import { kstDate, notyetList, notyetMessage, punchEvents, punchMessage, reportEvents, reportMessage, dueEvents, dueMessage, otEvents, otMessage, shiftEvents, shiftMessage, msgEvents, msgPayloadStaff, msgPayloadOwner, msgMessage, msgRepeatEvents, msgRepeatPayload, repCfg, REP_MAX_MS } from "./rules.mjs";
 import { BACKUP_BUCKET, BACKUP_HOUR, BACKUP_KEEP_DAYS, backupName, buildBackup, kstDay, kstHour, oldBackupNames } from "./backup.mjs";
 import { sendPush } from "./webpush.mjs";
 import { pushCfg, pushPayload, preShiftEvents, warnPushEvents } from "./pushrules.mjs";
@@ -248,7 +248,8 @@ Deno.serve(async req => {
     const alertsCol = `months/${ym}/alerts`;
 
     // 사장님 ↔ 직원 메시지 (v48): 받는 사람 휴대폰으로 (슬랙을 꺼 둬도). 직원 → 사장님은 슬랙에도 (아래 7번)
-    const msgItems = msgEvents({ msgs: Object.fromEntries((await listDocs("msgs")).filter(d => d.data && +d.data.at > now - 2 * 3600000).map(d => [d.id, d.data])), now });
+    const recentMsgs = Object.fromEntries((await listDocs("msgs")).filter(d => d.data && +d.data.at > now - REP_MAX_MS - 3600000).map(d => [d.id, d.data]));   // 다시 알림(v50) 때문에 13시간치
+    const msgItems = msgEvents({ msgs: recentMsgs, now });
     if (vapid && msgItems.length) {
       let n = 0;
       for (const it of msgItems) {
@@ -259,6 +260,23 @@ Deno.serve(async req => {
         n += toOwner ? await pushTo(ownerSubs, "owner", msgPayloadOwner(it.m, staff), vapid) : await pushTo(allSubs, it.m.sid, msgPayloadStaff(it.m), vapid);
       }
       result.msgPush = n;
+    }
+    // 직원 메시지 다시 알림 (v50): 사장님이 안 읽으면 정한 간격·횟수만큼(또는 읽을 때까지) 다시 울림. 슬랙으로는 안 보냄
+    const rep = repCfg(op);
+    if (opOn && oev.msg && rep.n) {
+      const cand = msgRepeatEvents({ msgs: recentMsgs, now, rep: { ...rep, n: -1 }, sent: {} });   // 먼저 후보만 (보낸 기록은 아래에서)
+      const sent: Record<string, { count: number; last: number }> = {};
+      for (const ev of cand) {
+        const marks = await listDocs(`months/${ev.ym}/alerts`, `pmr\\_${ev.first.id}\\_%`);
+        sent[ev.first.id] = { count: marks.length, last: Math.max(0, ...marks.map(x => +(x.data && x.data.at) || 0)) };
+      }
+      let rn = 0;
+      for (const ev of msgRepeatEvents({ msgs: recentMsgs, now, rep, sent })) {
+        const { error } = await sb.from(DOCS).insert({ collection: `months/${ev.ym}/alerts`, id: ev.key, data: { at: now, kind: "msgrep", ch: "push" } });
+        if (error) { if (error.code === "23505") continue; throw new Error(error.message); }
+        rn += await pushTo(ownerSubs, "owner", msgRepeatPayload(ev, staff), vapid!);
+      }
+      if (rn) result.msgRepeat = rn;
     }
     if (!slackOn && !opOn) return json({ ...result, skipped: "off" });
 
