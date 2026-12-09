@@ -1006,6 +1006,12 @@ body.phoneui .phone .ptabs .rdot{position:absolute;top:6px;right:calc(50% - 30px
 .shsc input[type=number]{width:64px!important}
 .shsc label{display:inline-flex!important;align-items:center;gap:4px;width:auto}
 .shcalc{white-space:nowrap}
+/* v52 비우기 ✕ · 추가근무 인정 */
+.shout{display:inline-flex;align-items:center;gap:4px}
+.shclr{border:1px solid var(--line);background:var(--card);color:var(--muted);border-radius:8px;width:32px;height:32px;font-size:14px;line-height:1;cursor:pointer;flex:none}
+.shclr:hover{color:var(--red);border-color:var(--red)}
+.shotok{display:flex!important;align-items:center;gap:6px;margin-top:4px;width:auto}
+.shotok input[type=checkbox]{width:18px;height:18px}
 </style>
 </head>
 <body>
@@ -1483,15 +1489,22 @@ function dayCalc(st, ds, now = Date.now(), pOver){   // pOver: 저장 전 기록
     const brk = sc ? (gross >= 240 ? sc.brk : 0) : (gross >= 480 ? 60 : gross >= 240 ? 30 : 0);
     r.worked = Math.max(0, Math.floor(gross - brk));
     if (sc){
+      // 인정 시간 (v52, 대표님 결정 2026-12-09) = 약속한 근무 시간(예정 출근~퇴근) 안에서 일한 시간 − 휴게 + 사장님이 승인한 추가근무
+      //   지각·조퇴한 만큼은 빠지고, 일찍 오거나 늦게 남은 시간은 '추가근무'로 따로 모아 승인한 만큼만 더함
       const unit = Math.max(1, +C.otUnit||1);
-      r.ot = r.running ? 0 : Math.floor(Math.max(0, r.worked - r.schedMin)/unit)*unit;
-      r.otRaw = r.ot;   // 실제로 더 일한 시간 (승인과 상관없이)
-      if (r.ot && otApplies(ds) && p.src !== 'paper'){   // 종이 타임카드에서 사장님이 옮긴 날(v51)은 바로 인정   // 추가근무 승인제: 승인된 만큼만 급여에, 나머지는 확인 대기(급여에 안 들어감) 또는 불인정
+      const inWin = Math.max(0, (Math.min(out, r.sEnd) - Math.max(effIn, r.sStart))/60000);
+      r.base = Math.min(r.schedMin, Math.max(0, Math.floor(inWin - brk)));   // 약속한 시간 안에서 일한 시간
+      r.ot = r.running ? 0 : Math.floor(Math.max(0, r.worked - r.base)/unit)*unit;
+      r.otRaw = r.ot;   // 약속한 시간 밖에서 더 일한 시간 (승인과 상관없이)
+      if (r.ot && otApplies(ds) && p.src !== 'paper'){   // 추가근무 승인제: 승인된 만큼만 급여에, 나머지는 확인 대기(급여에 안 들어감) 또는 불인정
         // 사장님이 '먼저 하고 보고'를 결정했으면(승인·일부 승인·불인정) 나머지는 불인정. 미리 요청만 있는 상태에서 더 일한 시간은 다시 확인 대기
         const o = otDoc(st.id, ds), ok = Math.min(r.ot, Math.floor((+o?.okMin || 0)/unit)*unit), no = !!o && o.kind === 'post' && o.status !== 'pending';
         r.otDoc = o || null; r.otWait = no ? 0 : r.ot - ok; r.otNo = no ? r.ot - ok : 0; r.ot = ok;
+      } else if (r.ot){   // 종이에서 옮긴 날·승인제 전 날: 사장님이 [📝 한 달 입력]에서 '추가근무 인정'을 켠 날만 (punch.otOk)
+        const ok = p.otOk ? r.ot : 0;
+        r.otSheet = true; r.otWait = r.ot - ok; r.otNo = 0; r.ot = ok;
       }
-      r.paid = Math.min(r.worked, r.schedMin) + r.ot;
+      r.paid = r.base + r.ot;
     } else { r.ot = r.worked; r.paid = r.worked; }
     r.status = r.running ? 'working' : (sc ? 'done' : 'extra');
     return r;
@@ -1548,7 +1561,7 @@ function monthSummary(st, ym, now = Date.now()){
     o.days.push(r);
     if (WORKED.has(r.status)){ o.workDays++; o.paid += r.paid; o.worked += r.worked; }
     if (r.ot > 0){ o.otDays.push({ ds, min:r.ot }); o.ot += r.ot; }
-    if (r.otWait > 0){ o.otWaitDays.push({ ds, min:r.otWait }); o.otWait += r.otWait; }   // 확인 안 한 추가근무 (급여에 안 들어감)
+    if (r.otWait > 0){ o.otWaitDays.push({ ds, min:r.otWait, sheet:!!r.otSheet }); o.otWait += r.otWait; }   // 확인 안 한 추가근무 (급여에 안 들어감)
     if (r.status === 'absent') o.absentDays.push(ds);
     if (r.late){ o.lateDays.push({ ds, min:r.late }); o.lateMin += r.late; }
     if (r.early) o.earlyDays.push({ ds, min:r.early });
@@ -1994,7 +2007,7 @@ function statusChips(r){
   if ((r.status !== 'done' || !r.late) && !(r.ov && r.status === 'off')) c.push(`<span class="chip ${m[1]}">${m[0]}</span>`);
   if (r.early) c.push(`<span class="chip amber">조퇴 ${r.early}분</span>`);
   if (r.ot && r.status === 'done') c.push(`<span class="chip blue">추가 ${fmtHM(r.ot)}${r.otDoc ? ' 승인' : ''}</span>`);
-  if (r.otWait) c.push(`<span class="chip amber" title="승인제: 확인하기 전에는 급여에 안 들어가요">추가 ${fmtHM(r.otWait)} 확인 대기</span>`);
+  if (r.otWait) c.push(r.otSheet ? `<span class="chip amber" title="[📝 한 달 입력]에서 인정해야 급여에 들어가요">추가 ${fmtHM(r.otWait)} 인정 전</span>` : `<span class="chip amber" title="승인제: 확인하기 전에는 급여에 안 들어가요">추가 ${fmtHM(r.otWait)} 확인 대기</span>`);
   if (r.otNo) c.push(`<span class="chip faint" title="${esc(r.otDoc?.ownerNote || '')}">추가 ${fmtHM(r.otNo)} 불인정</span>`);
   if (r.p?.inVia === 'phone' || r.p?.outVia === 'phone') c.push(`<span class="chip blue" title="직원이 자기 휴대폰으로 기록: ${[r.p.inVia === 'phone' && '출근', r.p.outVia === 'phone' && '퇴근'].filter(Boolean).join('·')}">휴대폰</span>`);
   if (r.p?.inBy === 'master' || r.p?.outBy === 'master') c.push(`<span class="chip amber" title="마스터 번호로 기록: ${[r.p.inBy === 'master' && '출근', r.p.outBy === 'master' && '퇴근'].filter(Boolean).join('·')}">사장님 대리 입력</span>`);
@@ -2299,7 +2312,7 @@ function nowView(){
 /* ---------- 출퇴근 기록 (일·월·년) ---------- */
 /* ===================== 📝 한 달 입력 (종이 타임카드 옮겨 적기 · 근무일·근무시간 고치기, v51) =====================
    출퇴근 기록 → [📝 한 달 입력]: 직원 한 명의 한 달을 표 하나로. 출근·퇴근·휴무·메모 + 그날 예정 근무(근무일·근무시간)까지 고치고 한 번에 저장.
-   저장은 그날 기록(months/{달}/punches/{직원}_{날짜})에: 예정 근무는 기록의 sched, 종이에서 옮긴 날은 src:'paper' (추가근무 승인 대기 없이 바로 인정).
+   저장은 그날 기록(months/{달}/punches/{직원}_{날짜})에: 예정 근무는 기록의 sched, 종이에서 옮긴 날은 src:'paper'. 추가근무는 [인정]을 켠 날만 otOk:true (v52).
    오늘·앞날은 여기서 못 고침 (오늘은 일별, 앞날은 근무표). 고친 칸은 S.sheet.rows에 모아 두었다가 저장 */
 const SHEET_KEEP = ['inPhoto', 'inPhotoNote', 'outPhoto', 'outPhotoNote', 'inBy', 'outBy', 'inGeo', 'outGeo', 'lateOk'];
 const hmOf = ms => ms ? fmtT(ms).replace('⁺¹', '') : '';
@@ -2312,13 +2325,13 @@ function sheetState(){
 }
 function sheetBase(st, ds){
   const p = getPunch(st.id, ds), sc = p && p.sched !== undefined ? p.sched : schedFor(st, ds, null);
-  return { in: p?.in ? hmOf(p.in) : '', out: p?.out ? hmOf(p.out) : '', leave: p?.kind === 'leave', note: p?.note || '', sc: sc ? { start:sc.start, end:sc.end, brk:+sc.brk || 0 } : null };
+  return { in: p?.in ? hmOf(p.in) : '', out: p?.out ? hmOf(p.out) : '', leave: p?.kind === 'leave', note: p?.note || '', otOk: !!p?.otOk, sc: sc ? { start:sc.start, end:sc.end, brk:+sc.brk || 0 } : null };
 }
 const sheetVal = (st, ds) => ({ ...sheetBase(st, ds), ...(S.sheet?.rows[ds] || {}) });
 function sheetChanged(st, ds){
   const r = S.sheet?.rows[ds]; if (!r) return false;
   const b = sheetBase(st, ds), v = { ...b, ...r };
-  return v.in !== b.in || v.out !== b.out || !!v.leave !== !!b.leave || (v.note || '') !== (b.note || '') || !scEq(v.sc, b.sc);
+  return v.in !== b.in || v.out !== b.out || !!v.leave !== !!b.leave || (v.note || '') !== (b.note || '') || !!v.otOk !== !!b.otOk || !scEq(v.sc, b.sc);
 }
 const sheetDirty = st => st ? Object.keys(S.sheet?.rows || {}).filter(ds => sheetChanged(st, ds)) : [];
 function sheetDoc(st, ds, v){   // 저장할 기록 (null = 기록 없음, { err } = 잘못 넣음)
@@ -2335,7 +2348,7 @@ function sheetDoc(st, ds, v){   // 저장할 기록 (null = 기록 없음, { err
   let outMs = v.out ? at(ds, v.out) : null;
   if (outMs !== null && outMs <= inMs) outMs += 86400000;   // 자정 넘어 퇴근
   const lateMin = sc && evalOn(ds) ? lateOf(ds, at(ds, sc.start), inMs) : 0;
-  return { ...base, kind:'work', in:inMs, out:outMs, lateMin, note };
+  return { ...base, kind:'work', in:inMs, out:outMs, lateMin, note, ...(v.otOk ? { otOk:true } : {}) };   // otOk: 약속한 시간 밖 추가근무를 사장님이 인정 (v52)
 }
 function sheetCalc(st, ds, v){
   if (!sheetChanged(st, ds)) return dayCalc(st, ds, Date.now());   // 안 고친 날 = 지금 기록 그대로
@@ -2346,7 +2359,8 @@ function sheetCalc(st, ds, v){
 function sheetCalcCell(st, ds, v){
   const r = sheetCalc(st, ds, v);
   if (r.err) return `<span class="chip red">${esc(r.err)}</span>`;
-  return `<b class="mono">${WORKED.has(r.status) ? fmtHM(r.paid) : '—'}</b> ${statusChips(r)}`;
+  const otc = r.otSheet && !r.running ? `<label class="check small shotok"><input type="checkbox" data-ds="${ds}" data-f="otOk" ${v.otOk ? 'checked' : ''}> 추가근무 ${fmtHM(r.ot + (r.otWait || 0))} 인정</label>` : '';
+  return `<b class="mono">${WORKED.has(r.status) ? fmtHM(r.paid) : '—'}</b> ${statusChips(r)}${otc}`;
 }
 function sheetTotals(st){
   let paid = 0, days = 0, ot = 0, late = 0, absent = 0;
@@ -2369,7 +2383,7 @@ function sheetRowHtml(st, ds, today){
     : `<span class="${scEq(v.sc, schedFor(st, ds, null)) ? '' : 'shchg'}">${shScText(v.sc)}</span> <button type="button" class="linkbtn small" data-act="shSc" data-ds="${ds}">바꾸기</button>`;
   const inp = (f, type, extra = '') => `<input type="${type}" data-ds="${ds}" data-f="${f}" ${type === 'checkbox' ? (v[f] ? 'checked' : '') : `value="${esc(v[f] || '')}"`} ${extra}>`;
   return `<tr class="${ch ? 'dirty' : ''}" id="sh-${ds}">${dcell}<td>${scCell}</td>
-    <td>${inp('in', 'time', `aria-label="${+ds.slice(8)}일 출근"`)}</td><td>${inp('out', 'time', `aria-label="${+ds.slice(8)}일 퇴근"`)}</td>
+    <td>${inp('in', 'time', `aria-label="${+ds.slice(8)}일 출근"`)}</td><td><span class="shout">${inp('out', 'time', `aria-label="${+ds.slice(8)}일 퇴근"`)}${v.in || v.out || v.leave ? `<button type="button" class="shclr" data-act="shClr" data-ds="${ds}" title="출근·퇴근 비우기" aria-label="${+ds.slice(8)}일 출근·퇴근 비우기">✕</button>` : ''}</span></td>
     <td class="c">${inp('leave', 'checkbox', `aria-label="${+ds.slice(8)}일 휴무"`)}</td>
     <td>${inp('note', 'text', 'placeholder="메모" maxlength="60"')}</td>
     <td class="shcalc" id="sh-calc-${ds}">${sheetCalcCell(st, ds, v)}</td></tr>`;
@@ -2392,7 +2406,7 @@ function sheetView(){
       <tbody>${days.map(ds => sheetRowHtml(st, ds, today)).join('')}</tbody></table></div>
     <p class="hint">종이 타임카드를 보고 출근·퇴근 시각을 적은 뒤 [저장]을 누르세요. 퇴근이 출근보다 이른 시각이면 다음 날 퇴근으로 계산해요.<br>
       <b>예정 근무 [바꾸기]</b> = 그날 원래 일하기로 한 시간이에요. 쉬는 날에 일했으면 예정 근무를 넣어야 정상 근무로, 비워 두면 추가 근무로 계산해요. 중간에 근무 시간이 바뀌었으면 ‘이 달 뒤의 같은 요일도’를 켜세요. 다음 달부터 계속 바뀌는 시간은 직원·설정의 근무표에서 고치세요.<br>
-      종이에서 옮긴 날의 추가근무는 사장님이 직접 넣은 것이라 따로 승인하지 않아도 급여에 들어가요. 태블릿·휴대폰으로 찍은 기록의 사진은 고쳐도 그대로 남아요.</p>
+      <b>인정 시간</b> = 예정 근무 시간 안에서 일한 시간 − 휴게. 지각·조퇴한 만큼은 빠지고, 일찍 오거나 늦게 남은 시간은 <b>추가근무 [인정]</b>을 켠 날만 더해져요. 잘못 넣은 날은 퇴근 칸 옆 <b>✕</b>로 비우세요. 태블릿·휴대폰으로 찍은 기록의 사진은 고쳐도 그대로 남아요.</p>
   </section>`;
 }
 function sheetRefresh(ds){   // 칸 하나 바꿨을 때 그 줄 계산·합계만 다시 (입력 칸이 사라지지 않게)
@@ -2404,7 +2418,7 @@ function sheetRefresh(ds){   // 칸 하나 바꿨을 때 그 줄 계산·합계�
 }
 document.addEventListener('input', e => {
   const t = e.target; if (!S.sheet || !t || !t.dataset) return;
-  if (t.dataset.f && t.dataset.ds){ (S.sheet.rows[t.dataset.ds] ||= {})[t.dataset.f] = t.type === 'checkbox' ? t.checked : t.value; S.editing = 'sheet'; }
+  if (t.dataset.f && t.dataset.ds){ (S.sheet.rows[t.dataset.ds] ||= {})[t.dataset.f] = t.type === 'checkbox' ? t.checked : t.value; S.editing = 'sheet'; if (t.type === 'time') sheetRefresh(t.dataset.ds); }   // 시각을 지우면(빈칸) 바로 다시 계산
   else if (t.dataset.sc && S.sheet.scEdit){ S.sheet.scEdit[t.dataset.sc] = t.type === 'checkbox' ? t.checked : t.value; }
 });
 document.addEventListener('change', e => {
@@ -2446,6 +2460,10 @@ const SHEETACT = {
     }
     S.editing = n ? 'sheet' : S.editing; render(true);
     toast(n ? `${n}일을 근무표대로 채웠어요` : '채울 빈칸이 없어요', n ? `${fmtMD(`${S.month}-01`)}~${fmtMD(last)} · 종이와 다른 날만 고친 뒤 저장하세요` : digital < '9999' ? `${fmtMD(digital)}부터는 태블릿 기록이 있어서 채우지 않아요` : '', n ? 'ok' : 'warn');
+  },
+  shClr(d){   // 그날 출근·퇴근·휴무 비우기 (잘못 넣은 날을 처음처럼, v52) — 저장하면 기록이 지워져요
+    if (!S.sheet || !d.ds) return;
+    Object.assign(S.sheet.rows[d.ds] ||= {}, { in:'', out:'', leave:false, otOk:false }); S.editing = 'sheet'; render(true);
   },
   shReset(){ if (S.sheet){ S.sheet.rows = {}; S.sheet.scEdit = null; } S.editing = null; render(true); },
   async shSave(){
@@ -2520,7 +2538,7 @@ function dayTable(ds){
   }).join('');
   return `<section class="panel"><h3>${fmtDateLong(ds)}</h3><div class="tscroll"><table class="t">
     <thead><tr><th>직원</th><th>예정</th><th>출근</th><th>퇴근</th><th class="r">인정 시간</th><th>상태</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>
-    <p class="hint">인정 시간 = 실제 근무 − 휴게시간. ${cfg().earlyClamp ? '정해진 시간보다 일찍 와도 정해진 출근 시각부터 계산해요. ' : ''}추가근무는 ${cfg().otUnit}분 단위로 인정해요.</p></section>`;
+    <p class="hint">인정 시간 = 예정 근무 시간 안에서 일한 시간 − 휴게시간 + 승인한 추가근무. 지각·조퇴한 만큼은 빠지고, 일찍 오거나 늦게 남은 시간은 승인해야 더해져요. 추가근무는 ${cfg().otUnit}분 단위로 인정해요.</p></section>`;
 }
 function cellOf(r){
   switch (r.status){
@@ -5293,12 +5311,11 @@ function otReminder(){
   return `<section class="panel otq" style="margin-bottom:14px"><h3>⏱ 확인할 추가근무 <small>${q.length}건 · 승인한 시간만 급여에 들어가요</small></h3>${q.map(otRow).join('')}</section>`;
 }
 // 근무 집계·인건비: 이 달에 확인 안 한 추가근무 (급여에 안 들어가 있음)
-function otMonthWarn(ym){
-  if (!cfg().ot.on) return '';
+function otMonthWarn(ym){   // v52: 승인제 전·종이에서 옮긴 날의 추가근무도 (한 달 입력에서 인정)
   const sums = staffForMonth(ym).map(st => monthSummary(st, ym)), n = sums.reduce((t, o) => t + o.otWaitDays.length, 0);
   if (!n) return '';
   const min = sums.reduce((t, o) => t + o.otWait, 0), who = sums.filter(o => o.otWait).map(o => `${esc(o.st.name)} ${otMinKo(o.otWait)}`).join(', ');
-  return `<div class="alertbar" style="border-color:var(--amber)"><span>⏱ <b>확인 안 한 추가근무 ${n}건 · ${otMinKo(min)}</b> — 승인하기 전에는 급여에 들어가지 않아요. (${who})</span><span class="spacer"></span><button class="btn sm pri" data-act="tab" data-v="now">확인하러 가기</button></div>`;
+  return `<div class="alertbar" style="border-color:var(--amber)"><span>⏱ <b>확인 안 한 추가근무 ${n}건 · ${otMinKo(min)}</b> — 승인하기 전에는 급여에 들어가지 않아요. (${who})</span><span class="spacer"></span>${sums.some(o => o.otWaitDays.some(d => !d.sheet)) ? '<button class="btn sm pri" data-act="tab" data-v="now">확인하러 가기</button>' : ''}${sums.some(o => o.otWaitDays.some(d => d.sheet)) ? '<button class="btn sm" data-act="sheetGo">📝 한 달 입력에서 인정</button>' : ''}</div>`;
 }
 async function ownerOtDecide(id, status, min, note = ''){
   const [sid, ds] = otIdParts(id), st = staffById(sid);
@@ -6259,7 +6276,7 @@ async function kioskPunch(kind, shot){
       const r = dayCalc(st, op.date, now);
       k.result = { kind:'out', t:now, late:false, photoErr: shot?.blob && !ph.outPhoto ? ph.outPhotoNote : '', msg:`오늘 ${fmtH(r.worked)} 근무했어요. 수고하셨어요!`, worked:r.worked };
       const r2 = dayCalc(st, op.date, now, { ...op, out:now });   // 추가근무 승인제: 승인으로 덮이지 않은 추가근무가 있으면 이유 묻기
-      if (r2.otWait > 0){ const o = otDoc(st.id, op.date); S.otForm = { mode:'post', staffId:st.id, ds:op.date, extra:r2.otRaw, okMin:r2.ot, reason:o?.reason || '', note:o?.note || '' }; S.editing = 'ot'; k.nextStep = 'ot'; }
+      if (r2.otWait > 0 && !r2.otSheet){ const o = otDoc(st.id, op.date); S.otForm = { mode:'post', staffId:st.id, ds:op.date, extra:r2.otRaw, okMin:r2.ot, reason:o?.reason || '', note:o?.note || '' }; S.editing = 'ot'; k.nextStep = 'ot'; }
       mailPunch(st, 'out', now, { worked:r.worked, blob: shot?.blob, master: k.master, geo });
     }
     k.step = k.nextStep || 'done'; k.nextStep = null; k.at = Date.now(); beep('ok');

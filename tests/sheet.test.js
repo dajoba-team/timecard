@@ -1,5 +1,6 @@
 // 📝 한 달 입력 (v51): 종이 타임카드 옮겨 적기 — 근무표대로 채우기, 고치기, 휴무, 예정 근무(근무일·근무시간) 바꾸기,
-// 지우기, 태블릿 기록 사진 지키기, 종이 날 추가근무 바로 인정, 저장 안 한 칸 지키기, 입사일 경고
+// 지우기, 태블릿 기록 사진 지키기, 저장 안 한 칸 지키기, 입사일 경고
+// v52: 인정 시간 = 약속한 시간 안 + [인정]한 추가근무만, ✕ 비우기
 const fs = require('fs');
 const assert = require('assert');
 const RealDate = Date;
@@ -77,7 +78,7 @@ docs['months/2026-11/punches/a_2026-11-17'] = dig; apply('months/2026-11/punches
   const d3 = P('a', '2026-11-03');
   assert.ok(d3.kind === 'work' && d3.src === 'paper' && d3.edited && d3.out === kt('20:00', '2026-11-03') && d3.sched.start === '09:30', '종이 날 = src paper');
   const r3 = dayCalc(A, '2026-11-03');
-  assert.ok(r3.ot === 120 && !r3.otWait && r3.paid === 570, '종이 날 추가근무 2시간은 승인 대기 없이 인정');
+  assert.ok(r3.ot === 0 && r3.otRaw === 120 && r3.otWait === 120 && r3.otSheet && r3.paid === 450, '종이 날 추가근무 2시간도 [인정] 전에는 급여에 안 들어감 (v52)');
   assert.ok(P('a', '2026-11-05').kind === 'leave', '휴무');
   const r6 = dayCalc(A, '2026-11-06');
   assert.ok(r6.status === 'done' && !r6.late, '평가 시작(11/17) 전이라 지각 아님');
@@ -121,6 +122,34 @@ docs['months/2026-11/punches/a_2026-11-17'] = dig; apply('months/2026-11/punches
   assert.ok(r15.status === 'done' && r15.paid === 300, '예정 넣으면 정상 근무');
   ACT.shReset(); assert.deepStrictEqual(S.sheet.rows, {}, '되돌리기');
   console.log('쉬는 날 근무 통과');
+
+  // ----- 4b. 인정 시간 = 약속한 시간 안에서 일한 시간 + [인정]한 추가근무 (v52) · ✕ 비우기 -----
+  render(true);
+  assert.ok(view.innerHTML.includes('data-f="otOk" ') && view.innerHTML.includes('id="sh-calc-2026-11-03"'), '11/3 추가근무 [인정] 칸');
+  S.sheet.rows['2026-11-03'] = { otOk:true };
+  writes = 0; await ACT.shSave(); await tick();
+  assert.ok(writes === 1 && P('a', '2026-11-03').otOk === true && dayCalc(A, '2026-11-03').paid === 570, '[인정] 켜고 저장 → 2시간 더해짐');
+  S.sheet.rows['2026-11-04'] = { in:'09:45', out:'18:30' };   // 15분 지각 · 30분 늦게 남음
+  let r4 = sheetCalc(A, '2026-11-04', sheetVal(A, '2026-11-04'));
+  assert.ok(r4.base === 435 && r4.otRaw === 30 && r4.ot === 0 && r4.paid === 435, '지각 15분은 빠지고, 늦게 남은 30분은 인정 전엔 안 더함');
+  S.sheet.rows['2026-11-04'].otOk = true;
+  r4 = sheetCalc(A, '2026-11-04', sheetVal(A, '2026-11-04'));
+  assert.ok(r4.ot === 30 && r4.paid === 465, '인정하면 30분 더함');
+  S.sheet.rows['2026-11-08'] = { in:'09:00', out:'18:00' };   // 30분 일찍 옴
+  const r8 = sheetCalc(A, '2026-11-08', sheetVal(A, '2026-11-08'));
+  assert.ok(r8.paid === 450 && !r8.otRaw, '일찍 온 시간은 더하지 않음');
+  await ACT.shSave(); await tick();
+  render(true);
+  assert.ok(view.innerHTML.includes('data-act="shClr" data-ds="2026-11-04"'), '✕ 비우기 단추');
+  ACT.shClr({ ds:'2026-11-04' });
+  assert.ok(S.sheet.rows['2026-11-04'].in === '' && S.sheet.rows['2026-11-04'].out === '' && sheetChanged(A, '2026-11-04'), '✕ = 출근·퇴근 빈칸');
+  render(true); assert.ok(view.innerHTML.includes('저장 (1일)'), '비운 날 저장 대기');
+  await ACT.shSave(); await tick();
+  assert.ok(!P('a', '2026-11-04'), '비우고 저장하면 기록 지움');
+  S.sheet.rows['2026-11-02'] = { in:'00:00', out:'00:00' };   // 기록 없는 날에 잘못 넣음
+  ACT.shClr({ ds:'2026-11-02' });
+  assert.ok(!sheetChanged(A, '2026-11-02'), '기록 없는 날은 ✕로 처음처럼');
+  console.log('인정 시간·비우기 통과');
 
   // ----- 5. 오늘·앞날은 잠금, 입사일 경고 -----
   ACT.monthShift({ v:'1' }); render(true);

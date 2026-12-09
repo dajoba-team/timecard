@@ -33,16 +33,22 @@ S.ready.staff = true; S.ready.tasks = true; S.ready.treads = true; S.lang = 'ko'
 const putPunch = (st, ds, inHm, outHm) => { const id = st.id + '_' + ds; docs['months/2026-11/punches/' + id] = { staffId:st.id, name:st.name, date:ds, kind:'work', in:kt(inHm, ds), out: outHm ? kt(outHm, ds) : null, sched:day, lateMin:0 }; apply('months/2026-11/punches/' + id); };
 const T20 = '2026-11-20';
 (async () => {
-  // ----- 1. 승인제 꺼짐: 예전처럼 더 일한 시간은 모두 추가근무 -----
+  // ----- 1. 승인제 꺼짐 (v52): 약속한 시간 밖 추가근무는 사장님이 [한 달 입력]에서 인정한 날만 -----
   putPunch(A, '2026-11-19', '09:00', '18:40');
   let r = dayCalc(A, '2026-11-19');
-  assert.strictEqual(r.ot, 40, '꺼져 있으면 40분 모두 추가근무'); assert.ok(!r.otWait);
+  assert.ok(r.ot === 0 && r.otRaw === 40 && r.otWait === 40 && r.otSheet && r.paid === 480, '꺼져 있어도 인정 전엔 급여에 안 들어감');
+  assert.ok(statusChips(r).includes('인정 전'), '기록 화면에 인정 전 표시');
+  docs['months/2026-11/punches/a_2026-11-19'].otOk = true; apply('months/2026-11/punches/a_2026-11-19');
+  r = dayCalc(A, '2026-11-19'); assert.ok(r.ot === 40 && !r.otWait && r.paid === 520, '인정한 날은 급여에');
+  delete docs['months/2026-11/punches/a_2026-11-19'].otOk; apply('months/2026-11/punches/a_2026-11-19');
   // ----- 2. 켜면 켠 날부터: 승인 안 된 추가근무는 확인 대기, 급여에 안 들어감 -----
   S.config.ot = { on:true, since:'2026-11-19' };
   r = dayCalc(A, '2026-11-19');
   assert.ok(r.ot === 0 && r.otRaw === 40 && r.otWait === 40 && r.paid === 480, '확인 전에는 급여에 안 들어감 (정해진 8시간만)');
   putPunch(A, '2026-11-18', '09:00', '18:40');
-  assert.strictEqual(dayCalc(A, '2026-11-18').ot, 40, '켜기 전 날짜는 예전 그대로');
+  r = dayCalc(A, '2026-11-18'); assert.ok(r.ot === 0 && r.otSheet && r.otWait === 40, '켜기 전 날짜는 한 달 입력에서 인정');
+  docs['months/2026-11/punches/a_2026-11-18'].otOk = true; apply('months/2026-11/punches/a_2026-11-18');
+  assert.strictEqual(dayCalc(A, '2026-11-18').ot, 40, '인정하면 40분');
   assert.strictEqual(monthSummary(A, '2026-11').otWait, 40, '이달 확인 대기 합계');
   assert.ok(statusChips(dayCalc(A, '2026-11-19')).includes('확인 대기'), '기록 화면에 확인 대기 표시');
   console.log('규칙 통과');
