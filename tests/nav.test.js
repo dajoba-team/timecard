@@ -60,7 +60,7 @@ const has = () => view.innerHTML.includes('data-act="navBack"') && view.innerHTM
   ACT.tab({ v:'staff' }); ACT.editStaff({ id:A.id }); render(true);
   assert.strictEqual(S.editing, 'staff:' + A.id);
   ACT.navBack(); assert.strictEqual(S.editing, null, '입력 화면 → 뒤로 = 닫기'); assert.strictEqual(S.tab, 'staff');
-  ACT.navBack(); assert.strictEqual(S.tab, 'records', '한 번 더 뒤로 = 전에 보던 탭');
+  ACT.navBack(); assert.strictEqual(S.tab, 'work', '한 번 더 뒤로 = 전에 보던 탭 (예전 출퇴근 기록 = 근무·급여)');
   ACT.navBack(); assert.strictEqual(S.tab, 'now', '또 뒤로 = 현황');
   ACT.tab({ v:'tasks' }); ACT.trNew(); assert.ok(S.tform);
   ACT.navHome(); assert.ok(S.tab === 'now' && !S.editing && !S.tform, '처음으로 = 현황, 쓰던 지시 닫힘');

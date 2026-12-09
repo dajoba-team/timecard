@@ -40,11 +40,11 @@ docs['months/2026-11/punches/a_2026-11-17'] = dig; apply('months/2026-11/punches
 (async () => {
   // ----- 1. 화면 -----
   S.mode = 'owner'; S.unlocked = true; S.tab = 'records'; S.recSub = 'day'; render(true);
-  assert.ok(view.innerHTML.includes('data-v="sheet"') && view.innerHTML.includes('📝 한 달 입력'), '출퇴근 기록에 [📝 한 달 입력]');
+  assert.ok(view.innerHTML.includes('data-v="sheet"') && view.innerHTML.includes('② 직원별 한 달'), '근무·급여에 [② 직원별 한 달]');
   S.tab = 'timecard'; S.month = '2026-11'; render(true);
   assert.ok(view.innerHTML.includes('data-act="sheetGo"'), '근무 집계에서 바로 가기');
   ACT.sheetGo(); render(true);
-  assert.ok(S.tab === 'records' && S.recSub === 'sheet', '바로 가기 → 한 달 입력');
+  assert.ok(S.tab === 'work' && S.recSub === 'sheet', '바로 가기 → 한 달 입력');
   assert.strictEqual((view.innerHTML.match(/<tr class="[^"]*" id="sh-2026-11-/g) || []).length, 30, '11월 30일 모두 입력 칸');
   assert.ok(view.innerHTML.includes('data-act="shStaff" data-id="a"') && view.innerHTML.includes('data-act="shStaff" data-id="b"'), '직원 고르기');
   assert.ok(view.innerHTML.includes('id="sh-calc-2026-11-17"') && view.innerHTML.includes('value="09:28"'), '태블릿 기록도 보이고 고칠 수 있음');
@@ -131,7 +131,7 @@ docs['months/2026-11/punches/a_2026-11-17'] = dig; apply('months/2026-11/punches
   assert.ok(writes === 1 && P('a', '2026-11-03').otOk === true && dayCalc(A, '2026-11-03').paid === 570, '[인정] 켜고 저장 → 2시간 더해짐');
   S.sheet.rows['2026-11-04'] = { in:'09:45', out:'18:30' };   // 15분 지각 · 30분 늦게 남음
   let r4 = sheetCalc(A, '2026-11-04', sheetVal(A, '2026-11-04'));
-  assert.ok(r4.base === 435 && r4.otRaw === 30 && r4.ot === 0 && r4.paid === 435, '지각 15분은 빠지고, 늦게 남은 30분은 인정 전엔 안 더함');
+  assert.ok(r4.base === 450 && r4.minus === 15 && r4.real === 465 && r4.otRaw === 30 && r4.ot === 0 && r4.paid === 435, '지각 15분은 빠지고, 늦게 남은 30분은 인정 전엔 안 더함');
   S.sheet.rows['2026-11-04'].otOk = true;
   r4 = sheetCalc(A, '2026-11-04', sheetVal(A, '2026-11-04'));
   assert.ok(r4.ot === 30 && r4.paid === 465, '인정하면 30분 더함');
@@ -154,7 +154,7 @@ docs['months/2026-11/punches/a_2026-11-17'] = dig; apply('months/2026-11/punches
   // ----- 5. 오늘·앞날은 잠금, 입사일 경고 -----
   ACT.monthShift({ v:'1' }); render(true);
   assert.strictEqual(S.month, '2026-12');
-  assert.ok(/<tr class="lock"><td class="shd[^"]*"><b>9<\\/b>/.test(view.innerHTML) && view.innerHTML.includes('오늘은 [일별]에서'), '오늘은 잠금');
+  assert.ok(/<tr class="lock"><td class="shd[^"]*"><b>9<\\/b>/.test(view.innerHTML) && view.innerHTML.includes('오늘은 [① 날짜별]에서'), '오늘은 잠금');
   assert.ok(!view.innerHTML.includes('id="sh-2026-12-09"') && view.innerHTML.includes('id="sh-2026-12-08"'), '어제까지 입력');
   ACT.monthShift({ v:'-1' }); ACT.shStaff({ id:'b' }); render(true);
   assert.ok(view.innerHTML.includes('입사일이 <b>11/17</b>') && view.innerHTML.includes('data-act="shHire"') && view.innerHTML.includes('입사 전'), '입사일 전 경고');

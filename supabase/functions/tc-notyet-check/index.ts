@@ -16,6 +16,7 @@
 // 필요한 secret (supabase secrets set ...):
 //   TC_SLACK_WEBHOOK_URL  슬랙 Incoming Webhook 주소
 //   TC_CRON_SECRET        pg_cron이 보내는 임의의 긴 문자열 (Vault의 tc_cron_secret과 같은 값)
+//   TC_GMAIL_USER, TC_GMAIL_APP_PASS  (v53) 세무사 급여 내역 Gmail 자동 보내기 — 대표님이 직접 넣음 (mail.mjs)
 // SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY는 Supabase가 자동으로 넣어 줌
 //
 // 배포: npx supabase functions deploy tc-notyet-check --no-verify-jwt --project-ref <프로젝트ref>
@@ -26,6 +27,8 @@ import { kstDate, notyetList, notyetMessage, punchEvents, punchMessage, reportEv
 import { BACKUP_BUCKET, BACKUP_HOUR, BACKUP_KEEP_DAYS, backupName, buildBackup, kstDay, kstHour, oldBackupNames } from "./backup.mjs";
 import { sendPush } from "./webpush.mjs";
 import { pushCfg, pushPayload, preShiftEvents, warnPushEvents } from "./pushrules.mjs";
+import { payPlan, readyPayload, sentPayload, failPayload, buildMail } from "./pay.mjs";
+import { gmailCreds, sendGmail } from "./mail.mjs";
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -183,6 +186,35 @@ async function runPush(config: Record<string, unknown>, now: number) {
   return { sent, events: evs.length };
 }
 
+// ===== 매월 1일 세무사 급여 내역 (v53, pay.mjs · mail.mjs) =====
+// 보낼 내용은 앱이 reports/{지난달}.snap 에 만들어 둠. 같은 알림·메일은 한 번만 (months/{이번달}/alerts/pay_ready_·pay_mail_{지난달})
+async function mailReport(ym: string, config: Record<string, unknown>, auto: boolean) {
+  const rep = (await getDoc("reports", ym)) || {};
+  const c = gmailCreds();
+  const msg = buildMail(rep, config, c ? c.user : "");
+  await sendGmail(msg);
+  await setDoc("reports", ym, { ...((await getDoc("reports", ym)) || rep), sentAt: Date.now(), sentTo: msg.to, auto, err: "", via: "gmail" });
+  return msg.to;
+}
+async function runPay(config: Record<string, unknown>, now: number, owner: { subs: Sub[]; vapid: ReturnType<typeof vapidKeys>; on: boolean }) {
+  const rep0 = await getDoc("reports", payPlan({ config, rep: null, now }).ym);
+  const plan = payPlan({ config, rep: rep0, now });
+  if (!plan.ready && !plan.mail) return null;
+  const alertsCol = `months/${kstDate(now).slice(0, 7)}/alerts`, out: Record<string, unknown> = { ym: plan.ym };
+  const claim = async (id: string) => { const { error } = await sb.from(DOCS).insert({ collection: alertsCol, id, data: { at: now, kind: "pay", ch: "pay" } }); if (!error) return true; if (error.code === "23505") return false; throw new Error(error.message); };
+  const push = async (payload: Record<string, unknown>) => { if (owner.on && owner.vapid) await pushTo(owner.subs, "owner", payload, owner.vapid).catch(e => console.warn("pay push", e)); };
+  if (plan.ready && await claim("pay_ready_" + plan.ym)) { await push(readyPayload(plan.ym, rep0, config)); out.ready = true; }
+  if (plan.mail && await claim("pay_mail_" + plan.ym)) {   // 실패해도 다시 자동으로 안 보냄 (알림 → 앱에서 다시 보내기)
+    try { out.mailTo = await mailReport(plan.ym, config, true); await push(sentPayload(plan.ym, String(out.mailTo))); }
+    catch (e) {
+      const err = e instanceof Error ? e.message : String(e);
+      await setDoc("reports", plan.ym, { ...((await getDoc("reports", plan.ym)) || {}), err, triedOn: kstDate(now) }).catch(() => {});
+      await push(failPayload(plan.ym, err)); out.mailErr = err;
+    }
+  }
+  return out;
+}
+
 async function authorized(req: Request) {
   const secret = Deno.env.get("TC_CRON_SECRET");
   if (secret && req.headers.get("x-cron-secret") === secret) return "cron";
@@ -198,7 +230,7 @@ Deno.serve(async req => {
   if (req.method !== "POST") return json({ error: "POST only" }, 405);
   const who = await authorized(req);
   if (!who) return json({ error: "unauthorized" }, 401);
-  let body: { test?: boolean; backupUrl?: string; backupNow?: boolean; pushTest?: string } = {};
+  let body: { test?: boolean; backupUrl?: string; backupNow?: boolean; pushTest?: string; gmailCheck?: boolean; sendReport?: string } = {};
   try { body = await req.json(); } catch { /* 빈 본문 */ }
   // 직원 휴대폰 '시험 알림' (직원 휴대폰·사장님 화면에서, 로그인한 타임카드 계정만)
   if (body.pushTest) {
@@ -209,6 +241,16 @@ Deno.serve(async req => {
     const sid = String(body.pushTest), mine = subs.filter(s => s.data.staffId === sid);
     const sent = await pushTo(mine, sid, { title: "🔔 Thử thông báo · 시험 알림", body: "Thông báo đã sẵn sàng!\n알림이 잘 와요!", tag: "tc-test", url: "/" }, vapid);
     return json({ ok: sent > 0, sent, subs: mine.length });
+  }
+  // 세무사 급여 내역 (v53): Gmail 설정 확인 · 지금 보내기 — 로그인한 타임카드 계정만
+  if (body.gmailCheck || body.sendReport) {
+    if (who !== "user") return json({ error: "unauthorized" }, 401);
+    const c = gmailCreds();
+    if (body.gmailCheck) return json({ ready: !!c, from: c ? c.user : "" });
+    const ym = String(body.sendReport);
+    if (!/^[0-9]{4}-[0-9]{2}$/.test(ym)) return json({ error: "달이 올바르지 않아요" }, 400);
+    try { const to = await mailReport(ym, (await getDoc("config", "main")) || {}, false); return json({ ok: true, to }); }
+    catch (e) { return json({ ok: false, error: e instanceof Error ? e.message : String(e) }, 200); }
   }
   // 백업 내려받기·지금 백업은 사장님 화면에서만 (예약 작업 비밀값으로는 안 됨)
   if ((body.backupUrl || body.backupNow) && who !== "user") return json({ error: "사장님 계정으로만 할 수 있어요" }, 403);
@@ -278,6 +320,9 @@ Deno.serve(async req => {
       }
       if (rn) result.msgRepeat = rn;
     }
+    // 매월 1일 세무사 급여 내역 알림·Gmail 자동 보내기 (v53): 슬랙을 꺼 둬도 돌아요
+    const pay = await runPay(config, now, { subs: ownerSubs, vapid, on: opOn && oev.pay !== false }).catch(e => { console.error("pay", e); return { ok: false, err: e instanceof Error ? e.message : String(e) }; });
+    if (pay) result.pay = pay;
     if (!slackOn && !opOn) return json({ ...result, skipped: "off" });
 
     const punches = Object.fromEntries((await listDocs(`months/${ym}/punches`, `%\\_${ds}`)).map(d => [d.id, d.data]));

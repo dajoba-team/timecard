@@ -1,7 +1,7 @@
 const el={innerHTML:'',textContent:'',prepend(){},hidden:true,checked:false,value:''};
 let last='', vals={}, toasts=[], calls=[];
 global.document={addEventListener(){},querySelector:s=>s==='#view'?{set innerHTML(v){last=v}}:s==='#toasts'?{prepend(){}}:({...el,value:vals[s]??'',checked:vals[s]===true}),createElement:()=>({...el,remove(){}})};
-global.window={tcStore:{use:async n=>n==='mcp'?{callTool:async(s,t,i)=>{calls.push(i);return {}}}:null}};
+global.window={tcStore:{use:async()=>null,invoke:async(fn,b)=>{calls.push(b);return {ok:true}}}};
 global.FileReader=class{readAsDataURL(b){this.result='data:text/csv;base64,QUJD';setTimeout(()=>this.onload(),0)}};
 global.location={hash:''};global.localStorage={getItem:()=>null,setItem(){}};global.scrollTo=()=>{};global.setInterval=()=>0;
 let src=require('fs').readFileSync('chk.js','utf8').replace(/\nboot\(\);\s*$/,'\n');
@@ -27,18 +27,15 @@ const NL=String.fromCharCode(10), CRLF=String.fromCharCode(13,10);
   console.log('---- masked preview has full rrn?', reportText('2026-10',rows,true).includes('1234567'));
   console.log(reportCSV('2026-10').split(CRLF).slice(0,3).join(NL));
   // payroll view render
-  S.mode='owner';S.unlocked=true;S.tab='payroll';S.month='2026-10';render(true);console.log('payroll has panel', /세무사 전달용 급여 내역/.test(last), /월 2,500,000/.test(last));
+  S.mode='owner';S.unlocked=true;S.tab='work';S.recSub='tax';S.month='2026-10';render(true);console.log('payroll has panel', /세무사 전달용 급여 내역/.test(last), /월 2,500,000/.test(last));
   // edit amounts
   S.editing='report:2026-10'; render(true); console.log('edit form', /rp-amt-a/.test(last));
   vals={'#rp-amt-a':'2800000','#rp-amt-b':String(rows[1].amount),'#rp-amt-c':String(rows[2].amount),'#rp-rrn-b':true,'#rp-rrn-c':false,'#rp-note':'정직원 상여 30만 포함'};
   await ACT.rpSave({ym:'2026-10'}); console.log('saved', JSON.stringify(S.reports['2026-10']));
   console.log(reportText('2026-10').split(NL).filter(l=>/급여|참고|900101|000101/.test(l)).join(' / '));
   // manual mail
-  await ACT.rpMail({ym:'2026-10'}); console.log('mail', calls.length, calls[0].to, calls[0].subject, calls[0].attachments[0].filename, !!S.reports['2026-10'].sentAt);
-  // auto send for prev month (Oct) from kiosk: already sent -> no send
-  S.mode='kiosk'; await autoReport(); console.log('auto after manual (should stay 1):', calls.length);
-  delete S.reports['2026-10'].sentAt; delete docs['reports/2026-10'].sentAt; await autoReport(); console.log('auto send:', calls.length, S.reports['2026-10'].auto, new Date().getHours()>=9);
-  await autoReport(); console.log('no double:', calls.length);
+  await ACT.rpMail({ym:'2026-10'}); const sn=S.reports['2026-10'].snap; console.log('mail via server', calls.length, calls[0].sendReport, sn.subject, sn.file, sn.n, sn.total);
+  if(!(calls[0].sendReport==='2026-10' && sn.csv.includes('찍힌 시간') && sn.text.includes('900101-1234567'))) throw new Error('서버로 보내기 + 보낼 내용 저장');
   // reminder
   S.mode='owner'; S.reports={}; S.tab='now'; render(true); console.log('reminder', /을 아직 세무사에게/.test(last));
   // monthly summary & costs

@@ -9,8 +9,8 @@ const { register } = require('node:module');
 // 'npm:@supabase/supabase-js@…'(Deno 방식) 대신 가짜 저장소를 쓰게
 const FAKE = 'file:///fake-supabase.mjs';
 register('data:text/javascript,' + encodeURIComponent(`
-export async function resolve(spec, ctx, next){ if (spec.startsWith('npm:@supabase/supabase-js')) return { url:'${FAKE}', shortCircuit:true }; return next(spec, ctx); }
-export async function load(url, ctx, next){ if (url === '${FAKE}') return { format:'module', source:'export const createClient = () => globalThis.__fakeClient;', shortCircuit:true }; return next(url, ctx); }
+export async function resolve(spec, ctx, next){ if (spec.startsWith('npm:@supabase/supabase-js')) return { url:'${FAKE}', shortCircuit:true }; if (spec.startsWith('npm:nodemailer')) return { url:'file:///fake-mailer.mjs', shortCircuit:true }; return next(spec, ctx); }
+export async function load(url, ctx, next){ if (url === 'file:///fake-mailer.mjs') return { format:'module', source:'export default { createTransport: o => ({ sendMail: async m => globalThis.__mails.push({ ...m, auth:o.auth.user }) }) };', shortCircuit:true }; if (url === '${FAKE}') return { format:'module', source:'export const createClient = () => globalThis.__fakeClient;', shortCircuit:true }; return next(url, ctx); }
 `));
 
 // ----- 가짜 저장소 (tc_docs 한 표) -----
@@ -54,7 +54,7 @@ const storage = {
 globalThis.__fakeClient = { from: () => query(), storage, auth: { getUser: async t => users[t] ? { data:{ user:users[t] }, error:null } : { data:{ user:null }, error:{ message:'bad' } } } };
 
 // ----- 가짜 Deno·슬랙 -----
-let handler = null, slack = [], slackFail = false;
+let handler = null, slack = [], slackFail = false; globalThis.__mails = [];
 globalThis.Deno = { env: { get: k => ({ SUPABASE_URL:'x', SUPABASE_SERVICE_ROLE_KEY:'x', TC_SLACK_WEBHOOK_URL:'https://hooks.slack/x', TC_CRON_SECRET:'cron' })[k] }, serve: h => { handler = h; } };
 globalThis.fetch = async (url, opt) => { if (slackFail) return { ok:false, status:500, text: async () => 'down' }; slack.push(JSON.parse(opt.body).text); return { ok:true }; };
 const call = async (body = {}, headers = { 'x-cron-secret':'cron' }) => {
@@ -195,6 +195,24 @@ const put = (c, id, data) => rows.set(K(c, id), { collection:c, id, data, delete
   put('config', 'main', { slack:{ on:false } });
   put(P, `a2_${ds}`, { staffId:'a', date:ds, kind:'work', in: now - min });
   const n3 = slack.length; await call(); assert.strictEqual(slack.length, n3, '슬랙 꺼지면 안 보냄');
+  // 8. 세무사 급여 내역 Gmail (v53): 설정 확인 · 지금 보내기 · 앱 비밀번호 없을 때
+  let g = await call({ gmailCheck:true }, { Authorization:'Bearer owner-token' });
+  assert.ok(g.status === 200 && g.body.ready === false, 'Gmail 설정 전');
+  assert.strictEqual((await call({ sendReport:'2026-11' }, {})).status, 401, '로그인 없으면 메일 거절');
+  put('config', 'main', { storeName:'시험 가게', slack:{ on:true }, tax:{ email:'tax@example.com', auto:true, hour:18 } });
+  put('reports', '2026-11', { snap:{ subject:'[시험 가게] 26년 11월 급여내역', text:'급여내역 본문', csv:'﻿a,b', file:'급여내역_2026-11.csv', n:2, total:100 } });
+  g = await call({ sendReport:'2026-11' }, { Authorization:'Bearer owner-token' });
+  assert.ok(g.body.ok === false && /앱 비밀번호/.test(g.body.error) && globalThis.__mails.length === 0, '앱 비밀번호 없으면 안내: ' + JSON.stringify(g));
+  const envGet = globalThis.Deno.env.get;
+  globalThis.Deno.env.get = k => ({ TC_GMAIL_USER:'boss@gmail.com', TC_GMAIL_APP_PASS:'abcd efgh ijkl mnop' })[k] ?? envGet(k);
+  g = await call({ gmailCheck:true }, { Authorization:'Bearer owner-token' });
+  assert.ok(g.body.ready === true && g.body.from === 'boss@gmail.com', 'Gmail 연결됨');
+  g = await call({ sendReport:'2026-11' }, { Authorization:'Bearer owner-token' });
+  const mm = globalThis.__mails[0], rp = rows.get(K('reports', '2026-11')).data;
+  assert.ok(g.body.ok && mm.to === 'tax@example.com' && mm.from === 'boss@gmail.com' && mm.subject === '[시험 가게] 26년 11월 급여내역' && mm.attachments[0].filename === '급여내역_2026-11.csv', 'Gmail로 보냄: ' + JSON.stringify(g.body));
+  assert.ok(rp.sentAt && rp.sentTo === 'tax@example.com' && rp.auto === false && rp.snap.text === '급여내역 본문', '보낸 기록');
+  globalThis.Deno.env.get = envGet;
+  console.log('세무사 Gmail 보내기 시험 통과');
   console.log('서버 함수 알림 시험 통과');
 
   // ----- 앱과 서버의 업무 규칙이 같은지 -----
