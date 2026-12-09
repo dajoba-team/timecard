@@ -36,7 +36,7 @@ S.tasks = [{ id:'n1', kind:'notice', title:'지각·결근 규정 안내', body:
   assert.strictEqual(ls.get('tc.uilang'), 'vi', '기기에 기억');
   assert.ok(view.innerHTML.includes('Chạm vào tên của bạn') && view.innerHTML.includes('<span class="kosub">본인 이름을 누르고'), '첫 화면 병기');
   assert.ok(/Thứ \\S+, \\d+\\/\\d+\\/\\d{4}/.test(view.innerHTML), '베트남어 날짜');
-  assert.ok(view.innerHTML.includes('📌 Thông báo') && view.innerHTML.includes('Thông báo quy định đi muộn'), '첫 화면 공고도 베트남어 제목');
+  assert.ok(view.innerHTML.includes('📌 <b>Thông báo</b>') && view.innerHTML.includes('Thông báo quy định đi muộn'), '첫 화면 공고도 베트남어 제목');
   assert.ok(/Thông báo mới \\d/.test(view.innerHTML), '새 공지 뱃지');
   ACT.kPick({ id:A.id }); render(true);
   assert.strictEqual(S.kiosk.step, 'prenotice', '이름 누르면 안 읽은 공지 팝업 먼저 (v44)');

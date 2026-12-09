@@ -76,7 +76,7 @@ const msgs = () => Object.entries(docs).filter(([k]) => k.startsWith('msgs/')).m
   console.log('직원 휴대폰 통과');
 
   // ----- 3. 사장님: 안 읽은 직원 메시지 알림 → 열면 읽음, 업무 지시 확인됨 -----
-  S.mode = 'owner'; S.lang = 'ko'; render(true);
+  S.mode = 'owner'; S.lang = 'ko'; S.tab = 'now'; render(true);
   assert.ok(view.innerHTML.includes('직원 메시지 2건') && view.innerHTML.includes('<i>2</i>'), '현황: 안 읽은 직원 메시지');
   ACT.chatOpen({ id:'a' }); render(true);
   assert.ok(view.innerHTML.includes('오늘 지하철 문제로 조금 늦을 것 같아요.') && view.innerHTML.includes('✅ 확인함') && view.innerHTML.includes('읽음'), '한국어로 보기 · 업무 지시 확인함 · 내 글 읽음');
@@ -124,6 +124,44 @@ const msgs = () => Object.entries(docs).filter(([k]) => k.startsWith('msgs/')).m
   const sm = R.msgMessage('우리 가게', [ev[1]], { staff:S.staff });
   assert.ok(sm.includes('*프엉*: 곧 도착해요') && sm.includes('원문: Em sắp tới'), '슬랙 문구');
   console.log('서버 규칙 통과');
+
+  // ----- 7. 사장님 [메시지] 탭: 목록 · 분류 · 거르기 (v51) -----
+  S.mode = 'owner'; S.lang = 'ko'; S.tab = 'now'; S.chatSid = null; render(true);
+  assert.ok(!view.innerHTML.includes('class="npop-card mchat"'), '현황에 대화 팝업 없음');
+  ACT.chatOpen({ id:'b' });
+  assert.ok(S.tab === 'msg' && S.chatSid === 'b', '현황에서 이름 누르면 메시지 탭으로');
+  render(true);
+  assert.ok(view.innerHTML.includes('class="mwrap has"') && view.innerHTML.includes('class="mrow on') && view.innerHTML.includes('💬 하이'), '왼쪽 목록 + 오른쪽 대화');
+  assert.ok(view.innerHTML.includes('data-act="msgCat" data-v="att"'), '분류 고르기');
+  ACT.chatClose();
+  // 직원이 분류 골라 보내기
+  S.mode = 'phone'; S.phone.staffId = 'a'; S.phone.tab = 'msg'; S.lang = 'vi'; resetKiosk(); render(true);
+  assert.ok(view.innerHTML.includes('Đổi ca') && view.innerHTML.includes('data-act="msgCat"'), '직원 화면 분류 (베트남어)');
+  ACT.msgCat({ v:'shift' }); el.value = 'Em muốn đổi ca thứ bảy'; await ACT.msgSend({}); await tick(); el.value = '';
+  m = msgs()[msgs().length - 1];
+  assert.ok(m.from === 'staff' && m.cat === 'shift' && S.msgCat === null, '분류 저장 · 보낸 뒤 처음으로');
+  ACT.msgQuick({ v:'1' }); await tick();
+  assert.strictEqual(msgs()[msgs().length - 1].cat, 'att', '늦어요 빠른 문구 = 지각·결근');
+  // 사장님: 거르기
+  S.mode = 'owner'; S.lang = 'ko'; S.tab = 'msg'; S.chatSid = null; render(true);
+  assert.ok(view.innerHTML.includes('class="mwrap "') && view.innerHTML.includes('왼쪽에서 직원을 고르세요'), '처음엔 목록만');
+  assert.strictEqual(msgUnreadOwner(), 2, '안 읽은 글 2');
+  assert.ok(view.innerHTML.includes('mfb  hot" data-act="msgFilter" data-v="unread"'), '안 읽음 강조');
+  ACT.msgFilter({ v:'shift' }); render(true);
+  assert.ok(view.innerHTML.includes('data-act="chatOpen" data-id="a"') && !view.innerHTML.includes('data-act="chatOpen" data-id="b"'), '근무 변경 = 프엉만');
+  ACT.chatOpen({ id:'a' }); render(true);
+  assert.ok(view.innerHTML.includes('글만 보는 중') && view.innerHTML.includes('[ko] Em muốn đổi ca') && !view.innerHTML.includes('지하철'), '대화도 그 분류 글만');
+  assert.strictEqual(msgUnreadOwner('a'), 0, '열면 읽음');
+  assert.ok(view.innerHTML.includes('mcatb on" data-act="msgCat" data-v="shift"'), '분류만 보는 중엔 답장도 그 분류');
+  el.value = '토요일 바꿔 줄게요'; await ACT.msgSend({}); await tick(); el.value = '';
+  assert.strictEqual(msgs()[msgs().length - 1].cat, 'shift', '사장님 답장 분류 저장');
+  ACT.msgFilter({ v:'all' }); render(true);
+  assert.ok(view.innerHTML.includes('mcatb on" data-act="msgCat" data-v="att"'), '전체 보기: 직원 마지막 글 분류 따라감');
+  assert.ok(view.innerHTML.includes('지하철') && view.innerHTML.includes('class="mcat">📅 근무 변경'), '전체 대화 + 말풍선 분류 표시');
+  ACT.msgFilter({ v:'task' }); render(true);
+  assert.ok(view.innerHTML.includes('여기에 맞는 메시지가 없어요'), '확인 대기 없음');
+  ACT.chatClose(); S.msgFilter = 'all';
+  console.log('메시지 탭 통과');
   process.exit(0);
 })().catch(e => { console.error('Error', e); process.exit(1); });
 `;
