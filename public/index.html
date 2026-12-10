@@ -358,6 +358,8 @@ table.t{width:100%;border-collapse:collapse;font-size:14px}
 .sitem{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center;padding:12px;border:1px solid var(--soft);border-radius:10px}
 .sitem b{font-size:15px}
 .sitem .sub{font-size:13px;color:var(--muted)}
+.sbtns{display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
+.ordbtns{display:inline-flex;gap:2px}.ordbtns .btn{padding:4px 9px;line-height:1}.ordbtns .btn:disabled{opacity:.3;cursor:default}
 .sitem.off{opacity:.55}
 .kv{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;font-size:14px}
 .kv dt{color:var(--muted)}
@@ -3009,14 +3011,17 @@ function staffView(){
   if (S.editing === 'config') return configForm();
   if (!S.ready.staff) return loadingNote();
   const c = cfg(), samples = S.staff.filter(s => s.sample);
-  const list = [...S.staff].sort((a, b) => (a.active === false) - (b.active === false));
+  const list = [...S.staff].sort((a, b) => (a.active === false) - (b.active === false)), act = activeStaff();
+  const mv = st => { if (st.active === false || act.length < 2) return ''; const i = act.findIndex(s => s.id === st.id);
+    return `<span class="ordbtns"><button class="btn sm" data-act="moveStaff" data-id="${st.id}" data-dir="-1" ${i <= 0 ? 'disabled' : ''} title="위로" aria-label="${esc(st.name)} 위로">▲</button><button class="btn sm" data-act="moveStaff" data-id="${st.id}" data-dir="1" ${i >= act.length - 1 ? 'disabled' : ''} title="아래로" aria-label="${esc(st.name)} 아래로">▼</button></span>`; };
   return `<div class="cols">
     <section class="panel"><h3>직원 <small>${activeStaff().length}명 근무 중</small><span class="spacer"></span><button class="btn pri sm" data-act="newStaff">+ 직원 추가</button></h3>
+      ${act.length > 1 ? '<p class="hint" style="margin:0 0 8px">▲▼로 순서를 바꾸면 출퇴근 화면·근무표·근무·급여 표에 같은 순서로 나와요.</p>' : ''}
       ${list.length ? `<div class="slist">${list.map(st => { const wk = weeklySchedMin(st); return `<div class="sitem ${st.active === false ? 'off' : ''}"><div>
         <b>${esc(st.name)}</b> <span class="small muted">${esc(st.position || '')}${st.sample ? ' · 예시' : ''}${st.active === false ? ' · 퇴사' : ''}</span>
         <div class="sub">${isMonthly(st) ? `월급 ${num(st.monthly)}원` : `시급 ${num(st.wage)}원`} · ${schedSummary(st.sched)} · 주 ${fmtH(wk)}${wk >= 900 ? ' (주휴 대상)' : ''}</div>
         <div class="sub">개인 번호 ${st.pin ? '설정됨' : '<span style="color:var(--red)">없음</span>'} · ${({ none:'공제 없음', biz:'3.3% 공제', ins:'4대보험' })[st.deduct || 'none']}${!isMonthly(st) && (+st.wage || 0) < MIN_WAGE ? ' · <span style="color:var(--red)">최저시급(10,320원) 미만</span>' : ''}${st.rrn ? ' · 주민번호 등록됨' : ''}${st.geoExempt ? ' · 외근 직원' : ''}${st.phonePunch ? ' · 휴대폰 출퇴근' : ''}${pushSubsOf(st.id).length ? ' · 🔔 알림 받음' : ''}${S.ready.contracts && (cfg().contract.on || S.contracts.length) ? ` · 근로계약서 ${cLabel(currentContract(st.id))[0]}` : ''}</div>${(() => { const l = strikeOwnerLine(st); return l ? `<div class="sub">⏰ ${l}</div>` : ''; })()}</div>
-        <button class="btn sm" data-act="editStaff" data-id="${st.id}">고치기</button></div>`; }).join('')}</div>` : '<p class="muted">아직 직원이 없어요. ‘+ 직원 추가’를 눌러 시작하세요.</p>'}
+        <div class="sbtns">${mv(st)}<button class="btn sm" data-act="editStaff" data-id="${st.id}">고치기</button></div></div>`; }).join('')}</div>` : '<p class="muted">아직 직원이 없어요. ‘+ 직원 추가’를 눌러 시작하세요.</p>'}
       ${samples.length ? `<div class="alertbar" style="margin:14px 0 0;background:var(--amber-soft)"><span>지금 보이는 <b style="color:var(--amber)">예시 직원 ${samples.length}명</b>과 그 기록은 둘러보기용이에요.</span><span class="spacer"></span>
         <button class="btn sm danger" data-act="clearSamples">${S.confirmClear ? '정말 지울까요? 한 번 더 누르기' : '예시 데이터 모두 지우기'}</button></div>` : ''}
     </section>
@@ -6275,6 +6280,15 @@ const ACT = {
   copyLedger(){ copyText(ledgerTSV(S.month), '표를 복사했어요', '엑셀 첫 칸을 누르고 붙여 넣으세요.'); },
   newStaff(){ S.editing = 'staff:new'; render(true); },
   editStaff(d){ S.editing = 'staff:' + d.id; render(true); },
+  async moveStaff(d){   // v56: 직원 순서 바꾸기 (▲▼) — order 를 10, 20, 30… 으로 다시 매김
+    const act = activeStaff(), i = act.findIndex(s => s.id === d.id), j = i + (+d.dir || 0);
+    if (i < 0 || j < 0 || j >= act.length) return;
+    [act[i], act[j]] = [act[j], act[i]];
+    const all = [...act, ...S.staff.filter(s => s.active === false)], upd = [];
+    all.forEach((s, k) => { const o = (k + 1) * 10; if (s.order !== o){ upd.push([s.id, o]); s.order = o; } });
+    S.staff = all; render(true);
+    if (upd.length) await write(() => Promise.all(upd.map(([id, order]) => S.db.doc('staff/' + id).update({ order }))));
+  },
   editConfig(){ S.editing = 'config'; render(true); },
   copyMon(){ const s = $('#sc-start-1').value, e = $('#sc-end-1').value, b = $('#sc-brk-1').value; for (const i of [0,2,3,4,5,6]) if ($(`#sc-on-${i}`).checked){ $(`#sc-start-${i}`).value = s; $(`#sc-end-${i}`).value = e; $(`#sc-brk-${i}`).value = b; } },
   async saveStaff(){ await saveStaff(); },
