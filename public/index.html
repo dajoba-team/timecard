@@ -1034,11 +1034,12 @@ label.vbit{display:flex!important}
 td.sh-var{min-width:170px}
 .mvsw{display:inline-flex!important;margin-left:6px;font-size:12px!important}
 .closet td,.closet th{vertical-align:middle}
+.closet td:last-child .btn,.closet td .mvsw,.closet td.mono{white-space:nowrap}.closet th{white-space:nowrap}.closet td,.closet th{padding-left:6px;padding-right:6px}.closet td:first-child{white-space:nowrap}
 .wfold{margin-top:16px}.wfold>summary{cursor:pointer;padding:4px 0}
 .wfold[open]>summary{margin-bottom:8px}
 h3.wh{margin:22px 0 10px;font-size:17px}
 .wagecell{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
-.wagecell input.wagein{width:96px!important;padding:5px 7px!important;text-align:right;font-family:var(--f-mono);font-size:14px!important}
+.wagecell input.wagein{width:82px!important;padding:5px 7px!important;text-align:right;font-family:var(--f-mono);font-size:14px!important}
 .wagecell small{color:var(--muted)}
 .gmailhow{margin:10px 0;padding:10px 12px;border-radius:10px;background:var(--amber-soft)}
 .gmailhow summary{cursor:pointer}
@@ -2605,20 +2606,33 @@ function closeView(){
   const tot = k => sums.reduce((t, o) => t + (o[k] || 0), 0);
   const sw = (sid, k, on) => `<label class="check small mvsw"><input type="checkbox" data-mv="${k}" data-id="${esc(sid)}" data-ym="${ym}" ${on ? 'checked' : ''}> 반영</label>`;
   return otMonthWarn(ym) + `<section class="panel"><h3>월 마감 · ${fmtYM(ym)} <small>급여 시간 = 인정 시간(약속) + 반영한 변동 · 스위치를 끄면 그 직원의 이달 변동을 급여에서 빼요</small></h3>
-    <div class="tscroll"><table class="t closet"><thead><tr><th>직원</th><th class="r" title="이 달 시급 · 고치면 이 달부터 적용 (지난달은 그대로)">시급 <small>(고치기)</small></th><th class="r">근무일</th><th class="r" title="실제 출근~퇴근 − 휴게">찍힌</th><th class="r" title="예정 근무(약속한 시간)">인정</th><th class="r">빼는 변동<br><small>지각·조퇴</small></th><th class="r">더하는 변동<br><small>추가·휴무일 근무</small></th><th class="r">직접</th><th class="r">급여 시간</th><th class="r">지급 (세전)</th><th></th></tr></thead>
+    <div class="tscroll"><table class="t closet"><thead><tr><th>직원</th><th class="r" title="이 달 시급 · 고치면 이 달부터 적용 (지난달은 그대로)">시급 <small>(고치기)</small></th><th class="r">근무일</th><th class="r" title="실제 출근~퇴근 − 휴게">찍힌</th><th class="r" title="예정 근무(약속한 시간)">인정</th><th class="r">빼는 변동<br><small>지각·조퇴</small></th><th class="r">더하는 변동<br><small>추가·휴무일 근무</small></th><th class="r">직접</th><th class="r">급여 시간</th><th class="r" title="시급 × 급여 시간 (주휴수당·세금 빼고 순수 곱한 값)">시급 × 급여 시간</th><th class="r" title="직원 사정으로 미리 준 돈 (이 달 몫)">선지급 <small>(넣기)</small></th><th class="r" title="시급 × 급여 시간 − 선지급">남은 금액</th><th></th></tr></thead>
     <tbody>${sums.map(o => { const mv = mvOf(o.st.id), on1 = mv.minus !== false, on2 = mv.plus !== false; return `<tr>
       <td><b>${esc(o.st.name)}</b> <span class="small muted">${esc(o.st.position || '')}</span></td><td class="r">${wageCell(o.st, ym)}</td><td class="r mono">${o.workDays}일</td>
       <td class="r mono">${fmtHM(o.real)}</td><td class="r mono">${fmtHM(o.sched)}</td>
       <td class="r"><span class="mono vminus ${on1 ? '' : 'off'}">−${fmtHM(o.vMinusAll)}</span>${o.vMinusAll ? sw(o.st.id, 'minus', on1) : ''}</td>
       <td class="r"><span class="mono vplus ${on2 ? '' : 'off'}">+${fmtHM(o.vPlusOk)}</span>${o.vPlusWait ? ` <span class="chip amber" title="승인·인정해야 더해져요">인정 전 +${fmtHM(o.vPlusWait)}</span>` : ''}${o.vPlusOk ? sw(o.st.id, 'plus', on2) : ''}</td>
       <td class="r mono">${o.adj ? (o.adj > 0 ? '+' : '−') + fmtHM(Math.abs(o.adj)) : '—'}</td>
-      <td class="r mono"><b>${fmtHM(o.paid)}</b></td><td class="r mono">${num(o.gross)}원</td>
-      <td><button class="btn sm" data-act="sheetGo" data-id="${esc(o.st.id)}">② 한 달 표</button></td></tr>`; }).join('')}</tbody>
-    <tfoot><tr><td>합계</td><td></td><td></td><td class="r mono">${fmtHM(tot('real'))}</td><td class="r mono">${fmtHM(tot('sched'))}</td><td class="r mono">−${fmtHM(tot('vMinus'))}</td><td class="r mono">+${fmtHM(tot('vPlus'))}</td><td></td><td class="r mono">${fmtHM(tot('paid'))}</td><td class="r mono">${num(tot('gross'))}원</td><td></td></tr></tfoot></table></div>
-    <p class="hint">빼는 변동은 기본으로 급여에서 빠지고(그날만 빼지 않으려면 ② 한 달 표에서 체크 해제), 더하는 변동은 승인·인정한 것만 더해져요. 지급(세전)에는 주휴수당이 들어 있어요. 시급을 고치면 <b>이 달부터</b> 적용되고 지난달 급여는 그대로예요 (다음 달도 새 시급으로 계산돼요).</p></section>
+      <td class="r mono"><b>${fmtHM(o.paid)}</b></td><td class="r mono">${num(pureOf(o))}원${isMonthly(o.st) ? '<br><small class="muted">월급</small>' : ''}</td><td class="r">${advCell(o.st, ym)}</td><td class="r mono"><b class="${pureOf(o) - advOf(ym, o.st.id) < 0 ? 'vminus' : ''}">${num(pureOf(o) - advOf(ym, o.st.id))}원</b></td>
+      <td><button class="btn sm" data-act="sheetGo" data-id="${esc(o.st.id)}" title="② 직원별 한 달 표 열기">② 보기</button></td></tr>`; }).join('')}</tbody>
+    <tfoot><tr><td>합계</td><td></td><td></td><td class="r mono">${fmtHM(tot('real'))}</td><td class="r mono">${fmtHM(tot('sched'))}</td><td class="r mono">−${fmtHM(tot('vMinus'))}</td><td class="r mono">+${fmtHM(tot('vPlus'))}</td><td></td><td class="r mono">${fmtHM(tot('paid'))}</td><td class="r mono">${num(sums.reduce((t, o) => t + pureOf(o), 0))}원</td><td class="r mono">${num(sums.reduce((t, o) => t + advOf(ym, o.st.id), 0))}원</td><td class="r mono">${num(sums.reduce((t, o) => t + pureOf(o) - advOf(ym, o.st.id), 0))}원</td><td></td></tr></tfoot></table></div>
+    <p class="hint">빼는 변동은 기본으로 급여에서 빠지고(그날만 빼지 않으려면 ② 한 달 표에서 체크 해제), 더하는 변동은 승인·인정한 것만 더해져요. 오른쪽 금액은 <b>시급 × 급여 시간</b>을 그대로 곱한 값이에요 (월급제는 그 달 월급). 주휴수당·추가근무 가산·4대보험 등을 넣은 실제 지급액은 아래 ‘인건비·급여’ 표에 있어요. 선지급은 이 달 몫으로 미리 준 돈을 적으면 남은 금액에서 빠져요 (세무사 신고 금액은 바뀌지 않아요). 시급을 고치면 <b>이 달부터</b> 적용되고 지난달 급여는 그대로예요 (다음 달도 새 시급으로 계산돼요).</p></section>
   <details class="panel wfold"><summary><b>직원별 근무 집계 카드</b> <span class="small muted">결근·지각·조퇴·추가근무날·날짜별 타임카드</span></summary>${timecardView()}</details>
   <div style="margin-top:16px">${payrollView()}</div>`;
 }
+const pureOf = o => isMonthly(o.st) ? o.gross : Math.floor(o.paid * (+o.st.wage || 0) / 60);   // ③ 시급 × 급여 시간 (주휴·가산·세금 없이)
+const advOf = (ym, sid) => Math.max(0, Math.round(+(S.reports[ym]?.adv?.[sid]) || 0));   // ③ 선지급 (reports/{달}.adv[직원])
+function advCell(st, ym){ const v = advOf(ym, st.id); return `<span class="wagecell"><input type="number" class="wagein advin" inputmode="numeric" min="0" step="10000" value="${v || ''}" placeholder="0" data-adv="${esc(st.id)}" data-ym="${ym}" aria-label="${esc(st.name)} 선지급"><small>원</small></span>`; }
+document.addEventListener('change', async e => {   // ③ 선지급 넣기·고치기
+  const t = e.target; if (!t || !t.dataset || !t.dataset.adv || !S.db) return;
+  const ym = t.dataset.ym, sid = t.dataset.adv, v = Math.max(0, Math.round(+t.value || 0)), rep = S.reports[ym] || {}, adv = { ...(rep.adv || {}) };
+  if (v === advOf(ym, sid)) return;
+  if (v) adv[sid] = v; else delete adv[sid];
+  S.reports[ym] = { ...rep, adv };
+  await write(() => S.db.doc('reports/' + ym).set({ ...rep, adv }));
+  toast(v ? '선지급을 적었어요' : '선지급을 지웠어요', `${staffById(sid)?.name || ''} · ${fmtYM(ym)}${v ? ' · ' + num(v) + '원' : ''}`, 'ok');
+  render(true);
+});
 function wageCell(st, ym){   // st = 이 달 기준(payAt) 직원
   const mo = isMonthly(st), f = mo ? 'monthly' : 'wage', v = +st[f] || 0, low = !mo && v < MIN_WAGE;
   return `<span class="wagecell"><input type="number" class="wagein" inputmode="numeric" min="0" step="${mo ? 10000 : 10}" value="${v || ''}" data-pay="${f}" data-id="${esc(st.id)}" data-ym="${ym}" aria-label="${esc(st.name)} ${mo ? '월급' : '시급'}"><small>${mo ? '월급' : '원'}</small></span>${low ? `<br><span class="chip red" title="2026년 최저시급 ${num(MIN_WAGE)}원">최저시급 미만</span>` : ''}`;
