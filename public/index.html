@@ -1084,6 +1084,7 @@ const fmtDateLong = ds => { const d = parseDate(ds); return `${d.getFullYear()}�
 const fmtMD = ds => { const d = parseDate(ds); return `${d.getMonth()+1}/${d.getDate()}`; };
 const fmtYM = ym => { const [y, m] = ym.split('-'); return `${y}년 ${+m}월`; };
 const MIN_WAGE = 10320;
+const MIN_WAGE_INCL = Math.ceil(MIN_WAGE * 1.2);   // v56: 주휴수당 포함 시급의 최저 (포괄임금제, 주 15시간 이상)
 const otDaysText = o => o.otDays.length ? o.otDays.map(x => `${fmtMD(x.ds)}(${fmtHM(x.min)})`).join(', ') : '없음';
 const store = {
   get(k){ try { return localStorage.getItem('tc.' + k); } catch { return null; } },
@@ -1645,8 +1646,8 @@ function monthSummary(st, ym, now = Date.now()){
     }
   }
   const prem = cfg().otPremium ? 1.5 : 1;
-  o.base = Math.floor((o.paid - o.ot) * w / 60);
   o.otPay = Math.floor(o.ot * w * prem / 60);
+  o.base = prem === 1 ? Math.floor(o.paid * w / 60) - o.otPay : Math.floor((o.paid - o.ot) * w / 60);   // v56: 가산 없으면 기본 + 추가 = 시급 × 급여 시간 (1원 차이 없게)
   o.holiday = Math.floor(o.holiday);
   o.gross = o.base + o.otPay + o.holiday;
   o.projGross = Math.floor(o.projGross);
@@ -2619,8 +2620,63 @@ function closeView(){
       <td><button class="btn sm" data-act="sheetGo" data-id="${esc(o.st.id)}" title="② 직원별 한 달 표 열기">② 보기</button></td></tr>`; }).join('')}</tbody>
     <tfoot><tr><td>합계</td><td></td><td></td><td class="r mono">${fmtHM(tot('real'))}</td><td class="r mono">${fmtHM(tot('sched'))}</td><td class="r mono">−${fmtHM(tot('vMinus'))}</td><td class="r mono">+${fmtHM(tot('vPlus'))}</td><td></td><td class="r mono">${fmtHM(tot('paid'))}</td><td class="r mono">${num(sums.reduce((t, o) => t + pureOf(o), 0))}원</td><td class="r mono">${num(sums.reduce((t, o) => t + advOf(ym, o.st.id), 0))}원</td><td class="r mono">${num(sums.reduce((t, o) => t + pureOf(o) - advOf(ym, o.st.id), 0))}원</td><td></td></tr></tfoot></table></div>
     <p class="hint">빼는 변동은 기본으로 급여에서 빠지고(그날만 빼지 않으려면 ② 한 달 표에서 체크 해제), 더하는 변동은 승인·인정한 것만 더해져요. 오른쪽 금액은 <b>시급 × 급여 시간</b>을 그대로 곱한 값이에요 (월급제는 그 달 월급). 주휴수당·추가근무 가산·4대보험 등을 넣은 실제 지급액은 아래 ‘인건비·급여’ 표에 있어요. 선지급은 이 달 몫으로 미리 준 돈을 적으면 남은 금액에서 빠져요 (세무사 신고 금액은 바뀌지 않아요). 시급을 고치면 <b>이 달부터</b> 적용되고 지난달 급여는 그대로예요 (다음 달도 새 시급으로 계산돼요).</p></section>
+  ${payTransferView(ym, sums)}
   <details class="panel wfold"><summary><b>직원별 근무 집계 카드</b> <span class="small muted">결근·지각·조퇴·추가근무날·날짜별 타임카드</span></summary>${timecardView()}</details>
   <div style="margin-top:16px">${payrollView()}</div>`;
+}
+// ===== v56: 급여 이체 — 국민은행 대량이체(다건이체) 엑셀 파일 =====
+//   KB 안내서 양식: A 은행코드 3자리 · B 입금 계좌번호('-' 없이) · C 이체 금액(원, 정수) · D 받는분 통장 표시 · E 내 통장 표시. 제목 줄 없이 첫 줄부터
+//   돈은 앱이 보내지 않아요. 사장님이 KB 기업뱅킹에 파일을 올리고 예금주 조회 → OTP 등으로 직접 승인
+const BANKS = [['004','KB국민'],['088','신한'],['020','우리'],['081','하나'],['011','NH농협'],['012','지역농축협'],['003','IBK기업'],['002','KDB산업'],['007','수협'],['023','SC제일'],['027','씨티'],['031','iM뱅크(대구)'],['032','부산'],['034','광주'],['035','제주'],['037','전북'],['039','경남'],['045','새마을금고'],['048','신협'],['050','저축은행'],['064','산림조합'],['071','우체국'],['089','케이뱅크'],['090','카카오뱅크'],['092','토스뱅크']];
+const bankName = c => (BANKS.find(b => b[0] === c) || [, c || ''])[1];
+const maskAcct = a => { a = String(a || ''); return a.length > 7 ? a.slice(0, 3) + '*'.repeat(a.length - 7) + a.slice(-4) : a; };
+function payTransferRows(ym, sums){
+  return sums.map(o => { const amt = pureOf(o) - advOf(ym, o.st.id), b = o.st.bank || staffById(o.st.id)?.bank;
+    return { st:o.st, amt, b, ok: amt > 0 && !!b?.acct && !!b?.code, why: amt <= 0 ? '보낼 금액 없음' : !b?.acct ? '계좌 없음' : '' }; });
+}
+function payTransferView(ym, sums){
+  const rows = payTransferRows(ym, sums), go = rows.filter(r => r.ok), miss = rows.filter(r => !r.ok && r.amt > 0);
+  return `<section class="panel" style="margin-top:16px"><h3>급여 이체 · ${fmtYM(ym)} <small>남은 금액(시급 × 급여 시간 − 선지급)을 국민은행 대량이체 파일로</small></h3>
+    <div class="tscroll"><table class="t"><thead><tr><th>직원</th><th>은행</th><th>계좌</th><th>예금주</th><th class="r">이체 금액</th><th></th></tr></thead>
+    <tbody>${rows.filter(r => r.amt > 0 || r.b?.acct).map(r => `<tr class="${r.ok ? '' : 'muted'}"><td><b>${esc(r.st.name)}</b></td><td>${r.b?.acct ? esc(bankName(r.b.code)) : '—'}</td><td class="mono">${r.b?.acct ? esc(maskAcct(r.b.acct)) : '—'}</td><td>${r.b?.acct ? esc(r.b.holder || r.st.name) : ''}</td><td class="r mono"><b>${num(Math.max(0, r.amt))}원</b></td>
+      <td>${r.ok ? '' : `<span class="chip ${r.why === '계좌 없음' ? 'amber' : ''}">${r.why}</span>`}${r.why === '계좌 없음' ? ` <button class="btn sm" data-act="editStaff" data-id="${esc(r.st.id)}">계좌 넣기</button>` : ''}</td></tr>`).join('') || '<tr><td colspan="6" class="muted">보낼 급여가 없어요.</td></tr>'}</tbody>
+    <tfoot><tr><td>합계 ${go.length}명</td><td></td><td></td><td></td><td class="r mono">${num(go.reduce((t, r) => t + r.amt, 0))}원</td><td></td></tr></tfoot></table></div>
+    <div class="row" style="margin-top:10px;gap:8px;flex-wrap:wrap"><button class="btn pri" data-act="kbFile" data-ym="${ym}" ${go.length ? '' : 'disabled'}>국민은행 이체 파일 받기 (엑셀)</button><button class="btn" data-act="kbCsv" data-ym="${ym}" ${go.length ? '' : 'disabled'}>CSV로 받기</button>${miss.length ? `<span class="small" style="color:var(--amber)">계좌가 없는 ${miss.length}명은 파일에서 빠져요</span>` : ''}</div>
+    <p class="hint"><b>쓰는 법</b> · KB 기업뱅킹(또는 인터넷뱅킹) → 이체 → <b>대량이체</b>(50건 이하는 다건이체) → 파일 등록에서 받은 파일을 올리세요 → <b>예금주 조회</b>로 이름·금액을 확인 → 보안매체(OTP 등)로 승인하면 한꺼번에 이체돼요. 앱은 돈을 보내지 않고, 마지막 승인은 사장님만 할 수 있어요. 파일은 제목 줄 없이 첫 줄부터 [은행코드 · 계좌번호 · 금액 · 받는분 통장 표시 · 내 통장 표시] 순서예요. 계좌번호는 직원·설정 → 직원 ‘고치기’에서 넣어요.</p></section>`;
+}
+function kbTransferData(ym){
+  const m = +ym.slice(5), suf = m + '월급여', store = String(cfg().storeName || '').replace(/\s/g, '');
+  const memo = (store.slice(0, Math.max(0, 7 - suf.length)) + suf).slice(0, 7);   // 받는분 통장 표시 (짧게, 한글 7자 안)
+  const sums = staffForMonth(ym).map(st => monthSummary(st, ym, Date.now()));
+  return payTransferRows(ym, sums).filter(r => r.ok).map(r => [r.b.code, r.b.acct, r.amt, memo, String(r.b.holder || r.st.name).replace(/\s/g, '').slice(0, 7)]);
+}
+// 작은 엑셀(.xlsx) 만들기 — 압축 없는 zip (라이브러리 없이)
+function crc32(u8){ let t = crc32.t; if (!t){ t = crc32.t = new Uint32Array(256); for (let n = 0; n < 256; n++){ let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } }
+  let c = 0xFFFFFFFF; for (let i = 0; i < u8.length; i++) c = t[(c ^ u8[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
+function zipStore(files){
+  const enc = new TextEncoder(), parts = [], cen = []; let off = 0;
+  for (const f of files){
+    const name = enc.encode(f.name), data = enc.encode(f.data), crc = crc32(data), h = new DataView(new ArrayBuffer(30)), c = new DataView(new ArrayBuffer(46));
+    h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint16(12, 0x21, true); h.setUint32(14, crc, true); h.setUint32(18, data.length, true); h.setUint32(22, data.length, true); h.setUint16(26, name.length, true);
+    c.setUint32(0, 0x02014b50, true); c.setUint16(4, 20, true); c.setUint16(6, 20, true); c.setUint16(14, 0x21, true); c.setUint32(16, crc, true); c.setUint32(20, data.length, true); c.setUint32(24, data.length, true); c.setUint16(28, name.length, true); c.setUint32(42, off, true);
+    parts.push(new Uint8Array(h.buffer), name, data); cen.push(new Uint8Array(c.buffer), name);
+    off += 30 + name.length + data.length;
+  }
+  const e = new DataView(new ArrayBuffer(22)), csize = cen.reduce((t, a) => t + a.length, 0);
+  e.setUint32(0, 0x06054b50, true); e.setUint16(8, files.length, true); e.setUint16(10, files.length, true); e.setUint32(12, csize, true); e.setUint32(16, off, true);
+  return [...parts, ...cen, new Uint8Array(e.buffer)];
+}
+function xlsxParts(rows, widths){
+  const xe = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'), X = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
+  const R = 'http://schemas.openxmlformats.org/package/2006/relationships', D = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships', M = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main';
+  const sheet = X + `<worksheet xmlns="${M}">${widths ? `<cols>${widths.map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${w}" customWidth="1"/>`).join('')}</cols>` : ''}<sheetData>${rows.map((r, ri) => `<row r="${ri + 1}">${r.map((v, ci) => { const ref = String.fromCharCode(65 + ci) + (ri + 1); return typeof v === 'number' ? `<c r="${ref}"><v>${v}</v></c>` : `<c r="${ref}" t="inlineStr"><is><t>${xe(v)}</t></is></c>`; }).join('')}</row>`).join('')}</sheetData></worksheet>`;
+  return zipStore([
+    { name:'[Content_Types].xml', data: X + '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>' },
+    { name:'_rels/.rels', data: X + `<Relationships xmlns="${R}"><Relationship Id="rId1" Type="${D}/officeDocument" Target="xl/workbook.xml"/></Relationships>` },
+    { name:'xl/workbook.xml', data: X + `<workbook xmlns="${M}" xmlns:r="${D}"><sheets><sheet name="Sheet1" sheetId="1" r:id="rId1"/></sheets></workbook>` },
+    { name:'xl/_rels/workbook.xml.rels', data: X + `<Relationships xmlns="${R}"><Relationship Id="rId1" Type="${D}/worksheet" Target="worksheets/sheet1.xml"/></Relationships>` },
+    { name:'xl/worksheets/sheet1.xml', data: sheet },
+  ]);
 }
 const pureOf = o => isMonthly(o.st) ? o.gross : Math.floor(o.paid * (+o.st.wage || 0) / 60);   // ③ 시급 × 급여 시간 (주휴·가산·세금 없이)
 const advOf = (ym, sid) => Math.max(0, Math.round(+(S.reports[ym]?.adv?.[sid]) || 0));   // ③ 선지급 (reports/{달}.adv[직원])
@@ -2783,7 +2839,7 @@ function timecardView(){
         <div><small>정기 휴무</small><b>${o.restDays.length}일</b></div>
         <div><small>휴무 처리</small><b>${o.leaveDays.length}일</b></div>
         <div><small>퇴근 누락</small><b style="${o.nooutDays.length ? 'color:var(--amber)' : ''}">${o.nooutDays.length}건</b></div>
-        <div><small>주휴 해당 주</small><b>${o.weeks.filter(w => w.complete && w.amount).length}주</b></div>
+        ${cfg().weeklyHoliday ? `<div><small>주휴 해당 주</small><b>${o.weeks.filter(w => w.complete && w.amount).length}주</b></div>` : ''}
       </div>
       <details><summary>날짜별 타임카드 보기 (${shown.length}일)</summary>
         <div class="tscroll"><table class="cardtab"><thead><tr><th>날짜</th><th>출근</th><th>퇴근</th><th>찍힌</th><th>인정</th><th>변동</th><th>급여</th><th>비고</th></tr></thead><tbody>
@@ -2831,21 +2887,23 @@ function ledgerData(ym){
   const sums = staffForMonth(ym).map(st => monthSummary(st, ym, now)).filter(o => o.workDays || o.gross || o.absentDays.length || o.leaveDays.length);
   const rows = sums.map((o, i) => { const d = o.ded.map; return [i + 1, o.st.name, o.st.position || '', o.st.birth || '', o.st.hireDate || '', +o.st.wage || 0, o.workDays, o.paid, o.ot, o.base, o.otPay, o.holiday, o.gross, d.np || 0, d.hi || 0, d.ltc || 0, d.ei || 0, (d.inc || 0) + (d.loc || 0), o.ded.total, o.net]; });
   const total = LCOLS.map((c, i) => i === 1 ? '합계' : i >= SUMFROM ? rows.reduce((t, r) => t + r[i], 0) : '');
-  return { rows, total };
+  if (cfg().weeklyHoliday) return { rows, total, cols:LCOLS };
+  const keep = (r) => r.filter((v, i) => LCOLS[i][0] !== '주휴수당');   // v56: 포괄임금제 = 주휴수당 칸 없음
+  return { rows: rows.map(keep), total: keep(total), cols: keep(LCOLS) };
 }
 const lcell = (v, t) => v === '' ? '' : t === 'w' ? num(v) : t === 'h' ? fmtHM(v) : esc(v);
 function ledgerDoc(ym){
-  const { rows, total } = ledgerData(ym), c = cfg();
+  const { rows, total, cols } = ledgerData(ym), c = cfg();
   const ongoing = ym >= ymOf(todayStr());
   const [y, m] = ym.split('-');
   return `<div class="ledger-inner">
     <h1>임 금 대 장</h1>
     <div class="meta"><span>사업장: <b>${esc(c.storeName)}</b></span><span>귀속 연월: <b>${y}년 ${+m}월</b> (${ym}-01 ~ ${ym}-${pad(daysIn(ym))})</span><span>작성일: ${todayStr()}${ongoing ? ' · <b>진행 중(오늘까지 기준)</b>' : ''}</span></div>
-    <div class="tscroll"><table><thead><tr>${LCOLS.map(([h]) => `<th>${h}</th>`).join('')}<th>수령 확인</th></tr></thead>
-    <tbody>${rows.length ? rows.map(r => `<tr>${r.map((v, i) => `<td class="${LCOLS[i][1] === 's' ? 'l' : ''}">${lcell(v, LCOLS[i][1])}</td>`).join('')}<td></td></tr>`).join('') : `<tr><td colspan="${LCOLS.length + 1}" class="l">이 달 근무 기록이 없어요.</td></tr>`}</tbody>
-    <tfoot><tr>${total.map((v, i) => `<td class="${i === 1 ? 'l' : ''}">${i === 0 ? '' : lcell(v, LCOLS[i][1])}</td>`).join('')}<td></td></tr></tfoot></table></div>
+    <div class="tscroll"><table><thead><tr>${cols.map(([h]) => `<th>${h}</th>`).join('')}<th>수령 확인</th></tr></thead>
+    <tbody>${rows.length ? rows.map(r => `<tr>${r.map((v, i) => `<td class="${cols[i][1] === 's' ? 'l' : ''}">${lcell(v, cols[i][1])}</td>`).join('')}<td></td></tr>`).join('') : `<tr><td colspan="${cols.length + 1}" class="l">이 달 근무 기록이 없어요.</td></tr>`}</tbody>
+    <tfoot><tr>${total.map((v, i) => `<td class="${i === 1 ? 'l' : ''}">${i === 0 ? '' : lcell(v, cols[i][1])}</td>`).join('')}<td></td></tr></tfoot></table></div>
     <div class="note">· 총근로시간 = 출퇴근 기록 기준 인정 시간(휴게시간 제외), 시:분 표기. 추가근무수당 = 정해진 시간을 넘긴 근무${c.otPremium ? ' × 시급 × 1.5 (5인 이상 가산 적용)' : ' × 시급'}.<br>
-    · 주휴수당 = 주 15시간 이상, 그 주 결근 없음일 때 (주 소정시간 ÷ 40 × 8시간 × 시급). 주는 월~일, 일요일이 속한 달에 넣었어요.<br>
+    ${c.weeklyHoliday ? '· 주휴수당 = 주 15시간 이상, 그 주 결근 없음일 때 (주 소정시간 ÷ 40 × 8시간 × 시급). 주는 월~일, 일요일이 속한 달에 넣었어요.<br>' : '· 주휴수당은 따로 계산하지 않았어요 (포괄임금제 · 시급에 주휴수당 포함).<br>'}
     · 공제: 4대보험 근로자 부담분(국민연금 ${c.rates.np}% · 건강 ${c.rates.hi}% · 장기요양 건강보험료의 ${c.rates.ltc}% · 고용 ${c.rates.ei}%) 또는 3.3%(소득세 3% + 지방소득세 0.3%), 10원 미만 절사. 4대보험 대상자의 근로소득세(간이세액)는 포함하지 않았으니 세무사 확인 후 반영하세요.</div>
     <div class="sign"><div><b>작성</b><span></span></div><div><b>대표</b><span></span></div></div>
   </div>`;
@@ -2873,14 +2931,14 @@ tfoot td{font-weight:700;background:#f4f4f4}
 </style></head><body><div class="bar"><button onclick="print()">인쇄하기</button> 인쇄 창에서 ‘가로’ 방향을 고르면 한 장에 들어가요.</div>${ledgerDoc(ym)}</body></html>`;
 }
 function ledgerCSV(ym){
-  const { rows, total } = ledgerData(ym);
+  const { rows, total, cols:LCOLS } = ledgerData(ym);
   const q = v => { const s = String(v); return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
   const conv = (v, i) => LCOLS[i][1] === 'h' && v !== '' ? (v / 60).toFixed(2) : v;
   const lines = [LCOLS.map(c => c[0] + (c[1] === 'h' ? '(시간)' : '')).map(q).join(','), ...rows.map(r => r.map((v, i) => q(conv(v, i))).join(',')), total.map((v, i) => q(i === 0 ? '' : conv(v, i))).join(',')];
   return '﻿' + lines.join('\r\n');
 }
 function ledgerTSV(ym){
-  const { rows, total } = ledgerData(ym);
+  const { rows, total, cols:LCOLS } = ledgerData(ym);
   const conv = (v, i) => LCOLS[i][1] === 'h' && v !== '' ? (v / 60).toFixed(2) : v;
   return [LCOLS.map(c => c[0]).join('\t'), ...rows.map(r => r.map(conv).join('\t')), total.map((v, i) => i === 0 ? '' : conv(v, i)).join('\t')].join('\n');
 }
@@ -2893,7 +2951,9 @@ function payrollView(){
   const lastA = [...series].reverse().find(s => s.actual != null);
   const tile = (d, label) => { const s = series[d - 1]; const isA = s.actual != null; return `<div class="stat ${isA ? 'blue' : ''}"><small>${label} ${isA ? '(실제)' : '(예상)'}</small><b>${num(isA ? s.actual : s.proj)}</b><em>원</em></div>`; };
   const sums = staffForMonth(ym).map(st => monthSummary(st, ym, now));
-  const totNow = sums.reduce((t, o) => t + o.gross, 0), totProj = sums.reduce((t, o) => t + o.projGross, 0);
+  const totNow = sums.reduce((t, o) => t + o.gross, 0), totProj = sums.reduce((t, o) => t + o.projGross, 0), hol = !!cfg().weeklyHoliday;
+  const incl = o => !hol && !isMonthly(o.st) && (+o.st.wage || 0) >= MIN_WAGE && (+o.st.wage || 0) < MIN_WAGE_INCL && weeklySchedMin(o.st) >= 900
+    ? ` <span class="chip amber" title="주 15시간 이상이면 주휴수당 포함 시급은 최저 ${num(MIN_WAGE_INCL)}원(10,320원 × 1.2) 이상이어야 해요">주휴 포함 최저 미만</span>` : '';
   return head + `
   <div class="stats">
     <div class="stat blue"><small>${ym === ymOf(today) ? '오늘까지 나간 인건비' : ym < ymOf(today) ? '이 달 인건비 (확정)' : '아직 시작 전'}</small><b>${num(lastA ? lastA.actual : 0)}</b><em>원</em></div>
@@ -2902,10 +2962,10 @@ function payrollView(){
   </div>
   <section class="panel chart"><h3>일자별 누적 인건비 <small>실선 = 실제 기록 · 점선 = 남은 근무표대로 일했을 때 예상</small></h3>${chartSVG(series)}</section>
   <section class="panel" style="margin-top:16px"><h3>직원별 급여 <small>시급제는 시급 × 인정 근무시간, 월급제는 월급(근무한 날짜 비율) · 실시간 계산</small></h3>
-    <div class="tscroll"><table class="t"><thead><tr><th>직원</th><th class="r">시급</th><th class="r">근무시간</th><th class="r">기본</th><th class="r">추가근무</th><th class="r">주휴</th><th class="r">지금까지</th><th class="r">말일 예상</th></tr></thead>
-    <tbody>${sums.map(o => `<tr><td><b>${esc(o.st.name)}</b>${!isMonthly(o.st) && (+o.st.wage || 0) < MIN_WAGE ? ' <span class="chip red" title="2026년 최저시급 10,320원">최저시급 미만</span>' : ''}</td><td class="r mono">${isMonthly(o.st) ? `월 ${num(o.st.monthly)}` : num(o.st.wage)}</td><td class="r mono">${fmtHM(o.paid)}</td><td class="r mono">${num(o.base)}</td><td class="r mono">${num(o.otPay)}</td><td class="r mono">${num(o.holiday)}</td><td class="r mono"><b>${num(o.gross)}</b></td><td class="r mono muted">${num(o.projGross)}</td></tr>`).join('')}</tbody>
-    <tfoot><tr><td>합계</td><td></td><td class="r mono">${fmtHM(sums.reduce((t, o) => t + o.paid, 0))}</td><td class="r mono">${num(sums.reduce((t, o) => t + o.base, 0))}</td><td class="r mono">${num(sums.reduce((t, o) => t + o.otPay, 0))}</td><td class="r mono">${num(sums.reduce((t, o) => t + o.holiday, 0))}</td><td class="r mono">${num(totNow)}</td><td class="r mono">${num(totProj)}</td></tr></tfoot></table></div>
-    <p class="hint">주휴수당은 한 주(월~일)가 끝나야 ‘지금까지’에 들어가요. ${cfg().otPremium ? '추가근무는 1.5배로 계산 중이에요.' : '추가근무는 시급 그대로 계산 중이에요 (5인 이상 사업장이면 설정에서 1.5배를 켜세요).'}</p>
+    <div class="tscroll"><table class="t"><thead><tr><th>직원</th><th class="r">시급</th><th class="r">근무시간</th><th class="r">기본</th><th class="r">추가근무</th>${hol ? '<th class="r">주휴</th>' : ''}<th class="r">지금까지</th><th class="r">말일 예상</th></tr></thead>
+    <tbody>${sums.map(o => `<tr><td><b>${esc(o.st.name)}</b>${!isMonthly(o.st) && (+o.st.wage || 0) < MIN_WAGE ? ' <span class="chip red" title="2026년 최저시급 10,320원">최저시급 미만</span>' : ''}${incl(o)}</td><td class="r mono">${isMonthly(o.st) ? `월 ${num(o.st.monthly)}` : num(o.st.wage)}</td><td class="r mono">${fmtHM(o.paid)}</td><td class="r mono">${num(o.base)}</td><td class="r mono">${num(o.otPay)}</td>${hol ? `<td class="r mono">${num(o.holiday)}</td>` : ''}<td class="r mono"><b>${num(o.gross)}</b></td><td class="r mono muted">${num(o.projGross)}</td></tr>`).join('')}</tbody>
+    <tfoot><tr><td>합계</td><td></td><td class="r mono">${fmtHM(sums.reduce((t, o) => t + o.paid, 0))}</td><td class="r mono">${num(sums.reduce((t, o) => t + o.base, 0))}</td><td class="r mono">${num(sums.reduce((t, o) => t + o.otPay, 0))}</td>${hol ? `<td class="r mono">${num(sums.reduce((t, o) => t + o.holiday, 0))}</td>` : ''}<td class="r mono">${num(totNow)}</td><td class="r mono">${num(totProj)}</td></tr></tfoot></table></div>
+    <p class="hint">${hol ? `주휴수당은 한 주(월~일)가 끝나야 ‘지금까지’에 들어가요. 모든 직원이 <b>포괄임금제</b>(시급에 주휴수당 포함)라면 <button class="linkbtn" style="padding:0" data-act="holOff">주휴수당 따로 계산 끄기</button>를 누르세요 — 그래프·이 표·임금대장에서 함께 빠져요. ` : '주휴수당은 따로 계산하지 않아요 (포괄임금제 · 직원·설정 → 가게 설정에서 바꿀 수 있어요). 그래서 ‘지금까지’ = ③ 월 마감 표의 시급 × 급여 시간과 같아요. '}${cfg().otPremium ? '추가근무는 1.5배로 계산 중이에요.' : '추가근무는 시급 그대로 계산 중이에요 (5인 이상 사업장이면 설정에서 1.5배를 켜세요).'}</p>
   </section>
   <section style="margin-top:16px">
     <div class="sec-head"><h2 style="font-size:17px">월급대장 (인쇄용)</h2>
@@ -2932,6 +2992,9 @@ function staffForm(st){
       <label>생년월일 (임금대장용, 선택)<input id="f-birth" type="date" value="${esc(s.birth || '')}"></label>
       <label>주민등록번호 (세무사 신고용, 선택)<input id="f-rrn" value="" inputmode="numeric" autocomplete="off" placeholder="${s.rrn ? `저장됨 ${maskRrn(s.rrn)} · 바꿀 때만 입력` : '000000-0000000'}"></label>
       ${s.rrn ? '<label class="check"><input type="checkbox" id="f-rrn-del"> 저장된 주민번호 지우기</label>' : ''}
+      <label>급여 받을 은행<select id="f-bank"><option value="">선택 안 함</option>${BANKS.map(([c, n]) => `<option value="${c}" ${s.bank?.code === c ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
+      <label>계좌번호 (급여 이체용, 숫자만)<input id="f-acct" value="${esc(s.bank?.acct || '')}" inputmode="numeric" autocomplete="off" placeholder="예: 12345678901234"></label>
+      <label>예금주 (직원 이름과 다를 때만)<input id="f-holder" value="${esc(s.bank?.holder || '')}" autocomplete="off" placeholder="${esc(s.name || '비우면 직원 이름')}"></label>
       <label>급여에서 떼는 것<select id="f-ded">
         <option value="none" ${s.deduct === 'none' ? 'selected' : ''}>없음</option>
         <option value="biz" ${s.deduct === 'biz' ? 'selected' : ''}>3.3% (사업소득)</option>
@@ -2981,7 +3044,7 @@ function configForm(){
       <label class="check full"><input type="checkbox" id="c-early" ${c.earlyClamp ? 'checked' : ''}> 정해진 시간보다 일찍 와도 정해진 출근 시각부터 계산</label>
       <label class="check full"><input type="checkbox" id="c-prem" ${c.otPremium ? 'checked' : ''}> 추가근무 1.5배 가산 (상시 5인 이상 사업장)</label>
       <label class="check full"><input type="checkbox" id="c-otapp" ${c.ot.on ? 'checked' : ''}> ⏱ 추가근무 승인제 — 사장님이 승인한 추가근무만 급여에 넣기. 직원은 미리 요청하거나, 퇴근할 때 이유를 남겨요${c.ot.on && c.ot.since ? ` (${fmtMD(c.ot.since)}부터 적용 중)` : ' (켠 날부터 적용, 지난 기록은 그대로)'}</label>
-      <label class="check full"><input type="checkbox" id="c-hol" ${c.weeklyHoliday ? 'checked' : ''}> 주휴수당 계산 (주 15시간 이상 근무자)</label>
+      <label class="check full"><input type="checkbox" id="c-hol" ${c.weeklyHoliday ? 'checked' : ''}> 주휴수당 따로 계산 (주 15시간 이상 근무자) — <b>포괄임금제</b>(시급에 주휴수당 포함)면 끄세요</label>
       <label>국민연금 (%)<input id="c-np" type="number" step="0.001" value="${c.rates.np}"></label>
       <label>건강보험 (%)<input id="c-hi" type="number" step="0.001" value="${c.rates.hi}"></label>
       <label>장기요양 (건강보험료의 %)<input id="c-ltc" type="number" step="0.01" value="${c.rates.ltc}"></label>
@@ -3019,8 +3082,8 @@ function staffView(){
       ${act.length > 1 ? '<p class="hint" style="margin:0 0 8px">▲▼로 순서를 바꾸면 출퇴근 화면·근무표·근무·급여 표에 같은 순서로 나와요.</p>' : ''}
       ${list.length ? `<div class="slist">${list.map(st => { const wk = weeklySchedMin(st); return `<div class="sitem ${st.active === false ? 'off' : ''}"><div>
         <b>${esc(st.name)}</b> <span class="small muted">${esc(st.position || '')}${st.sample ? ' · 예시' : ''}${st.active === false ? ' · 퇴사' : ''}</span>
-        <div class="sub">${isMonthly(st) ? `월급 ${num(st.monthly)}원` : `시급 ${num(st.wage)}원`} · ${schedSummary(st.sched)} · 주 ${fmtH(wk)}${wk >= 900 ? ' (주휴 대상)' : ''}</div>
-        <div class="sub">개인 번호 ${st.pin ? '설정됨' : '<span style="color:var(--red)">없음</span>'} · ${({ none:'공제 없음', biz:'3.3% 공제', ins:'4대보험' })[st.deduct || 'none']}${!isMonthly(st) && (+st.wage || 0) < MIN_WAGE ? ' · <span style="color:var(--red)">최저시급(10,320원) 미만</span>' : ''}${st.rrn ? ' · 주민번호 등록됨' : ''}${st.geoExempt ? ' · 외근 직원' : ''}${st.phonePunch ? ' · 휴대폰 출퇴근' : ''}${pushSubsOf(st.id).length ? ' · 🔔 알림 받음' : ''}${S.ready.contracts && (cfg().contract.on || S.contracts.length) ? ` · 근로계약서 ${cLabel(currentContract(st.id))[0]}` : ''}</div>${(() => { const l = strikeOwnerLine(st); return l ? `<div class="sub">⏰ ${l}</div>` : ''; })()}</div>
+        <div class="sub">${isMonthly(st) ? `월급 ${num(st.monthly)}원` : `시급 ${num(st.wage)}원`} · ${schedSummary(st.sched)} · 주 ${fmtH(wk)}${wk >= 900 && cfg().weeklyHoliday ? ' (주휴 대상)' : ''}</div>
+        <div class="sub">개인 번호 ${st.pin ? '설정됨' : '<span style="color:var(--red)">없음</span>'} · ${({ none:'공제 없음', biz:'3.3% 공제', ins:'4대보험' })[st.deduct || 'none']}${!isMonthly(st) && (+st.wage || 0) < MIN_WAGE ? ' · <span style="color:var(--red)">최저시급(10,320원) 미만</span>' : ''}${st.rrn ? ' · 주민번호 등록됨' : ''}${st.bank?.acct ? ' · 급여 계좌 등록됨' : ''}${st.geoExempt ? ' · 외근 직원' : ''}${st.phonePunch ? ' · 휴대폰 출퇴근' : ''}${pushSubsOf(st.id).length ? ' · 🔔 알림 받음' : ''}${S.ready.contracts && (cfg().contract.on || S.contracts.length) ? ` · 근로계약서 ${cLabel(currentContract(st.id))[0]}` : ''}</div>${(() => { const l = strikeOwnerLine(st); return l ? `<div class="sub">⏰ ${l}</div>` : ''; })()}</div>
         <div class="sbtns">${mv(st)}<button class="btn sm" data-act="editStaff" data-id="${st.id}">고치기</button></div></div>`; }).join('')}</div>` : '<p class="muted">아직 직원이 없어요. ‘+ 직원 추가’를 눌러 시작하세요.</p>'}
       ${samples.length ? `<div class="alertbar" style="margin:14px 0 0;background:var(--amber-soft)"><span>지금 보이는 <b style="color:var(--amber)">예시 직원 ${samples.length}명</b>과 그 기록은 둘러보기용이에요.</span><span class="spacer"></span>
         <button class="btn sm danger" data-act="clearSamples">${S.confirmClear ? '정말 지울까요? 한 번 더 누르기' : '예시 데이터 모두 지우기'}</button></div>` : ''}
@@ -3040,7 +3103,7 @@ function staffView(){
         <dt>추가근무</dt><dd>${c.otUnit}분 단위 인정 · ${c.otPremium ? '1.5배 가산' : '시급 그대로'}</dd>
         <dt>추가근무 승인제</dt><dd>${c.ot.on ? `<b style="color:var(--green)">켜짐</b> · ${fmtMD(c.ot.since)}부터 사장님이 승인한 추가근무만 급여에 들어가요` : '꺼짐 · 정해진 시간을 넘긴 근무는 모두 추가근무로 계산해요'}</dd>
         <dt>일찍 출근</dt><dd>${c.earlyClamp ? '정해진 시각부터 계산' : '실제 출근 시각부터 계산'}</dd>
-        <dt>주휴수당</dt><dd>${c.weeklyHoliday ? '계산함' : '계산 안 함'}</dd>
+        <dt>주휴수당</dt><dd>${c.weeklyHoliday ? '따로 계산함' : '따로 계산 안 함 (포괄임금제 · 시급에 포함)'}</dd>
         <dt>4대보험 요율</dt><dd class="small">연금 ${c.rates.np}% · 건강 ${c.rates.hi}% · 요양 ${c.rates.ltc}% · 고용 ${c.rates.ei}%</dd>
         <dt>메일 알림</dt><dd>${c.mail.on ? `켜짐 · ${esc(mailAddrs(c.mail.to).join(', '))}` : '꺼짐'}</dd>
         <dt>위치 확인</dt><dd>${c.geo.on ? '<b style="color:var(--green)">켜짐</b> · 출퇴근 때 가게와의 거리를 기록해요' : '꺼짐'}
@@ -6276,6 +6339,18 @@ const ACT = {
   async delEdit(){ const [sid, ds] = S.editing.slice(6).split('|'); await write(() => punchRef(sid, ds).delete()); toast('기록을 지웠어요', '', 'ok'); S.editing = null; render(true); },
   copyTc(d){ const st = staffById(d.id); if (st) copyText(tcText(monthSummary(st, S.month))); },
   async dlHtml(){ await saveFile(`임금대장_${S.month}.html`, ledgerFile(S.month)); },
+  async kbFile(d){   // v56: 국민은행 대량이체 엑셀
+    const rows = kbTransferData(d.ym); if (!rows.length){ toast('보낼 급여가 없어요', '계좌와 남은 금액을 확인해 주세요.', 'warn'); return; }
+    await saveFile(`국민은행_급여이체_${d.ym}.xlsx`, new Blob(xlsxParts(rows, [8, 20, 12, 14, 12]), { type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
+  },
+  async kbCsv(d){
+    const rows = kbTransferData(d.ym); if (!rows.length){ toast('보낼 급여가 없어요', '계좌와 남은 금액을 확인해 주세요.', 'warn'); return; }
+    await saveFile(`국민은행_급여이체_${d.ym}.csv`, '\ufeff' + rows.map(r => r.map(v => /[",]/.test(String(v)) ? '"' + String(v).replace(/"/g, '""') + '"' : v).join(',')).join('\r\n'));
+  },
+  async holOff(){   // v56: 포괄임금제 — 주휴수당 따로 계산 끄기
+    await write(() => S.db.doc('config/main').set({ ...S.config, weeklyHoliday:false }));
+    S.config = { ...S.config, weeklyHoliday:false }; toast('주휴수당 따로 계산을 껐어요', '그래프·직원별 급여·임금대장에서 함께 빠졌어요. 직원·설정 → 가게 설정에서 다시 켤 수 있어요.', 'ok'); render(true);
+  },
   async dlCsv(){ await saveFile(`임금대장_${S.month}.csv`, ledgerCSV(S.month)); },
   copyLedger(){ copyText(ledgerTSV(S.month), '표를 복사했어요', '엑셀 첫 칸을 누르고 붙여 넣으세요.'); },
   newStaff(){ S.editing = 'staff:new'; render(true); },
@@ -6520,11 +6595,15 @@ async function saveStaff(){
   const rrnIn = $('#f-rrn').value.replace(/\s/g, '');
   if (rrnIn){ const m = RRN_RE.exec(rrnIn); if (!m){ toast('주민등록번호 형식을 확인해 주세요', '예: 000000-0000000', 'warn'); return; } rrn = `${m[1]}-${m[2]}`; }
   if ($('#f-rrn-del')?.checked) rrn = '';
+  const bcode = $('#f-bank')?.value || '', acct = ($('#f-acct')?.value || '').replace(/[^0-9]/g, ''), holder = ($('#f-holder')?.value || '').trim();
+  if (acct && !bcode){ toast('은행을 골라 주세요', '계좌번호를 넣었으면 은행도 골라야 이체 파일을 만들 수 있어요.', 'warn'); return; }
+  if (acct && (acct.length < 8 || acct.length > 16)){ toast('계좌번호를 확인해 주세요', '숫자 8~16자리예요.', 'warn'); return; }
+  const bank = acct ? { code:bcode, acct, holder } : null;
   let birth = $('#f-birth').value || '';
   if (!birth && rrn){ const g = +rrn[7], cent = g === 3 || g === 4 || g === 7 || g === 8 ? '20' : '19'; birth = `${cent}${rrn.slice(0, 2)}-${rrn.slice(2, 4)}-${rrn.slice(4, 6)}`; }
   const sched = Array.from({ length:7 }, (_, i) => ({ on: $(`#sc-on-${i}`).checked, start: $(`#sc-start-${i}`).value || '09:00', end: $(`#sc-end-${i}`).value || '18:00', brk: Math.max(0, Math.round(+$(`#sc-brk-${i}`).value || 0)) }));
   const doc = { ...(old ? Object.fromEntries(Object.entries(old).filter(([k]) => k !== 'id')) : { active:true, order:Date.now() }),
-    name, pin, wage, payType: ptype, monthly, rrn, position: $('#f-pos').value.trim(), hireDate: $('#f-hire').value || '', birth, deduct: $('#f-ded').value, geoExempt: !!$('#f-geoex')?.checked, phonePunch: !!$('#f-phone')?.checked, sched };
+    name, pin, wage, payType: ptype, monthly, rrn, position: $('#f-pos').value.trim(), hireDate: $('#f-hire').value || '', birth, deduct: $('#f-ded').value, geoExempt: !!$('#f-geoex')?.checked, phonePunch: !!$('#f-phone')?.checked, sched, bank };
   const id = id0 || 's' + Date.now().toString(36);
   await write(() => S.db.doc('staff/' + id).set(doc));
   const low = ptype === 'hour' && wage < MIN_WAGE;
