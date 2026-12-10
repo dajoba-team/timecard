@@ -42,6 +42,14 @@ const NL=String.fromCharCode(10), CRLF=String.fromCharCode(13,10);
   const a=S.staff[0], b=S.staff[1]; const oa=monthSummary(a,'2026-10'), ob=monthSummary(b,'2026-10');
   console.log('monthly full', oa.gross, oa.holiday, 'prorated', ob.gross, Math.floor(3100000*15/31));
   const nov=monthSummary(a,'2026-11'); console.log('nov so far', nov.gross, 'proj', nov.projGross);
+  // v54 달마다 다른 시급: 11월부터 13,000 → 10월은 12,000 그대로
+  const al=S.staff[2]; Object.assign(al, payHistSet(al,"wage","2026-11",13000));
+  if(!(al.wage===13000 && payAt(al,"2026-10").wage===12000 && payAt(al,"2026-11").wage===13000 && payAt(al,"2026-12").wage===13000)) throw new Error("시급 그 달부터");
+  const octG=monthSummary(al,"2026-10").gross; Object.assign(al, payHistSet(al,"wage","2026-10",12500));
+  if(!(payAt(al,"2026-09").wage===12000 && payAt(al,"2026-10").wage===12500 && payAt(al,"2026-11").wage===13000 && al.wage===13000 && monthSummary(al,"2026-10").gross>octG)) throw new Error("지난달만 고치기");
+  al.wage=14000; if(!(payAt(al,"2026-12").wage===14000 && payAt(al,"2026-10").wage===12500)) throw new Error("직원 설정 시급 = 마지막 기간");
+  S.tab="work"; S.recSub="close"; S.month="2026-10"; render(true); if(!/data-pay="wage"/.test(last) || !/value="12500"/.test(last)) throw new Error("월 마감 시급 칸");
+  console.log("시급 달별 통과");
   console.log(toasts.join(' | '));
 })();
 `;eval(src);
