@@ -1123,6 +1123,7 @@ const isTabName = h => TABS.some(t => t[0] === h) || h in LEGACY_TAB;
 const S = {
   db:null, noDb:false, connected:false, connNote:'',
   config:{}, staff:[], ready:{config:false, staff:false, contracts:false, reports:false}, reports:{}, backupStatus:null, contracts:[], ownerSign:'', cDraft:null,
+  rawDb:null, staffRaw:[], secrets:new Map(), configRaw:{}, cfgSecret:{}, got:{ staff:false, staffSec:false, config:false, cfgSec:false },   // v58 민감한 칸 따로 (mergeStaff·mergeConfig)
   months:{}, monthSubs:{}, monthLoaded:{},
   seen:new Map(), primed:false, notified:new Set(),
   mode:'kiosk', unlocked:false, tab:'now', editing:null,
@@ -1145,6 +1146,85 @@ const S = {
   // 직원 휴대폰 화면 (mode 'phone'): 이 휴대폰에 연결된 직원, 연결할 때 고른 직원·번호, 연 업무, 찍은 사진
   phone:{ staffId: store.get('phoneStaff'), pickId:null, pin:'', err:'', tab:'tasks', open:null, shots:[], note:'', busy:false, step:'' }
 };
+// ===== 민감한 칸 따로 두기 (v58) =====
+// 직원 휴대폰(공용 계정)은 서버에서 staff_secret·config_secret을 못 읽어요 (supabase/003_phone_lockdown.sql).
+//   staff/{id}         이름·직책·근무표·시급 …        staff_secret/{id}   { pin, rrn, bank }
+//   config/main        가게 설정 …                    config_secret/main  { ownerPin, masterPin }
+// 화면 코드는 그대로 st.pin · st.rrn · st.bank · cfg().ownerPin 을 써요: 읽을 때 합치고(mergeStaff·mergeConfig), 쓸 때 나눠요(secureDb).
+// 예전 문서(직원 문서 안에 번호가 있는 것)는 사장님 계정 기기가 열릴 때 옮겨요(migrateSecrets). 옮기기 전에도 둘 다 읽어요.
+// 옮긴 자리에는 빈칸 표시를 남겨요: 직원 문서 pin:'moved', 나머지는 null. 아직 새로고침 안 한 예전 판(v57) 태블릿이
+//   '번호 없는 직원'으로 보고 번호 없이 들여보내거나(pin), 관리 번호를 처음 번호 0000으로 보지(ownerPin) 않게 — 예전 판은 막히고 새로고침하면 풀림
+const SECRET_STAFF = ['pin', 'rrn', 'bank'], SECRET_CFG = ['ownerPin', 'masterPin'], PIN_MOVED = 'moved';
+const secretStub = k => k === 'pin' ? PIN_MOVED : null;
+const isStub = (k, v) => v == null || v === secretStub(k);
+const hasVal = (v, k) => v != null && v !== '' && !(k === 'pin' && v === PIN_MOVED);
+const stubsFor = keys => Object.fromEntries(keys.map(k => [k, secretStub(k)]));
+const pickKeys = (o, ks) => Object.fromEntries(ks.filter(k => o && o[k] !== undefined).map(k => [k, o[k]]));
+const omitKeys = (o, ks) => Object.fromEntries(Object.entries(o || {}).filter(([k]) => !ks.includes(k)));
+// 합치기: 문서 안에 값이 남아 있으면(아직 안 옮김·예전 판 기기가 다시 씀) 그 값, 없으면 비밀 칸 값
+function withSecret(raw, sec, keys){
+  const out = { ...raw };
+  for (const k of keys){ if (hasVal(raw?.[k], k)) continue; if (sec && sec[k] !== undefined) out[k] = sec[k]; else if (raw && k in raw && isStub(k, raw[k])) delete out[k]; }
+  return out;
+}
+const staffSort = (a, b) => (a.order || 0) - (b.order || 0) || String(a.name).localeCompare(String(b.name), 'ko');
+function mergeStaff(){ S.staff = S.staffRaw.map(s => withSecret(s, S.secrets.get(s.id), SECRET_STAFF)).sort(staffSort); }
+function mergeConfig(){ S.config = withSecret(S.configRaw, S.cfgSecret, SECRET_CFG); }
+// 쓸 때 나누기: staff/{id}·config/main 에 들어온 민감한 칸은 비밀 칸에 먼저 쓰고, 문서에서는 뺌
+function secretRoute(path){
+  const p = String(path).replace(/^\/+|\/+$/g, ''), m = /^staff\/([^/]+)$/.exec(p);
+  if (m) return { keys:SECRET_STAFF, sec:'staff_secret/' + m[1], cur: () => S.secrets.get(m[1]) || {} };
+  if (p === 'config/main') return { keys:SECRET_CFG, sec:'config_secret/main', cur: () => S.cfgSecret || {} };
+  return null;
+}
+function secureDb(db){
+  const wrap = (ref, path) => {
+    const r = secretRoute(path);
+    if (!r) return ref;
+    const putSecret = async s => {   // 바뀐 것이 있을 때만
+      const cur = r.cur();
+      if (!Object.keys(s).length || Object.keys(s).every(k => JSON.stringify(cur[k] ?? null) === JSON.stringify(s[k] ?? null))) return;
+      await db.doc(r.sec).set({ ...cur, ...s });
+    };
+    return { ...ref,
+      set: async data => { await putSecret(pickKeys(data, r.keys)); return ref.set({ ...omitKeys(data, r.keys), ...stubsFor(r.keys) }); },   // 문서에는 빈칸 표시만
+      update: async patch => {
+        const s = pickKeys(patch, r.keys);
+        await putSecret(s);
+        return ref.update({ ...omitKeys(patch, r.keys), ...stubsFor(Object.keys(s)) });   // 문서에 남은 옛 값이 이기지 않게 빈칸 표시로
+      },
+      delete: async () => { if (Object.keys(r.cur()).length) await db.doc(r.sec).delete().catch(() => {}); return ref.delete(); },
+    };
+  };
+  return { ...db,
+    doc: p => wrap(db.doc(p), p),
+    collection: c => { const ref = db.collection(c), n = String(c).replace(/^\/+|\/+$/g, ''); return n === 'staff' || n === 'config' ? { ...ref, doc: id => wrap(ref.doc(id), n + '/' + id) } : ref; },
+  };
+}
+// 예전 문서 옮기기: 사장님 계정 기기에서, 직원·설정과 비밀 칸을 다 불러온 뒤 한 번. 비밀 칸을 먼저 쓰고 문서의 칸은 비움(null)
+let migBusy = false;
+async function migrateSecrets(){
+  if (migBusy || !S.rawDb || isPhoneAcct() || !S.ready.staff || !S.ready.config) return 0;
+  const left = (o, keys) => keys.some(k => !isStub(k, o[k]));   // 빈칸 표시가 아닌 값이 남아 있음
+  const todo = S.staffRaw.filter(s => left(s, SECRET_STAFF)), cfgTodo = left(S.configRaw, SECRET_CFG);
+  if (!todo.length && !cfgTodo) return 0;
+  migBusy = true;
+  try {
+    const move = async (raw, cur, keys, secPath, docPath) => {
+      const sec = { ...cur }, clear = {};
+      for (const k of keys) if (!isStub(k, raw[k])){ if (hasVal(raw[k], k) || sec[k] === undefined) sec[k] = raw[k]; clear[k] = secretStub(k); }
+      await S.rawDb.doc(secPath).set(sec);
+      await S.rawDb.doc(docPath).update(clear);
+    };
+    for (const s of todo) await move(s, S.secrets.get(s.id) || {}, SECRET_STAFF, 'staff_secret/' + s.id, 'staff/' + s.id);
+    if (cfgTodo) await move(S.configRaw, S.cfgSecret || {}, SECRET_CFG, 'config_secret/main', 'config/main');
+    if (S.mode === 'owner') toast('개인정보를 잠긴 칸으로 옮겼어요', `직원 ${todo.length}명${cfgTodo ? ' · 관리 번호' : ''} — 직원 휴대폰에서는 주민번호·개인 번호·계좌가 보이지 않아요.`, 'ok');
+    return todo.length + (cfgTodo ? 1 : 0);
+  } catch (e) { console.warn('migrate secrets', e?.message || e); return -1; }
+  finally { migBusy = false; }
+}
+let migT = null;
+const migSoon = () => { clearTimeout(migT); migT = setTimeout(() => migrateSecrets(), 3000); };
 const cfg = () => ({ ...DEFAULT_CONFIG, ...S.config, rates:{ ...DEFAULT_CONFIG.rates, ...(S.config.rates||{}) },
   mail:{ ...DEFAULT_CONFIG.mail, ...(S.config.mail||{}), ev:{ ...DEFAULT_CONFIG.mail.ev, ...(S.config.mail?.ev||{}) } },
   photo:{ ...DEFAULT_CONFIG.photo, ...(S.config.photo||{}) }, slack:{ ...DEFAULT_CONFIG.slack, ...(S.config.slack||{}) },
@@ -1223,7 +1303,7 @@ const VI = {
   '내 휴대폰 연결':'Kết nối điện thoại của tôi',
   '처음 한 번만 이름을 고르고 개인 번호를 넣으면, 이 휴대폰에서는 계속 바로 들어와요.':'Chỉ cần chọn tên và nhập mã cá nhân một lần, lần sau điện thoại này sẽ vào thẳng.',
   '휴대폰 출퇴근':'Chấm công bằng điện thoại', '출퇴근 때 쓰는 개인 번호 4자리':'Mã cá nhân 4 số dùng khi chấm công', '다른 이름 고르기':'Chọn tên khác',
-  '번호가 맞지 않아요. 다시 넣어 주세요':'Mã không đúng. Vui lòng nhập lại', '다른 사람':'Người khác', '오늘 할 일':'Việc hôm nay',
+  '번호가 맞지 않아요. 다시 넣어 주세요':'Mã không đúng. Vui lòng nhập lại', '여러 번 틀려서 30분 동안 잠겼어요. 사장님께 말씀해 주세요':'Nhập sai nhiều lần nên bị khóa 30 phút. Hãy báo chủ quán', '번호를 확인하지 못했어요. 인터넷 연결을 확인해 주세요':'Không kiểm tra được mã. Hãy kiểm tra kết nối mạng', '다른 사람':'Người khác', '오늘 할 일':'Việc hôm nay',
   '사장님 확인 완료':'Chủ quán đã duyệt', '보냄 · 확인 기다리는 중':'Đã gửi · Đang chờ duyệt', '마감 지남 · 지금 보내기':'Quá hạn · Gửi ngay', '사진 보내기 전':'Chưa gửi ảnh',
   '{t} 보냄':'đã gửi {t}', '오늘 할 일이 없어요':'Hôm nay không có việc', '사장님이 사진 보고 업무를 보내면 여기에 떠요.':'Khi chủ quán giao việc báo cáo ảnh, việc sẽ hiện ở đây.',
   '공지가 없어요':'Không có thông báo', '출퇴근 기록을 불러오는 중이에요…':'Đang tải dữ liệu chấm công…',
@@ -4040,7 +4120,7 @@ async function uploadWork(blob, prefix){
 // 60일 지난 업무 사진 지우기: 서버 대신 이 앱이 하루 한 번 (사장님 화면·태블릿·직원 휴대폰 어디서든 먼저 연 기기가)
 let workCleanBusy = false;
 async function cleanWorkPhotos(){
-  if (workCleanBusy || !S.db || store.get('workClean') === todayStr()) return;
+  if (workCleanBusy || !S.db || isPhoneAcct() || store.get('workClean') === todayStr()) return;   // 직원 휴대폰 공용 계정은 사진을 지울 수 없음 (v58)
   workCleanBusy = true;
   try {
     const a = await getAssets();
@@ -5626,6 +5706,19 @@ const siteOrigin = () => location.origin && location.origin !== 'null' ? locatio
 const phoneUrl = () => `${siteOrigin()}/#phone`;
 // 직원용 공용 계정 (v39: 태블릿 1회용 QR로 연결된 휴대폰) — 사장님 화면을 막아요
 function isPhoneAcct(){ try { return window.tcStore?.userRole?.() === 'phone'; } catch { return false; } }
+// 직원 휴대폰 개인 번호 확인 (v58): 서버 함수 tc_pin_check → 'ok' | 'wrong' | 'locked' | 'error'
+//   서버에 아직 함수가 없으면(003 SQL 실행 전) 예전처럼 문서에서 직접 확인 — 그때는 아직 서버가 막지 않아서 읽힘
+async function phonePinCheck(sid, pin){
+  try { const r = await window.tcStore.rpc('tc_pin_check', { p_staff:sid, p_pin:pin }); return r === 'ok' || r === 'locked' ? r : 'wrong'; }
+  catch (e) {
+    if (e?.code !== 'no_function'){ console.warn('pin check', e?.message || e); return 'error'; }
+    try {
+      const sec = await S.rawDb.doc('staff_secret/' + sid).get(), st = staffById(sid);
+      const want = (sec.exists && sec.data().pin) || st?.pin;
+      return want && st?.active !== false && String(want) === pin ? 'ok' : 'wrong';
+    } catch { return 'error'; }
+  }
+}
 // 태블릿 1회용 연결 코드 (v39): 번호를 확인한 직원 전용, 10분, 한 번만 — 서버 함수 tc-phone-join
 let joinReq = null;
 function joinFor(st){
@@ -6360,7 +6453,7 @@ const ACT = {
     if (i < 0 || j < 0 || j >= act.length) return;
     [act[i], act[j]] = [act[j], act[i]];
     const all = [...act, ...S.staff.filter(s => s.active === false)], upd = [];
-    all.forEach((s, k) => { const o = (k + 1) * 10; if (s.order !== o){ upd.push([s.id, o]); s.order = o; } });
+    all.forEach((s, k) => { const o = (k + 1) * 10; if (s.order !== o){ upd.push([s.id, o]); s.order = o; const r = S.staffRaw.find(x => x.id === s.id); if (r) r.order = o; } });
     S.staff = all; render(true);
     if (upd.length) await write(() => Promise.all(upd.map(([id, order]) => S.db.doc('staff/' + id).update({ order }))));
   },
@@ -6479,19 +6572,30 @@ function padPress(ctx, v){
     S.lockPin = v === 'back' ? S.lockPin.slice(0, -1) : (S.lockPin + v).slice(0, 4);
     S.lockErr = '';
     if (S.lockPin.length === 4){
-      if (S.lockPin === String(cfg().ownerPin)){ S.unlocked = true; if (S.remember) store.set('ownerDevice', '1'); S.lockPin = ''; checkNotyet(); }
+      if (!S.ready.config){ S.lockErr = '설정을 불러오는 중이에요. 잠시 뒤 다시 넣어 주세요'; S.lockPin = ''; }   // 관리 번호를 받기 전엔 처음 번호(0000)로 열리지 않게 (v58)
+      else if (S.lockPin === String(cfg().ownerPin)){ S.unlocked = true; if (S.remember) store.set('ownerDevice', '1'); S.lockPin = ''; checkNotyet(); }
       else { S.lockErr = '번호가 맞지 않아요'; S.lockPin = ''; }
     }
     render(true); return;
   }
   if (ctx === 'phone'){   // 직원 휴대폰 처음 연결: 이름 고른 뒤 개인 번호
     const P = S.phone, st = staffById(P.pickId);
+    if (P.busy) return;   // 서버가 번호를 확인하는 중 (v58)
     if (v === 'cancel'){ Object.assign(P, { pickId:null, pin:'', err:'' }); render(true); return; }
     P.pin = v === 'back' ? P.pin.slice(0, -1) : (P.pin + v).slice(0, 4);
     P.err = '';
     if (P.pin.length === 4){
-      if (st && P.pin === String(st.pin)){ Object.assign(P, { staffId:st.id, pickId:null, pin:'', tab:'tasks' }); store.set('phoneStaff', st.id); plinkBeat[st.id] = true; savePhoneLink(st.id).catch(e => console.warn('phone link', e?.message || e)); }   // 연결 기록 (v38)
-      else { P.err = '번호가 맞지 않아요. 다시 넣어 주세요'; P.pin = ''; }
+      const typed = P.pin, done = r => {
+        if (S.phone.pickId !== st?.id) return;   // 그사이 다른 이름을 골랐음
+        if (r === 'ok'){ Object.assign(P, { staffId:st.id, pickId:null, pin:'', tab:'tasks', busy:false }); store.set('phoneStaff', st.id); plinkBeat[st.id] = true; savePhoneLink(st.id).catch(e => console.warn('phone link', e?.message || e)); }   // 연결 기록 (v38)
+        else Object.assign(P, { busy:false, pin:'', err: r === 'locked' ? '여러 번 틀려서 30분 동안 잠겼어요. 사장님께 말씀해 주세요' : r === 'error' ? '번호를 확인하지 못했어요. 인터넷 연결을 확인해 주세요' : '번호가 맞지 않아요. 다시 넣어 주세요' });
+        render(true);
+      };
+      if (!st) done('wrong');
+      else if (isPhoneAcct()){ P.busy = true; phonePinCheck(st.id, typed).then(done); }   // 공용 계정은 번호를 못 읽음 → 서버가 확인 (v58)
+      else done(typed === String(st.pin) ? 'ok' : 'wrong');
+      if (P.busy) render(true);
+      return;
     }
     render(true); return;
   }
@@ -6712,13 +6816,21 @@ async function boot(){
   connTimer = setTimeout(() => { if (!S.connected && !S.noDb){ S.connNote = '저장소 응답을 기다리고 있어요. 인터넷 연결을 확인해 주세요.'; renderBanner(); } }, 10000);
   const db = window.tcStore?.use ? await window.tcStore.use('db') : null;
   if (!db){ clearTimeout(connTimer); S.noDb = true; S.ready.staff = true; render(true); return; }
-  S.db = db;
-  if (isPhoneAcct()){ store.set('device', 'phone'); store.set('mode', 'phone'); S.mode = 'phone'; S.unlocked = false; }   // 직원용 공용 계정은 직원 휴대폰 화면만 (v39)
-  db.doc('config/main').onSnapshot(s => { S.config = s.exists ? s.data() : {}; S.ready.config = true; if (!s.metadata.fromCache) markConnected(); scheduleRender(); }, e => console.warn('config', e));
+  S.rawDb = db; S.db = secureDb(db);   // staff·config에 쓰는 민감한 칸은 비밀 칸으로 (v58)
+  const phoneAcct = isPhoneAcct();
+  if (phoneAcct){ store.set('device', 'phone'); store.set('mode', 'phone'); S.mode = 'phone'; S.unlocked = false; }   // 직원용 공용 계정은 직원 휴대폰 화면만 (v39)
+  // 직원·설정 + 비밀 칸(v58): 둘 다 불러온 뒤에 준비 완료 (비밀 칸이 늦게 와서 번호 없이 들어가지는 일 없게). 공용 계정은 비밀 칸을 못 읽어서 안 기다림
+  const G = S.got; if (phoneAcct){ G.staffSec = true; G.cfgSec = true; }
+  const readyCfg = () => { mergeConfig(); if (G.config && G.cfgSec){ S.ready.config = true; migSoon(); } scheduleRender(); };
+  const readyStaff = () => { mergeStaff(); if (G.staff && G.staffSec){ S.ready.staff = true; migSoon(); } scheduleRender(); };
+  db.doc('config/main').onSnapshot(s => { S.configRaw = s.exists ? s.data() : {}; G.config = true; if (!s.metadata.fromCache) markConnected(); readyCfg(); }, e => console.warn('config', e));
   db.collection('staff').onSnapshot(s => {
-    S.staff = s.docs.map(d => ({ id:d.id, ...d.data() })).sort((a, b) => (a.order || 0) - (b.order || 0) || String(a.name).localeCompare(String(b.name), 'ko'));
-    S.ready.staff = true; if (!s.metadata.fromCache) markConnected(); scheduleRender();
-  }, e => { S.ready.staff = true; console.warn('staff', e); scheduleRender(); });
+    S.staffRaw = s.docs.map(d => ({ id:d.id, ...d.data() })); G.staff = true; if (!s.metadata.fromCache) markConnected(); readyStaff();
+  }, e => { G.staff = true; console.warn('staff', e); readyStaff(); });
+  if (!phoneAcct){
+    db.doc('config_secret/main').onSnapshot(s => { S.cfgSecret = s.exists ? s.data() : {}; G.cfgSec = true; readyCfg(); }, e => { G.cfgSec = true; console.warn('config_secret', e); readyCfg(); });
+    db.collection('staff_secret').onSnapshot(s => { S.secrets = new Map(s.docs.map(d => [d.id, d.data()])); G.staffSec = true; readyStaff(); }, e => { G.staffSec = true; console.warn('staff_secret', e); readyStaff(); });
+  }
   db.collection('contracts').onSnapshot(s => { S.contracts = s.docs.map(d => ({ id:d.id, ...d.data() })); S.ready.contracts = true; scheduleRender(); }, e => { S.ready.contracts = true; console.warn('contracts', e); scheduleRender(); });
   db.collection('reports').onSnapshot(s => { S.reports = Object.fromEntries(s.docs.map(d => [d.id, d.data()])); S.ready.reports = true; scheduleRender(); }, e => { S.ready.reports = true; console.warn('reports', e); });
   db.doc('config/sign').onSnapshot(s => { const d = s.exists ? s.data().data : ''; S.ownerSign = SIG_RE.test(d || '') ? d : ''; scheduleRender(); }, e => console.warn('sign', e));

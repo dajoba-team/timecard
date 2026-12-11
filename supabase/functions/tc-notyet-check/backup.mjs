@@ -15,6 +15,24 @@ export const kstHour = ms => new Date(ms + KST).getUTCHours();
 export const kstDay = ms => new Date(ms + KST).toISOString().slice(0, 10);
 export const backupName = ds => `${ds}.json`;
 
+// v58: 주민번호·개인 번호·계좌는 staff_secret/{id}, 관리 번호·마스터 번호는 config_secret/main 에 따로 있어요 (직원 휴대폰이 못 읽게).
+// 백업 파일에는 예전처럼 staff[]·config 안에 합쳐 넣어요 → 앱 '전체 백업'과 같은 모양, scripts/import.mjs가 되살릴 때 다시 나눔.
+// (public/index.html SECRET_STAFF·SECRET_CFG, scripts/lib.mjs와 같은 목록)
+export const SECRET_STAFF = ["pin", "rrn", "bank"];
+export const SECRET_CFG = ["ownerPin", "masterPin"];
+export const PIN_MOVED = "moved";   // 옮긴 뒤 직원 문서에 남는 빈칸 표시 (pin만, 나머지는 null)
+const isStub = (k, v) => v == null || (k === "pin" && v === PIN_MOVED);
+// 문서 안에 값이 있으면(아직 안 옮김) 그 값, 없으면 비밀 칸 값. 옮긴 뒤 남은 빈칸 표시는 뺌
+export function withSecret(doc, sec, keys) {
+  const out = { ...doc };
+  for (const k of keys) {
+    if (!isStub(k, out[k]) && out[k] !== "") continue;
+    if (sec && sec[k] !== undefined) out[k] = sec[k];
+    else if (k in out && isStub(k, out[k])) delete out[k];
+  }
+  return out;
+}
+
 // rows: [{ collection, id, data }] (지운 문서 제외) → 앱 '전체 백업'과 같은 모양
 export function buildBackup(rows, now, storeName) {
   const by = new Map();
@@ -25,9 +43,11 @@ export function buildBackup(rows, now, storeName) {
     for (const [c, rs] of by) { const m = re.exec(c); if (m) out[m[1]] = rs.map(r => ({ id: r.id, ...r.data })).sort((a, b) => (a.id < b.id ? -1 : 1)); }
     return out;
   };
-  const config = (by.get("config") || []).find(r => r.id === "main")?.data || {};
+  const cfgSec = (by.get("config_secret") || []).find(r => r.id === "main")?.data;
+  const config = withSecret((by.get("config") || []).find(r => r.id === "main")?.data || {}, cfgSec, SECRET_CFG);
   const sign = (by.get("config") || []).find(r => r.id === "sign")?.data;
-  const staff = list("staff").sort((a, b) => (a.order || 0) - (b.order || 0));
+  const secrets = new Map((by.get("staff_secret") || []).map(r => [r.id, r.data]));
+  const staff = list("staff").map(s => withSecret(s, secrets.get(s.id), SECRET_STAFF)).sort((a, b) => (a.order || 0) - (b.order || 0));
   const punches = monthly(/^months\/(\d{4}-\d{2})\/punches$/);
   const contracts = list("contracts");
   const reports = Object.fromEntries((by.get("reports") || []).map(r => [r.id, r.data]));

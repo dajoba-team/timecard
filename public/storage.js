@@ -565,6 +565,17 @@
       }
       return data;
     },
+    // DB 함수 호출 (v58: 직원 휴대폰 개인 번호 확인 tc_pin_check). 실패하면 throw — 함수가 아직 없으면 code 'no_function'
+    rpc: async (name, args) => {
+      await ensureLogin();
+      const { data, error } = await sb.rpc(name, args || {});
+      if (error) {
+        const msg = String(error.message || "");
+        if (error.code === "PGRST202" || error.code === "42883" || /could not find the function/i.test(msg)) throw Object.assign(new Error(msg), { code: "no_function" });
+        throw toErr(error);
+      }
+      return data;
+    },
     userEmail: () => userEmail,
     // 'phone' = 직원용 공용 계정(1회용 QR로 연결된 직원 휴대폰): 앱이 사장님 화면을 막음 (v39)
     userRole: () => userRole,

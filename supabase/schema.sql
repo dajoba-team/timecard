@@ -9,6 +9,7 @@
 --
 -- 접근 권한: 로그인한 계정 중 app_metadata.apps 에 "timecard"가 있는 계정만 타임카드 데이터를 볼 수 있음.
 --            (장부용으로만 만든 계정은 타임카드의 급여·주민번호를 볼 수 없게)
+--            직원 휴대폰 공용 계정(tc_role 'phone')은 주민번호·개인 번호·계좌·세무사 내역 등을 못 읽음 (v58, 003_phone_lockdown.sql)
 --            권한 주기: 이 파일 맨 아래 [계정에 타임카드 권한 주기] 참고
 --
 -- 저장 구조: claude.ai 아티팩트 저장소의 "컬렉션/문서" 구조를 그대로 옮김.
@@ -22,6 +23,21 @@
 create or replace function public.tc_allowed() returns boolean
 language sql stable set search_path = public as $$
   select coalesce((auth.jwt() -> 'app_metadata' -> 'apps') ? 'timecard', false)
+$$;
+
+-- 직원 휴대폰 공용 계정(app_metadata.tc_role = 'phone', supabase/functions/tc-phone-join)인지 (v58)
+-- 공용 계정은 아래 컬렉션을 못 읽고(hidden) 못 써요(readonly). 자세한 설명: 003_phone_lockdown.sql
+create or replace function public.tc_is_phone() returns boolean
+language sql stable set search_path = public as $$
+  select coalesce(auth.jwt() -> 'app_metadata' ->> 'tc_role', '') = 'phone'
+$$;
+create or replace function public.tc_phone_hidden(c text) returns boolean
+language sql immutable set search_path = public as $$
+  select c in ('staff_secret', 'config_secret', 'reports', 'backups', 'phone_join')
+$$;
+create or replace function public.tc_phone_readonly(c text) returns boolean
+language sql immutable set search_path = public as $$
+  select public.tc_phone_hidden(c) or c in ('staff', 'config', 'status')
 $$;
 
 -- ============================================================
@@ -111,6 +127,8 @@ grant execute on function public.tc_doc_update(text, text, jsonb) to authenticat
 -- ============================================================
 -- 4. 보안 정책 (RLS): 타임카드 권한이 있는 계정만 읽기/쓰기, 실제 삭제(DELETE)는 불가
 --    회원가입은 대시보드에서 막혀 있어야 함 (장부와 같은 설정)
+--    직원 휴대폰 공용 계정은 staff_secret·config_secret·reports·backups·phone_join을 못 읽고,
+--    거기에 staff·config·status까지 못 씀. 변경 이력은 사장님 계정만 (v58, 003_phone_lockdown.sql과 같음)
 -- ============================================================
 alter table public.tc_docs      enable row level security;
 alter table public.tc_audit_log enable row level security;
@@ -118,12 +136,17 @@ alter table public.tc_audit_log enable row level security;
 drop policy if exists tc_docs_select on public.tc_docs;
 drop policy if exists tc_docs_insert on public.tc_docs;
 drop policy if exists tc_docs_update on public.tc_docs;
-create policy tc_docs_select on public.tc_docs for select to authenticated using (public.tc_allowed());
-create policy tc_docs_insert on public.tc_docs for insert to authenticated with check (public.tc_allowed());
-create policy tc_docs_update on public.tc_docs for update to authenticated using (public.tc_allowed()) with check (public.tc_allowed());
+create policy tc_docs_select on public.tc_docs for select to authenticated
+  using (public.tc_allowed() and not (public.tc_is_phone() and public.tc_phone_hidden(collection)));
+create policy tc_docs_insert on public.tc_docs for insert to authenticated
+  with check (public.tc_allowed() and not (public.tc_is_phone() and public.tc_phone_readonly(collection)));
+create policy tc_docs_update on public.tc_docs for update to authenticated
+  using (public.tc_allowed() and not (public.tc_is_phone() and public.tc_phone_readonly(collection)))
+  with check (public.tc_allowed() and not (public.tc_is_phone() and public.tc_phone_readonly(collection)));
 
 drop policy if exists tc_audit_log_select on public.tc_audit_log;
-create policy tc_audit_log_select on public.tc_audit_log for select to authenticated using (public.tc_allowed());
+create policy tc_audit_log_select on public.tc_audit_log for select to authenticated
+  using (public.tc_allowed() and not public.tc_is_phone());
 
 -- ============================================================
 -- 5. 실시간 반영 (태블릿에서 찍은 출퇴근이 사장님 휴대폰에 바로 보이게)
@@ -141,6 +164,7 @@ end $$;
 --    파일 이름: {사진id}.jpg, 기록에는 사진 id만 남는다.
 --    '3개월 지난 사진 지우기' 기능 때문에 삭제 권한을 준다 (출퇴근 기록은 그대로 남음).
 --    장부의 signatures 버킷 정책과 이름이 겹치지 않게 tc_photos_* 로 만든다.
+--    직원 휴대폰 공용 계정은 업무 사진(work/)·참고 사진(taskref/)만 보고, 지우지 못함 (v58). 올리기는 그대로.
 -- ============================================================
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
 values ('tc-photos', 'tc-photos', false, 2097152, array['image/jpeg'])
@@ -149,9 +173,61 @@ on conflict (id) do nothing;
 drop policy if exists tc_photos_select on storage.objects;
 drop policy if exists tc_photos_insert on storage.objects;
 drop policy if exists tc_photos_delete on storage.objects;
-create policy tc_photos_select on storage.objects for select to authenticated using (bucket_id = 'tc-photos' and public.tc_allowed());
-create policy tc_photos_insert on storage.objects for insert to authenticated with check (bucket_id = 'tc-photos' and public.tc_allowed());
-create policy tc_photos_delete on storage.objects for delete to authenticated using (bucket_id = 'tc-photos' and public.tc_allowed());
+create policy tc_photos_select on storage.objects for select to authenticated
+  using (bucket_id = 'tc-photos' and public.tc_allowed()
+         and (not public.tc_is_phone() or name like 'work/%' or name like 'taskref/%'));
+create policy tc_photos_insert on storage.objects for insert to authenticated
+  with check (bucket_id = 'tc-photos' and public.tc_allowed());
+create policy tc_photos_delete on storage.objects for delete to authenticated
+  using (bucket_id = 'tc-photos' and public.tc_allowed() and not public.tc_is_phone());
+
+-- ============================================================
+-- 7. 개인 번호 확인 (v58, 003_phone_lockdown.sql과 같음) (직원 휴대폰 처음 연결: 이름 고르고 번호 4자리)
+--    번호를 휴대폰에 보내지 않고 서버가 맞는지만 알려 줌. 직원마다 30분 안에 5번 틀리면 30분 잠김.
+--    결과: 'ok' / 'wrong' / 'locked'
+-- ============================================================
+create table if not exists public.tc_pin_tries (
+  staff_id text primary key,
+  fails    int not null default 0,
+  since    timestamptz not null default now()   -- 이번에 틀리기 시작한 시각
+);
+alter table public.tc_pin_tries enable row level security;   -- 정책 없음 = 아래 함수만 씀
+revoke all on public.tc_pin_tries from public, anon, authenticated;
+
+create or replace function public.tc_pin_check(p_staff text, p_pin text) returns text
+language plpgsql security definer set search_path = public as $$
+declare
+  t    public.tc_pin_tries;
+  want text;
+  win  interval := interval '30 minutes';
+begin
+  if not public.tc_allowed() then
+    raise exception 'not allowed' using errcode = '42501';
+  end if;
+  select * into t from public.tc_pin_tries where staff_id = p_staff for update;
+  if found and t.fails >= 5 and t.since > now() - win then
+    return 'locked';
+  end if;
+  -- staff_secret에 있으면 그것, 아직 안 옮겼으면 직원 문서의 번호
+  select coalesce(nullif(s.data ->> 'pin', ''), nullif(d.data ->> 'pin', ''))
+    into want
+    from public.tc_docs d
+    left join public.tc_docs s on s.collection = 'staff_secret' and s.id = d.id and s.deleted_at is null
+   where d.collection = 'staff' and d.id = p_staff and d.deleted_at is null
+     and coalesce(d.data ->> 'active', 'true') <> 'false';
+  if want is not null and p_pin ~ '^\d{4}$' and want = p_pin then
+    delete from public.tc_pin_tries where staff_id = p_staff;
+    return 'ok';
+  end if;
+  insert into public.tc_pin_tries as x (staff_id, fails, since) values (p_staff, 1, now())
+  on conflict (staff_id) do update
+    set fails = case when x.since > now() - win then x.fails + 1 else 1 end,
+        since = case when x.since > now() - win then x.since else now() end;
+  return 'wrong';
+end $$;
+
+revoke all on function public.tc_pin_check(text, text) from public, anon;
+grant execute on function public.tc_pin_check(text, text) to authenticated;
 
 -- ============================================================
 -- [계정에 타임카드 권한 주기] 이메일만 바꿔서 따로 실행

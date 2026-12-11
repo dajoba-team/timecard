@@ -18,12 +18,17 @@ W.forEach(w => put(w.collection, w.doc_id, w.data));
 put('months/2026-10/punches', 'ex-1_2026-10-31', { staffId:'ex-1', name:'김민준(예시)', date:'2026-10-31', kind:'work', in:1793400000000, out:1793430000000, inPhoto:'f'.repeat(32), edited:false, note:'' });
 put('contracts', 'ex-1_v1', { staffId:'ex-1', v:1, terms:{ wage:10030 }, sign:{ emp:'data:image/png;base64,AAAA' } });
 put('reports', '2026-10', { amounts:{ 'ex-1':{ gross:1000 } }, note:'메모', sentAt:1793500000000 });
+// v58: 서버에는 주민번호·개인 번호·계좌가 staff_secret, 관리 번호가 config_secret에 따로 있음 (앱 화면에서는 합쳐 보임)
+DOCS.staff_secret = []; DOCS.config_secret = [];
+for (const d of DOCS.staff){ const sec = {}; for (const k of ['pin', 'rrn', 'bank']) if (d.data[k] != null){ sec[k] = d.data[k]; } if (Object.keys(sec).length){ d.data = { ...d.data, pin:'moved', rrn:null, bank:null }; DOCS.staff_secret.push({ id:d.id, data:sec }); } }   // 옮긴 자리에는 빈칸 표시
+DOCS.staff_secret[0].data.rrn = '900101-1234567'; DOCS.staff_secret[0].data.bank = { code:'004', acct:'12345678901234', holder:'' };
+for (const d of DOCS.config.filter(d => d.id === 'main')){ const { ownerPin, masterPin, ...rest } = d.data; d.data = { ...rest, ownerPin:null, masterPin:null }; DOCS.config_secret.push({ id:'main', data:{ ownerPin, masterPin:'9999' } }); }
 const SIGN = 'data:image/png;base64,QUJD';
 
 let src = fs.readFileSync(path.join(__dirname, 'chk.js'), 'utf8').replace(/\nboot\(\);\s*$/, '\n');
 src += `
-S.config = DOCS.config.find(d => d.id === 'main').data;
-S.staff = DOCS.staff.map(d => ({ id:d.id, ...d.data }));
+S.configRaw = DOCS.config.find(d => d.id === 'main').data; S.cfgSecret = DOCS.config_secret[0].data; mergeConfig();
+S.staffRaw = DOCS.staff.map(d => ({ id:d.id, ...d.data })); S.secrets = new Map(DOCS.staff_secret.map(d => [d.id, d.data])); mergeStaff();
 S.contracts = DOCS.contracts.map(d => ({ id:d.id, ...d.data }));
 S.reports = Object.fromEntries(DOCS.reports.map(d => [d.id, d.data]));
 S.ownerSign = SIGN;
@@ -56,6 +61,11 @@ eval(src);
   assert.strictEqual(got.get('config/sign').data.data, SIGN);
   assert.ok(got.get('config/sign').data.at > 0);
   assert.ok(notes.some(n => n.includes('사진 번호 1개')), '사진 안내');
+  // v58: 백업 파일 안에서는 직원·설정에 합쳐 있고(예전 모양), 되살릴 때 다시 나뉨
+  assert.strictEqual(backup.staff.find(s => s.id === DOCS.staff_secret[0].id).rrn, '900101-1234567', '백업 파일에 주민번호 포함 (사장님만 받는 파일)');
+  assert.strictEqual(backup.config.masterPin, '9999', '백업 파일에 마스터 번호 포함');
+  assert.ok(rows.filter(r => r.collection === 'staff').every(r => r.data.pin === 'moved' && r.data.rrn === null && r.data.bank === null), '되살린 직원 문서에는 빈칸 표시만');
+  assert.strictEqual(got.get('config/main').data.ownerPin, null, '되살린 설정에는 관리 번호 없음');
   console.log('docs', rows.length, [...new Set(rows.map(r => r.collection))].join(', '));
 
   // 잘못된 파일은 막음

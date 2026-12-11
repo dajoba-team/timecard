@@ -61,6 +61,18 @@ export const canon = o => JSON.stringify(sortDeep(o));
 // 앱 상태는 { id: 문서id, ...문서내용 } 모양 → 문서내용에서 id를 뺀다
 const body = o => { const { id, ...rest } = o; return JSON.parse(JSON.stringify(rest)); };
 
+// v58: 주민번호·개인 번호·계좌 → staff_secret/{id}, 관리 번호·마스터 번호 → config_secret/main (직원 휴대폰이 못 읽는 칸)
+// 백업 파일에는 staff[]·config 안에 합쳐져 있어서, 되살릴 때 나눠 넣어요. (public/index.html, backup.mjs와 같은 목록)
+export const SECRET_STAFF = ["pin", "rrn", "bank"];
+export const SECRET_CFG = ["ownerPin", "masterPin"];
+export const PIN_MOVED = "moved";   // 직원 문서에 남기는 빈칸 표시 (예전 판 태블릿이 번호 없이 들여보내지 않게). 나머지 칸은 null
+const splitSecret = (o, keys) => {
+  const pub = {}, sec = {};
+  for (const [k, v] of Object.entries(o)) { if (!keys.includes(k)) pub[k] = v; else if (v != null && !(k === "pin" && v === PIN_MOVED)) sec[k] = v; }
+  if (Object.keys(sec).length) for (const k of keys) pub[k] = k === "pin" ? PIN_MOVED : null;
+  return [pub, sec];
+};
+
 // 타임카드 '전체 백업(.json)' → docs 행 목록 + 검사 결과
 // 백업 모양 (index.html BACT.bkAll, 서버 자동 백업 backup.mjs): { app, format, exportedAt, config, ownerSign, staff[], punches{ym:[]}, contracts[], reports{ym:{}},
 //   extra:{ tasks[], task_reads[], task_reports{ym:[]} } }
@@ -75,13 +87,21 @@ export const backupToDocs = backup => {
     rows.push({ collection, id: String(id), data });
   };
 
-  if (backup.config && typeof backup.config === "object" && Object.keys(backup.config).length) add("config", "main", JSON.parse(JSON.stringify(backup.config)));
+  if (backup.config && typeof backup.config === "object" && Object.keys(backup.config).length) {
+    const [pub, sec] = splitSecret(JSON.parse(JSON.stringify(backup.config)), SECRET_CFG);
+    add("config", "main", pub);
+    if (Object.keys(sec).length) add("config_secret", "main", sec);
+  }
   else notes.push("가게 설정이 비어 있어요 (기본값으로 시작)");
 
   // 사장님 서명: 원래 { data, at } 이었는데 백업에는 data만 있어서 at은 백업 시각으로 채움
   if (backup.ownerSign) add("config", "sign", { data: backup.ownerSign, at: Date.parse(backup.exportedAt) || Date.now() });
 
-  for (const s of backup.staff || []) add("staff", s.id, body(s));
+  for (const s of backup.staff || []) {
+    const [pub, sec] = splitSecret(body(s), SECRET_STAFF);
+    add("staff", s.id, pub);
+    if (Object.keys(sec).length) add("staff_secret", s.id, sec);
+  }
 
   let photoRefs = 0;
   for (const [ym, list] of Object.entries(backup.punches || {})) {

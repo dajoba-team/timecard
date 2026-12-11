@@ -12,6 +12,7 @@
 | `deleted_at` | 지운 문서 표시 (소프트 삭제, 실제로 지우지 않음) |
 
 - 모든 추가·수정은 `tc_audit_log`에 변경 전/후 내용이 남아요 (`config/sign` 서명 이미지는 내용 생략).
+- **직원 휴대폰 공용 계정**(`tc_role:'phone'`, v58)은 `staff_secret`·`config_secret`·`reports`·`backups`·`phone_join`과 `tc_audit_log`를 못 읽고, 거기에 `staff`·`config`·`status`까지 못 써요. 출퇴근 얼굴 사진도 못 보고(업무 사진 `work/`·참고 사진 `taskref/`만), 사진을 지우지 못해요. 개인 번호 확인은 서버 함수 `tc_pin_check(staff, pin)` → `ok`/`wrong`/`locked` (틀린 횟수는 `tc_pin_tries`, 아무도 직접 못 봄). `supabase/003_phone_lockdown.sql`
 - SQL로 보기 예: `select id, data->>'name' from docs where collection = 'staff' and deleted_at is null;`
 - 실수 복구: `tc_audit_log`에서 `old_data`를 찾아 앱에서 다시 입력하거나 SQL로 되돌리기.
 
@@ -20,6 +21,8 @@
 | `config/main` | 가게 설정 (아래 표) |
 | `config/sign` | 사장님 서명 `{ data: PNG 데이터URL, at }` |
 | `staff/{staffId}` | 직원 정보 |
+| `staff_secret/{staffId}` | 직원 민감 정보 (v58) `{ pin(개인 번호), rrn(주민번호), bank:{ code, acct, holder } }` — **직원 휴대폰 공용 계정은 못 읽음**. 앱은 `staff`와 합쳐서 보여 줌, 예전에 `staff` 안에 있던 값은 사장님 계정 기기가 옮기고 `staff`의 칸은 `null`로 비움 |
+| `config_secret/main` | 관리 번호·마스터 번호 (v58) `{ ownerPin, masterPin }` — 공용 계정은 못 읽음, 앱은 `config/main`과 합쳐서 씀 |
 | `months/{YYYY-MM}/punches/{staffId}_{YYYY-MM-DD}` | 하루 출퇴근 기록 (직원·날짜당 1개) |
 | `months/{YYYY-MM}/mails/{staffId}_{YYYY-MM-DD}` | 미출근 메일 중복 방지 표시 |
 | `contracts/{staffId}_v{n}` | 근로계약서 (버전별) |
