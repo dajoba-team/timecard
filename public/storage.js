@@ -565,6 +565,20 @@
       }
       return data;
     },
+    // 식자재 거래명세서 (v59): 표 tc_invoices + 비공개 보관함 tc-invoices (supabase/004_invoices.sql)
+    //   사장님 계정만 (직원 휴대폰 공용 계정은 서버 정책이 막음). 실패하면 throw
+    invoices: (() => {
+      const T = "tc_invoices", B = "tc-invoices";
+      const ok = r => { if (r.error) throw r.error; return r.data; };
+      return {
+        list: async (from, to) => { await ensureLogin(); return ok(await sb.from(T).select("*").is("deleted_at", null).or(`invoice_date.is.null,and(invoice_date.gte.${from},invoice_date.lt.${to})`).order("created_at", { ascending: false }).limit(2000)); },
+        insert: async row => { await ensureLogin(); return ok(await sb.from(T).insert(row).select().single()); },
+        update: async (id, upd) => { await ensureLogin(); return ok(await sb.from(T).update(upd).eq("id", id).select().single()); },
+        upload: async (path, blob) => { await ensureLogin(); ok(await sb.storage.from(B).upload(path, blob, { contentType: "image/jpeg", upsert: false })); return path; },
+        download: async path => { await ensureLogin(); return ok(await sb.storage.from(B).download(path)); },
+        urls: async paths => { await ensureLogin(); return ok(await sb.storage.from(B).createSignedUrls(paths, 3600)); },
+      };
+    })(),
     userEmail: () => userEmail,
     // 'phone' = 직원용 공용 계정(1회용 QR로 연결된 직원 휴대폰): 앱이 사장님 화면을 막음 (v39)
     userRole: () => userRole,

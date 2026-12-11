@@ -14,6 +14,7 @@
 <title>가게 타임카드</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="storage.js"></script>
+<script src="invoice-core.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+KR:wght@400;500;600;700&display=swap">
@@ -1046,6 +1047,52 @@ h3.wh{margin:22px 0 10px;font-size:17px}
 .gmailhow{margin:10px 0;padding:10px 12px;border-radius:10px;background:var(--amber-soft)}
 .gmailhow summary{cursor:pointer}
 .gmailhow ol{margin:8px 0 6px 18px;line-height:1.8}
+/* v59 식자재 거래명세서 */
+.ivw{max-width:860px}
+.iv-head{gap:8px;margin:0 0 12px;flex-wrap:wrap}
+.iv-month{display:flex;align-items:center;gap:6px}.iv-month b{min-width:92px;text-align:center}
+.iv-seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--card)}
+.iv-seg button{border:0;background:transparent;padding:7px 12px;font-weight:600;color:var(--muted)}
+.iv-seg button[aria-selected=true]{background:var(--stamp,#2563eb);color:#fff}
+.iv-big{display:flex;align-items:center;justify-content:center;width:100%;padding:16px;font-size:17px;border-radius:14px;cursor:pointer}
+label.btn{cursor:pointer}
+.iv-list{display:grid;gap:8px}
+.iv-card{display:grid;grid-template-columns:56px 1fr auto;gap:12px;align-items:center;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 10px;color:inherit;font:inherit;cursor:pointer}
+.iv-card:hover{background:var(--soft)}
+.iv-card img,.iv-noimg{width:56px;height:74px;object-fit:cover;border-radius:6px;background:var(--soft);border:1px solid var(--line);display:block}
+.iv-cmain{display:grid;gap:3px}.iv-cmain b{font-size:15px}
+.iv-amt{font-weight:700;text-align:right}
+.iv-stats{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+@media (min-width:640px){.iv-stats{grid-template-columns:repeat(4,1fr)}}
+.iv-stat{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px}
+.iv-stat small{display:block;color:var(--muted);font-size:12px}.iv-stat b{font-size:20px}
+.iv-up{color:var(--red)}.iv-down{color:var(--green)}
+.iv-t td:first-child{min-width:110px}
+.iv-t td.r,.iv-t th.r{white-space:nowrap}
+.ivw .panel h3{flex-wrap:wrap;row-gap:2px}
+@media (max-width:480px){.iv-t{font-size:13px}.iv-t th,.iv-t td{padding:7px 4px}}
+.iv-stage{position:relative;margin:12px auto 0;touch-action:none;user-select:none;-webkit-user-select:none}
+.iv-stage canvas{display:block;width:100%;height:auto;border-radius:10px;background:#222}
+.iv-stage svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.iv-h{fill:rgba(37,99,235,.25);stroke:#fff;stroke-width:3;cursor:grab}
+.iv-preview,.iv-doc{display:block;width:100%;height:auto;border-radius:10px;border:1px solid var(--line);background:#fff}
+.iv-bar{position:sticky;bottom:0;z-index:6;display:flex;gap:8px;padding:10px 0 calc(10px + env(safe-area-inset-bottom));background:var(--paper)}
+.iv-bar .btn{flex:1;padding:13px}
+.iv-form{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.iv-form .f{display:grid;gap:4px;font-size:13px;color:var(--muted)}.iv-form .full{grid-column:1/-1}
+.iv-form input{width:100%;font-size:15px}
+.iv-items{display:grid;gap:8px}
+.iv-item{border:1px solid var(--line);border-radius:10px;padding:8px;display:grid;gap:6px}
+.iv-irow{display:flex;gap:6px;align-items:center}.iv-irow input{min-width:0}
+.iv-g4{display:grid;grid-template-columns:1fr .8fr 1.2fr 1.3fr;gap:6px}
+.iv-g4 label{display:grid;gap:2px;font-size:11px;color:var(--muted)}
+.iv-item input{width:100%;padding:7px 8px;font-size:14px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink)}
+.iv-item input.mono{text-align:right}
+.iv-busy{position:fixed;inset:0;z-index:50;background:rgba(15,23,42,.45);display:flex;align-items:center;justify-content:center;padding:24px}
+.iv-busy>div{background:var(--card);border-radius:16px;padding:20px 22px;max-width:320px;text-align:center;font-weight:600}
+.iv-busy small{display:block;font-weight:400;color:var(--muted);margin-top:6px}
+.iv-spin{width:34px;height:34px;border-radius:50%;border:4px solid var(--soft);border-top-color:var(--stamp,#2563eb);margin:0 auto 12px;animation:ivsp 1s linear infinite}
+@keyframes ivsp{to{transform:rotate(360deg)}}
 </style>
 </head>
 <body>
@@ -1115,7 +1162,7 @@ const DEFAULT_CONFIG = { storeName:'우리 가게', ownerPin:'0000', masterPin:'
   opush:{ on:false, ev:{ notyet:true, in:false, out:false, report:true, due:true, ot:true, shift:true, msg:true }, rep:{ n:-1, every:10, night:true } },   // rep (v50): 안 읽은 직원 메시지 다시 알림 — n 횟수(0 끄기·-1 읽을 때까지), every 분, night 밤 10시~아침 8시 쉼
     // 사장님 휴대폰 알림 (v48): 슬랙과 따로. 출근·퇴근은 많아서 처음엔 끔   // post: 급할 때(postDays일 안) 먼저 바꾸고 보고 허용, remindHours: 처리 안 한 요청·보고 슬랙 다시 알림 간격   // 근무 바꾸기·휴무 신청 (v47): 직원이 요청 → (바꾸기는 상대 수락) → 사장님 승인. 휴무는 leaveDays일 전까지   // 직원 휴대폰 알림 (v46): 지각 경고(1회 약한·한 번 남으면 강한) + 지각 1회 이상인 직원에게 출근 before분 전 알림   // 첫 화면 근무 규정 요약 카드 (v45): 지각 규칙·무단 지각 기준은 lateRule에서, 무단결근 퇴사 기준만 여기   // 새 지각 규칙 (v42): since부터 정해진 출근 시각을 1분이라도 넘으면 지각(봐주는 시간 없음), 무단 지각 limit회 = 퇴사 기준, 한 달 동안 지각 없으면 0회로. since 비우면 예전 방식
   phoneReq:{ on:false, deadline:'' } };   // 직원 휴대폰 연결 필수 (v38): 켜면 기한까지 모든 직원이 휴대폰 연결   // 출퇴근 평가 시작일 (v34): 이 날 전은 시험 기간이라 지각·결근·점수에서 뺌 (일한 시간은 급여에 그대로)   // 팀 목표 (v32): 가게 전체 정시 출근률   // 추가근무 승인제 (v27): 켜면 since 날짜부터 승인된 추가근무만 급여에 넣음
-const TABS = [['now','현황'],['msg','메시지'],['board','규정·공지·지시'],['tasks','업무 보고'],['award','동기부여'],['sched','근무표'],['work','근무·급여'],['contract','근로계약'],['staff','직원·설정']];
+const TABS = [['now','현황'],['msg','메시지'],['board','규정·공지·지시'],['tasks','업무 보고'],['award','동기부여'],['sched','근무표'],['work','근무·급여'],['invoice','식자재 명세서'],['contract','근로계약'],['staff','직원·설정']];
 // v53: 예전 탭 이름(출퇴근 기록·근무 집계·인건비·급여)은 근무·급여의 단계로 (저장된 탭·알림 링크·예전 단추가 그대로 동작하게)
 const LEGACY_TAB = { records:'', timecard:'close', payroll:'close' }, WORK_SUBS = ['day', 'month', 'year', 'sheet', 'close', 'tax'];
 function normTab(){ if (S.tab in LEGACY_TAB){ if (LEGACY_TAB[S.tab]) S.recSub = LEGACY_TAB[S.tab]; S.tab = 'work'; } if (S.tab === 'work' && !WORK_SUBS.includes(S.recSub)) S.recSub = 'day'; }
@@ -1961,18 +2008,19 @@ let renderQueued = false;
 function scheduleRender(){ if (renderQueued) return; renderQueued = true; setTimeout(() => { renderQueued = false; render(false); }, 40); }
 function render(force){
   renderTop(); renderBanner();
-  if (!force && (S.editing || ((S.mode === 'kiosk' || S.mode === 'phone') && ['photo', 'contract'].includes(S.kiosk.step)))) return;   // 사진 찍는 중에는 카메라 화면을 다시 그리지 않음
+  if (!force && (S.editing || (S.mode === 'owner' && S.tab === 'invoice' && S.inv.sheet) || ((S.mode === 'kiosk' || S.mode === 'phone') && ['photo', 'contract'].includes(S.kiosk.step)))) return;   // 사진 찍는 중에는 카메라 화면을 다시 그리지 않음
   const v = $('#view');
   trackNav();
   // 화면을 먼저 만든 뒤(그리는 중에 단계가 바뀔 수 있음) 맨 위에 [← 뒤로] [⌂ 처음으로]
   const html = S.mode === 'phone' ? phoneView() : S.mode === 'kiosk' ? kioskView() : !S.unlocked ? lockView()
-    : (normTab(), { now:nowView, msg:msgView, board:boardView, tasks:tasksView, award:awardView, sched:schedOwnerView, work:workView, contract:contractView, staff:staffView }[S.tab] || nowView)();
+    : (normTab(), { now:nowView, msg:msgView, board:boardView, tasks:tasksView, award:awardView, sched:schedOwnerView, work:workView, contract:contractView, staff:staffView, invoice:invoiceView }[S.tab] || nowView)();
   const ae = typeof document !== 'undefined' ? document.activeElement : null, keep = ae && ae.id === 'msgText' ? [ae.selectionStart, ae.selectionEnd] : null;   // 메시지 쓰는 중에 새 글이 와도 입력칸 그대로 (v48)
   v.innerHTML = navBar() + html;
   if (keep){ const t = $('#msgText'); if (t && t.focus){ t.focus(); try { t.setSelectionRange(keep[0], keep[1]); } catch {} } }
   seasonFx(S.mode === 'kiosk' && S.kiosk.step === 'list' ? seasonNow() : null);   // 눈 내림은 태블릿 첫 화면에서만
   if (S.mode !== 'owner') attachCam();
   initSigs();
+  if (S.mode === 'owner' && S.tab === 'invoice') ivAfter();   // v59: 명세서 모서리 편집·스캔 미리보기
   if (!atHome()) navGuard();
 }
 
@@ -2008,7 +2056,7 @@ function navBar(){
 }
 function navHome(){
   if (S.mode === 'owner'){
-    S.tab = 'now'; S.editing = null; S.tform = null; S.redoFor = null; S.cDraft = null; S.navStack = []; store.set('tab', 'now');
+    S.tab = 'now'; S.editing = null; S.inv.sheet = null; S.tform = null; S.redoFor = null; S.cDraft = null; S.navStack = []; store.set('tab', 'now');
     render(true); scrollTo(0, 0); return;
   }
   if (S.kiosk.busy || S.phone.busy) return;
@@ -2018,6 +2066,7 @@ function navHome(){
 }
 function navBack(){
   if (S.mode === 'owner'){
+    if (S.tab === 'invoice' && S.inv.sheet){ S.inv.sheet = null; render(true); return; }   // v59: 명세서 스캔·확인 화면 닫기
     if (S.editing){   // 열린 입력 화면(직원 고치기·새 지시 등)이 있으면 먼저 닫기
       const cur = JSON.stringify({ ...navSnap(), editing:null });
       S.editing = null; S.tform = null; S.redoFor = null; S.cDraft = null;
@@ -2054,7 +2103,7 @@ function renderTop(){
   $('#top').innerHTML = `
     <button type="button" class="brand" data-act="navHome" title="처음 화면으로" aria-label="${esc(c.storeName)} · 처음 화면으로"><span class="mark">IN</span><div><b>${esc(c.storeName)}</b><small>${S.mode === 'kiosk' ? TV('출퇴근 화면') : S.mode === 'phone' ? TV('직원 휴대폰') : '사장님 화면'}</small></div></button>
     ${owner ? `<h1 class="ptitle">${esc((TABS.find(t => t[0] === S.tab) || TABS[0])[1])}</h1>` : ''}
-    ${owner ? `<nav class="tabs">${TABS.map(([k, l]) => { const n = k === 'now' ? att : k === 'msg' ? msgUnreadOwner() : k === 'tasks' && S.ready.tasks ? trWaiting().length : 0; return `<button data-act="tab" data-v="${k}" class="${S.tab === k ? 'on' : ''}">${l}${n ? `<i class="badge">${n}</i>` : ''}</button>`; }).join('')}</nav>` : ''}
+    ${owner ? `<nav class="tabs">${tabList().map(([k, l]) => { const n = k === 'now' ? att : k === 'msg' ? msgUnreadOwner() : k === 'tasks' && S.ready.tasks ? trWaiting().length : 0; return `<button data-act="tab" data-v="${k}" class="${S.tab === k ? 'on' : ''}">${l}${n ? `<i class="badge">${n}</i>` : ''}</button>`; }).join('')}</nav>` : ''}
     ${S.mode !== 'owner' ? `${langSwitch()}${isPhoneAcct() ? '' : `<button class="ghost" data-act="toOwner">${TV('사장님 화면')}</button>`}` : `<button class="ghost" data-act="toKiosk">${deviceMode() === 'phone' ? '직원 휴대폰 화면으로' : '출퇴근 화면으로'}</button>`}`;
   document.documentElement && (document.documentElement.lang = isVi() ? 'vi' : 'ko');
   const cl = typeof document !== 'undefined' && document.body && document.body.classList;   // v49: 사장님 화면 = 왼쪽 메뉴, 휴대폰 = 아래 탭 (CSS용)
@@ -3117,7 +3166,7 @@ function staffView(){
             ${S.photoUse?.old.length ? `<button class="btn sm danger" data-act="photoClean">${S.confirmPhotoClean ? '정말 지울까요? 한 번 더 누르기' : `3개월 지난 사진 ${S.photoUse.old.length}장 지우기`}</button>` : ''}</div></dd>
       </dl>
       <p class="hint">가게 태블릿은 ‘출퇴근 화면’으로 켜 두고, 사장님 휴대폰에서는 같은 링크를 열어 ‘사장님 화면’으로 보세요. 두 기기 모두 사장님 계정으로 로그인해 있어야 기록이 함께 보여요.</p>
-    </section></div>${backupPanel()}${accountPanel()}`;
+    </section></div>${menuOrderPanel()}${backupPanel()}${accountPanel()}`;
 }
 function accountPanel(){
   const email = window.tcStore?.userEmail?.() || '';
@@ -6283,6 +6332,339 @@ document.addEventListener('change', e => {
 });
 
 /* ===================== 동작 ===================== */
+/* ===================== 식자재 거래명세서 (v59) =====================
+   사장님 화면 '식자재 명세서' 메뉴. 직원 휴대폰·태블릿에는 없음.
+   ① 사진 찍기 → 종이 네 모서리 맞추기 → 펴고 하얗게(스캔) → 이미지로 저장 (1차)
+   ② AI(Claude, 서버 함수 tc-invoice-read)가 업체·날짜·품목·단가를 읽음 → 사장님이 확인·고침 → 확인 완료 (2차)
+   ③ 식자재 변동: 같은 업체·품목·규격끼리 평균 단가(금액 ÷ 수량)를 지난달과 비교
+   저장: 표 tc_invoices + 비공개 보관함 tc-invoices (supabase/004_invoices.sql, tcStore.invoices). 계산은 invoice-core.js (InvoiceCore) */
+const IV_STATUS = { scanned:['사진만', 'faint'], extracted:['확인 필요', 'amber'], confirmed:['확인 완료', 'ok'] };
+const ivCore = () => (typeof window !== 'undefined' && window.InvoiceCore) || (typeof InvoiceCore !== 'undefined' ? InvoiceCore : null);
+const ivStore = () => (typeof window !== 'undefined' && window.tcStore && window.tcStore.invoices) || null;
+S.inv = { month:'', sub:'list', rows:[], loadedFor:'', loading:false, urls:new Map(), sheet:null, busy:null, err:'' };
+const ivYM = () => S.inv.month || (S.inv.month = ymOf(todayStr()));
+const ivAddYM = (ym, k) => { const [y, m] = ym.split('-').map(Number), d = new Date(y, m - 1 + k, 1); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; };
+const ivYMLabel = ym => `${ym.slice(0, 4)}년 ${+ym.slice(5)}월`;
+const ivWon = v => (v === null || v === undefined || v === '') ? '—' : num(Math.round(+v)) + '원';
+const ivN = v => (v === null || v === undefined || v === '') ? '—' : num(Math.round(+v));
+const ivQ = q => (+q || 0).toLocaleString('ko-KR', { maximumFractionDigits:2 });   // 수량은 소수(2.5kg)도
+const ivNewId = () => 'iv' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+const ivMonthRows = () => S.inv.rows.filter(v => (v.invoice_date || '').startsWith(ivYM()));
+
+async function ivLoad(){
+  const st = ivStore(), ym = ivYM();
+  if (!st){ S.inv.err = '저장소에 연결되지 않았어요.'; S.inv.loadedFor = ym; return render(true); }
+  S.inv.loading = true; S.inv.err = '';
+  try {
+    S.inv.rows = await st.list(ivAddYM(ym, -1) + '-01', ivAddYM(ym, 1) + '-01');
+  } catch (e){
+    S.inv.rows = [];
+    S.inv.err = /tc_invoices|relation|schema cache|does not exist/i.test(e?.message || '') ? '거래명세서 저장 공간이 아직 없어요. Supabase SQL Editor 에서 supabase/004_invoices.sql 을 한 번 실행해 주세요.' : '불러오지 못했어요: ' + (e?.message || e);
+  }
+  S.inv.loading = false; S.inv.loadedFor = ym;
+  if (S.tab === 'invoice') render(true);
+  const need = S.inv.rows.map(v => v.image_path).filter(p => p && !S.inv.urls.has(p));
+  if (need.length){
+    try { (await st.urls(need) || []).forEach(x => { if (x.signedUrl) S.inv.urls.set(x.path, x.signedUrl); }); } catch (e){ console.warn('invoice urls', e); }
+    if (S.tab === 'invoice' && !S.inv.sheet) render(true);
+  }
+}
+
+function invoiceView(){
+  const ym = ivYM();
+  if (S.inv.loadedFor !== ym && !S.inv.loading) setTimeout(ivLoad, 0);
+  if (S.inv.sheet) return ivSheetView() + ivBusyView();
+  const head = `<div class="row iv-head"><div class="iv-month"><button class="btn sm" data-act="ivMonth" data-k="-1" aria-label="이전 달">‹</button><b>${ivYMLabel(ym)}</b><button class="btn sm" data-act="ivMonth" data-k="1" aria-label="다음 달">›</button></div>
+      <span class="spacer"></span><div class="iv-seg" role="tablist"><button role="tab" aria-selected="${S.inv.sub === 'list'}" data-act="ivSub" data-v="list">명세서</button><button role="tab" aria-selected="${S.inv.sub === 'trend'}" data-act="ivSub" data-v="trend">식자재 변동</button></div></div>`;
+  const body = S.inv.loadedFor !== ym ? loadingNote() : S.inv.sub === 'trend' ? ivTrendView() : ivListView();
+  return `<div class="ivw">${head}${S.inv.err ? `<div class="alertbar" style="background:var(--red-soft);color:var(--red)">${esc(S.inv.err)}</div>` : ''}${body}</div>${ivBusyView()}`;
+}
+const ivBusyView = () => S.inv.busy ? `<div class="iv-busy"><div><div class="iv-spin"></div>${esc(S.inv.busy[0])}<small>${esc(S.inv.busy[1] || '')}</small></div></div>` : '';
+
+function ivCard(v){
+  const url = S.inv.urls.get(v.image_path), [label, cls] = IV_STATUS[v.status] || ['', 'faint'];
+  return `<button type="button" class="iv-card" data-act="ivOpen" data-id="${esc(v.id)}">${url ? `<img src="${esc(url)}" alt="" loading="lazy">` : '<span class="iv-noimg"></span>'}
+    <span class="iv-cmain"><b>${esc(v.supplier || '업체 미확인')}</b><span class="small muted">${v.invoice_date ? esc(fmtMD(v.invoice_date)) : '날짜 없음'} · 품목 ${(v.items || []).length}개</span><span><span class="chip ${cls}">${label}</span></span></span>
+    <span class="iv-amt mono">${ivWon(v.grand_total)}</span></button>`;
+}
+function ivListView(){
+  const list = ivMonthRows().sort((a, b) => (b.invoice_date || '').localeCompare(a.invoice_date || '') || String(b.created_at).localeCompare(String(a.created_at)));
+  const nd = S.inv.rows.filter(v => !v.invoice_date), need = list.filter(v => v.status !== 'confirmed').length, tot = list.reduce((t, v) => t + (+v.grand_total || 0), 0);
+  return `<section class="panel iv-shoot"><label class="btn pri iv-big" for="ivCam">📷 거래명세서 찍기</label>
+      <div class="row" style="justify-content:center;margin-top:8px"><label class="btn sm" for="ivAlb">🖼 앨범에서 고르기</label></div>
+      <input id="ivCam" type="file" accept="image/*" capture="environment" hidden><input id="ivAlb" type="file" accept="image/*" hidden>
+      <p class="hint" style="margin:10px 0 0;text-align:center">찍으면 종이를 반듯하게 펴서 저장하고, AI가 업체·품목·단가를 읽어요 (한 장에 약 100~150원).</p></section>
+    ${nd.length ? `<section class="panel"><h3>날짜를 넣어야 하는 명세서 <span class="chip amber">${nd.length}장</span></h3><div class="iv-list">${nd.map(ivCard).join('')}</div></section>` : ''}
+    <section class="panel"><h3>${ivYMLabel(ivYM())} <small>${list.length}장 · ${ivWon(tot)}</small><span class="spacer"></span>${need ? `<span class="chip amber">확인 필요 ${need}</span>` : ''}</h3>
+      ${list.length ? `<div class="iv-list">${list.map(ivCard).join('')}</div>` : '<div class="empty">이 달 거래명세서가 아직 없어요. 위의 [거래명세서 찍기]로 시작하세요.</div>'}</section>`;
+}
+function ivTrendView(){
+  const C = ivCore(); if (!C) return '<div class="empty">계산 도구를 불러오지 못했어요. 새로고침해 주세요.</div>';
+  const R = C.compare(S.inv.rows, ivYM()), diff = R.cur.total - R.prev.total, mr = ivMonthRows();
+  const unconf = mr.filter(v => v.status === 'extracted').length, scannedOnly = mr.filter(v => v.status === 'scanned').length;
+  const pct = c => c === null || c === undefined ? '' : `${c > 0 ? '▲' : c < 0 ? '▼' : ''} ${Math.abs(c * 100).toFixed(1)}%`;
+  const cls = d => d > 0 ? 'iv-up' : d < 0 ? 'iv-down' : '';
+  const changed = R.rows.filter(r => r.status === 'up' || r.status === 'down'), inMonth = R.rows.filter(r => r.inMonth), fresh = R.rows.filter(r => r.status === 'new');
+  const nm = (r, q) => `<b>${esc(r.name)}</b>${r.spec ? ` <span class="small muted">${esc(r.spec)}</span>` : ''}<div class="small muted">${esc(r.supplier)}${q ? ` · ${ivQ(r.qty)}${esc(r.unit ? ' ' + r.unit : '')}` : ''}</div>`;
+  return `${unconf || scannedOnly ? `<div class="alertbar" style="background:var(--amber-soft)">${unconf ? `AI만 읽고 아직 확인하지 않은 명세서 ${unconf}장이 들어 있어요. ` : ''}${scannedOnly ? `사진만 있고 아직 안 읽은 명세서 ${scannedOnly}장은 빠져 있어요.` : ''}</div>` : ''}
+    <div class="iv-stats">
+      <div class="iv-stat"><small>${ivYMLabel(ivYM())} 식자재</small><b class="mono">${num(Math.round(R.cur.total))}</b><span class="small muted">원 · ${R.cur.count}장</span></div>
+      <div class="iv-stat"><small>지난달 (${+R.prevYm.slice(5)}월)</small><b class="mono">${num(Math.round(R.prev.total))}</b><span class="small muted">원</span></div>
+      <div class="iv-stat"><small>지난달보다</small><b class="mono ${cls(diff)}">${diff > 0 ? '+' : ''}${num(Math.round(diff))}</b><span class="small muted">원</span></div>
+      <div class="iv-stat"><small>단가 변동으로</small><b class="mono ${cls(R.impact)}">${R.impact > 0 ? '+' : ''}${num(R.impact)}</b><span class="small muted">원</span></div>
+    </div>
+    <div class="row" style="gap:6px;margin:10px 0"><span class="chip red">단가 오름 ${R.summary.up}</span><span class="chip blue">단가 내림 ${R.summary.down}</span><span class="chip faint">새 품목 ${R.summary.new}</span><span class="chip faint">이번 달 안 산 품목 ${R.summary.gone}</span></div>
+    <section class="panel"><h3>단가가 바뀐 품목 <small>지난달 평균 단가와 비교 · 3% 넘게 바뀐 것 · 단위 원</small></h3>
+      ${changed.length ? `<div class="tscroll"><table class="t iv-t"><thead><tr><th>품목</th><th class="r">지난달</th><th class="r">이번 달</th><th class="r">변동</th></tr></thead><tbody>
+      ${changed.map(r => `<tr><td>${nm(r, true)}</td><td class="r mono">${ivN(r.prevAvg)}</td><td class="r mono">${ivN(r.avg)}</td><td class="r mono ${cls(r.change)}"><b>${pct(r.change)}</b></td></tr>`).join('')}</tbody></table></div>` : '<p class="muted small" style="margin:0">지난달보다 단가가 크게 바뀐 품목이 없어요.</p>'}</section>
+    ${inMonth.length ? `<section class="panel"><h3>이번 달 안에서 단가가 바뀐 품목 <small>단위 원</small></h3><div class="tscroll"><table class="t iv-t"><thead><tr><th>품목</th><th class="r">최저</th><th class="r">최고</th><th class="r">마지막</th></tr></thead><tbody>
+      ${inMonth.map(r => `<tr><td>${nm(r)}</td><td class="r mono">${ivN(r.min)}</td><td class="r mono">${ivN(r.max)}</td><td class="r mono">${ivN(r.last)}</td></tr>`).join('')}</tbody></table></div></section>` : ''}
+    <section class="panel"><h3>업체별 <small>이번 달 · 지난달 · 단위 원</small></h3>${R.suppliers.length ? `<div class="tscroll"><table class="t iv-t"><thead><tr><th>업체</th><th class="r">이번 달</th><th class="r">지난달</th><th class="r">차이</th></tr></thead><tbody>
+      ${R.suppliers.map(s => { const d = s.total - s.prevTotal; return `<tr><td><b>${esc(s.name)}</b><div class="small muted">${s.count}장</div></td><td class="r mono">${ivN(s.total)}</td><td class="r mono">${ivN(s.prevTotal)}</td><td class="r mono ${cls(d)}">${d > 0 ? '+' : ''}${num(Math.round(d))}</td></tr>`; }).join('')}</tbody></table></div>` : '<p class="muted small" style="margin:0">아직 읽은 명세서가 없어요.</p>'}</section>
+    ${fresh.length ? `<section class="panel"><h3>이번 달 새로 산 품목 <small>${fresh.length}개</small></h3><div class="tscroll"><table class="t iv-t"><tbody>${fresh.map(r => `<tr><td>${nm(r)}</td><td class="r mono">${ivWon(r.avg)}</td><td class="r mono">${ivQ(r.qty)}${esc(r.unit ? ' ' + r.unit : '')}</td></tr>`).join('')}</tbody></table></div></section>` : ''}
+    ${R.gone.length ? `<section class="panel"><h3>지난달엔 샀는데 이번 달엔 안 산 품목 <small>${R.gone.length}개</small></h3><p class="small muted" style="margin:0">${R.gone.map(g => esc(g.name + (g.spec ? ' ' + g.spec : ''))).join(' · ')}</p></section>` : ''}
+    <p class="hint">단가 = 그 달 금액 ÷ 수량 (같은 업체·같은 품목·같은 규격끼리). 업체나 품목 이름이 명세서마다 다르게 적히면 다른 품목으로 보일 수 있어요 — 명세서 확인 화면에서 이름을 맞춰 주세요.</p>`;
+}
+
+// ---------- 스캔 / 상세 ----------
+function ivSheetView(){
+  const s = S.inv.sheet;
+  if (s.kind === 'scan'){
+    if (s.step === 'corners') return `<div class="ivw"><section class="panel"><h3>종이 모서리 맞추기</h3>
+      <p class="hint" style="margin:0">파란 동그라미 4개를 거래명세서 네 모서리로 끌어 맞추세요.${s.auto ? ' 자동으로 찾은 위치예요.' : ''}</p>
+      <div class="iv-stage" id="ivStage"><canvas id="ivStageCv"></canvas><svg id="ivStageSvg"></svg></div>
+      <div class="row" style="justify-content:center;margin-top:10px;gap:6px"><button class="btn sm" data-act="ivCornersReset">모서리 처음대로</button><button class="btn sm" data-act="ivCornersFull">사진 전체</button></div></section>
+      <div class="iv-bar"><button class="btn" data-act="ivClose">취소</button><button class="btn pri" data-act="ivDoScan">스캔하기</button></div></div>`;
+    return `<div class="ivw"><section class="panel"><h3>스캔 확인<span class="spacer"></span><span class="iv-seg"><button aria-selected="${s.mode === 'doc'}" data-act="ivScanMode" data-v="doc">흑백 문서</button><button aria-selected="${s.mode === 'color'}" data-act="ivScanMode" data-v="color">컬러</button></span></h3>
+      <canvas class="iv-preview" id="ivPrevCv"></canvas><p class="hint" style="margin:8px 0 0">글씨가 잘 보이면 저장하세요. 저장하면 AI가 바로 품목을 읽어요 (한 장에 약 100~150원).</p>
+      <div class="row" style="margin-top:8px"><button class="btn sm" data-act="ivScanBack">← 모서리 다시</button></div></section>
+      <div class="iv-bar"><button class="btn" data-act="ivSaveScan" data-read="0">사진만 저장</button><button class="btn pri" data-act="ivSaveScan" data-read="1">저장하고 AI로 읽기</button></div></div>`;
+  }
+  const C = ivCore(), v = S.inv.rows.find(x => x.id === s.id); if (!v || !C) return '';
+  const d = s.draft, url = S.inv.urls.get(v.image_path), w = v.ai?.warnings || [];
+  const sum = d.items.reduce((t, o) => t + (C.toNum(o.amount) || 0), 0), supply = C.toNum(d.supply_total);
+  const off = supply !== null && d.items.length && Math.abs(sum - supply) > Math.max(10, supply * 0.01);
+  const [label, cls] = IV_STATUS[v.status] || ['', 'faint'];
+  const sups = [...new Set(S.inv.rows.map(x => x.supplier).filter(Boolean))];
+  return `<div class="ivw"><section class="panel"><h3>${esc(v.supplier || '거래명세서')} <span class="chip ${cls}">${label}</span><span class="spacer"></span><button class="btn sm" data-act="ivClose">← 목록</button></h3>
+      ${url ? `<a href="${esc(url)}" target="_blank" rel="noopener"><img class="iv-doc" src="${esc(url)}" alt="거래명세서 스캔"></a>` : '<div class="empty">사진 불러오는 중…</div>'}
+      ${v.status === 'scanned' ? `<div class="row" style="margin-top:10px"><span>아직 AI가 읽지 않은 사진이에요.</span><span class="spacer"></span><button class="btn pri sm" data-act="ivRead" data-id="${esc(v.id)}">AI로 품목 읽기</button></div>` : ''}
+      ${w.length && v.status !== 'confirmed' ? `<div class="alertbar" style="background:var(--amber-soft);display:block;margin-top:10px"><b>AI가 확인해 달래요</b>${v.ai?.confidence === 'low' ? ' (잘 안 보였대요)' : ''}<ul style="margin:4px 0 0;padding-left:18px">${w.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>` : ''}</section>
+    <section class="panel"><h3>명세서 정보</h3><div class="form iv-form">
+      <label class="f full">업체 (공급자)<input data-ivf="supplier" value="${esc(d.supplier)}" list="ivSupList" placeholder="예: ○○상회"></label>
+      <datalist id="ivSupList">${sups.map(n => `<option value="${esc(n)}">`).join('')}</datalist>
+      <label class="f">거래일자<input data-ivf="invoice_date" type="date" value="${esc(d.invoice_date || '')}"></label><label class="f">명세서 번호<input data-ivf="doc_no" value="${esc(d.doc_no || '')}"></label></div></section>
+    <section class="panel"><h3>품목 <small>${d.items.length}개 · 금액 합 <span id="ivSum">${ivWon(sum)}</span></small><span class="spacer"></span><button class="btn sm" data-act="ivAddItem">+ 줄 추가</button></h3>
+      <div class="iv-items">${d.items.map((o, i) => `<div class="iv-item">
+        <div class="iv-irow"><input data-ivi="${i}" data-k="name" value="${esc(o.name)}" placeholder="품목" aria-label="품목" style="flex:2"><input data-ivi="${i}" data-k="spec" value="${esc(o.spec)}" placeholder="규격" aria-label="규격" style="flex:1"><button class="btn sm danger" data-act="ivDelItem" data-i="${i}" aria-label="이 줄 지우기">✕</button></div>
+        <div class="iv-g4"><label>수량<input class="mono" data-ivi="${i}" data-k="qty" value="${esc(o.qty ?? '')}" inputmode="decimal"></label><label>단위<input data-ivi="${i}" data-k="unit" value="${esc(o.unit)}"></label>
+          <label>단가<input class="mono" data-ivi="${i}" data-k="unit_price" value="${esc(o.unit_price ?? '')}" inputmode="decimal"></label><label>금액<input class="mono" data-ivi="${i}" data-k="amount" value="${esc(o.amount ?? '')}" inputmode="numeric"></label></div></div>`).join('') || '<p class="muted small" style="margin:0">품목이 없어요. [+ 줄 추가]로 넣을 수 있어요.</p>'}</div></section>
+    <section class="panel"><h3>합계</h3><div class="form iv-form"><label class="f">공급가액<input class="mono" data-ivf="supply_total" value="${esc(d.supply_total ?? '')}" inputmode="numeric"></label><label class="f">세액<input class="mono" data-ivf="tax_total" value="${esc(d.tax_total ?? '')}" inputmode="numeric"></label>
+      <label class="f full">합계 금액<input class="mono" data-ivf="grand_total" value="${esc(d.grand_total ?? '')}" inputmode="numeric"></label></div>
+      ${off ? `<div class="alertbar" style="background:var(--amber-soft);margin-top:10px">품목 금액 합(${ivWon(sum)})과 공급가액(${ivWon(supply)})이 달라요. 빠진 줄이 없는지 확인해 주세요.</div>` : ''}</section>
+    <div class="row" style="margin:10px 0">${v.status !== 'scanned' ? `<button class="btn sm" data-act="ivRead" data-id="${esc(v.id)}">AI로 다시 읽기</button>` : ''}<span class="spacer"></span><button class="btn sm danger" data-act="ivRemove" data-id="${esc(v.id)}">${S.inv.confirmDel === v.id ? '정말 지울까요? 한 번 더 누르기' : '이 명세서 지우기'}</button></div>
+    <div class="iv-bar"><button class="btn" data-act="ivSaveDetail" data-confirm="0">임시 저장</button><button class="btn pri" data-act="ivSaveDetail" data-confirm="1">확인 완료</button></div></div>`;
+}
+
+// 그린 뒤: 모서리 편집 캔버스·스캔 미리보기
+function ivAfter(){
+  const s = S.inv.sheet; if (!s || s.kind !== 'scan') return;
+  if (s.step === 'corners') ivDrawStage(); else ivDrawPreview();
+}
+function ivDrawStage(){
+  const s = S.inv.sheet, cv = $('#ivStageCv'), svg = $('#ivStageSvg'), stage = $('#ivStage'); if (!cv || !svg || !cv.getContext) return;
+  const maxH = Math.max(240, (window.innerHeight || 800) - 260);
+  stage.style.maxWidth = Math.round(s.W * Math.min(1, maxH / s.H)) + 'px';   // 세로로 긴 사진도 화면 높이 안에
+  const k = Math.min(1, 1400 / Math.max(s.W, s.H)); cv.width = Math.round(s.W * k); cv.height = Math.round(s.H * k);
+  cv.getContext('2d').drawImage(s.cv, 0, 0, cv.width, cv.height);
+  svg.setAttribute('viewBox', `0 0 ${s.W} ${s.H}`);
+  const r = Math.max(s.W, s.H) / 28, poly = () => s.corners.map(p => p.join(',')).join(' ');
+  svg.innerHTML = `<polygon id="ivQuad" points="${poly()}" fill="rgba(37,99,235,.12)" stroke="#2563eb" stroke-width="${r / 5}"/>${s.corners.map((p, i) => `<circle class="iv-h" data-i="${i}" cx="${p[0]}" cy="${p[1]}" r="${r}"/>`).join('')}`;
+  let drag = -1;
+  const pt = e => { const b = svg.getBoundingClientRect(); return [Math.max(0, Math.min(s.W, (e.clientX - b.left) / b.width * s.W)), Math.max(0, Math.min(s.H, (e.clientY - b.top) / b.height * s.H))]; };
+  svg.onpointerdown = e => {
+    const p = pt(e); let best = -1, bd = Infinity;
+    s.corners.forEach((c, i) => { const dd = Math.hypot(c[0] - p[0], c[1] - p[1]); if (dd < bd){ bd = dd; best = i; } });
+    if (bd < r * 3){ drag = best; svg.setPointerCapture?.(e.pointerId); e.preventDefault(); }
+  };
+  svg.onpointermove = e => {
+    if (drag < 0) return; const p = pt(e); s.corners[drag] = p;
+    const c = svg.querySelector(`circle[data-i="${drag}"]`); c.setAttribute('cx', p[0]); c.setAttribute('cy', p[1]);
+    svg.querySelector('#ivQuad').setAttribute('points', poly());
+  };
+  svg.onpointerup = svg.onpointercancel = () => { drag = -1; };
+}
+function ivDrawPreview(){
+  const s = S.inv.sheet, cv = $('#ivPrevCv'); if (!cv || !cv.getContext) return;
+  if (!s.out || s.outMode !== s.mode){ s.out = ivCore().enhance(s.flat, s.mode); s.outMode = s.mode; }
+  cv.width = s.out.width; cv.height = s.out.height;
+  cv.getContext('2d').putImageData(new ImageData(s.out.data, s.out.width, s.out.height), 0, 0);
+}
+async function ivLoadPhoto(file){
+  const C = ivCore();
+  let bmp;
+  try { bmp = await createImageBitmap(file, { imageOrientation:'from-image' }); }
+  catch { bmp = await new Promise((ok, no) => { const im = new Image(); im.onload = () => ok(im); im.onerror = no; im.src = URL.createObjectURL(file); }); }
+  const W0 = bmp.width, H0 = bmp.height, k = Math.min(1, 2600 / Math.max(W0, H0)), W = Math.round(W0 * k), H = Math.round(H0 * k);
+  const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+  cv.getContext('2d', { willReadFrequently:true }).drawImage(bmp, 0, 0, W, H);
+  const ks = Math.min(1, 420 / Math.max(W, H)), sw = Math.max(1, Math.round(W * ks)), sh = Math.max(1, Math.round(H * ks));   // 모서리 찾기는 작게 줄여서
+  const sc = document.createElement('canvas'); sc.width = sw; sc.height = sh; const sx = sc.getContext('2d', { willReadFrequently:true }); sx.drawImage(cv, 0, 0, sw, sh);
+  const found = C.detectCorners(sx.getImageData(0, 0, sw, sh));
+  const corners = found ? found.map(([x, y]) => [x / ks, y / ks]) : C.defaultCorners(W, H);
+  S.inv.sheet = { kind:'scan', step:'corners', cv, W, H, corners, start:corners.map(p => [...p]), auto:!!found, mode:'doc' };
+  render(true); scrollTo(0, 0);
+}
+const ivBlob = cv => new Promise((ok, no) => cv.toBlob(b => b ? ok(b) : no(new Error('이미지를 만들지 못했어요')), 'image/jpeg', 0.85));
+const ivB64 = b => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1]); r.onerror = no; r.readAsDataURL(b); });
+const ivDraft = v => ({ supplier:v.supplier || '', invoice_date:v.invoice_date || '', doc_no:v.doc_no || '', items:(v.items || []).map(o => ({ ...o })),
+  supply_total:v.supply_total ?? '', tax_total:v.tax_total ?? '', grand_total:v.grand_total ?? '' });
+function ivBusy(a, b){ S.inv.busy = a ? [a, b] : null; render(true); }
+function ivFail(title, e){ console.warn(e); S.inv.busy = null; toast(title, e?.message || String(e || ''), 'warn'); render(true); }
+
+async function ivReadInvoice(id, blob){
+  const st = ivStore(), C = ivCore(), v = S.inv.rows.find(x => x.id === id); if (!v || !st) return;
+  ivBusy('AI가 거래명세서를 읽는 중…', '보통 20초~1분 걸려요');
+  try {
+    if (!blob) blob = await st.download(v.image_path);
+    const res = await window.tcStore.invoke('tc-invoice-read', { image:await ivB64(blob), mediaType:'image/jpeg' });
+    const n = C.normalize(res.data);
+    const upd = { supplier:n.supplier, supplier_biz:n.supplier_biz, invoice_date:n.invoice_date, doc_no:n.doc_no, items:n.items,
+      supply_total:n.supply_total, tax_total:n.tax_total, grand_total:n.grand_total, status:'extracted',
+      ai:{ model:res.model, usage:res.usage, confidence:n.confidence, warnings:n.warnings, raw:res.data, at:new Date().toISOString() } };
+    Object.assign(v, await st.update(id, upd));
+    S.inv.sheet = { kind:'detail', id, draft:ivDraft(v) };
+    if (n.invoice_date) S.inv.month = n.invoice_date.slice(0, 7);
+    S.inv.busy = null; toast(n.warnings.length ? '읽었어요 — 노란 칸을 확인해 주세요' : '읽었어요 — 맞는지 확인해 주세요', '', 'ok'); render(true);
+  } catch (e){ ivFail('AI가 읽지 못했어요. 사진은 저장돼 있어요', e); }
+}
+async function ivSaveScan(read){
+  const st = ivStore(), cv = $('#ivPrevCv'); if (!cv || !st) return;
+  ivBusy('사진 저장 중…');
+  try {
+    const blob = await ivBlob(cv), id = ivNewId(), path = `${ymOf(todayStr()).replace('-', '/')}/${id}.jpg`;
+    await st.upload(path, blob);
+    const row = await st.insert({ id, image_path:path, status:'scanned', supplier:'' });
+    S.inv.rows.unshift(row);
+    try { S.inv.urls.set(path, URL.createObjectURL(blob)); } catch {}
+    S.inv.sheet = { kind:'detail', id, draft:ivDraft(row) };
+    S.inv.busy = null;
+    if (read) await ivReadInvoice(id, blob);
+    else { toast('사진을 저장했어요', '나중에 [AI로 품목 읽기]를 눌러도 돼요.', 'ok'); render(true); }
+  } catch (e){ ivFail('저장하지 못했어요', e); }
+}
+async function ivSaveDetail(confirm){
+  const st = ivStore(), C = ivCore(), s = S.inv.sheet, v = S.inv.rows.find(x => x.id === s.id), d = s.draft;
+  const items = d.items.map(o => ({ name:String(o.name || '').trim(), spec:String(o.spec || '').trim(), unit:String(o.unit || '').trim(),
+    qty:C.toNum(o.qty), unit_price:C.toNum(o.unit_price), amount:C.toNum(o.amount), tax:C.toNum(o.tax), note:String(o.note || '') })).filter(o => o.name);
+  if (confirm){
+    if (!d.supplier.trim()) return toast('업체 이름을 넣어 주세요', '', 'warn');
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(d.invoice_date)) return toast('거래일자를 넣어 주세요', '', 'warn');
+  }
+  const sum = items.reduce((t, o) => t + (o.amount || 0), 0), tax = C.toNum(d.tax_total);
+  const upd = { supplier:d.supplier.trim(), invoice_date:d.invoice_date || null, doc_no:String(d.doc_no || '').trim() || null, items,
+    supply_total:C.toNum(d.supply_total) ?? (items.length ? sum : null), tax_total:tax,
+    grand_total:C.toNum(d.grand_total) ?? (items.length ? sum + (tax || 0) : null),
+    status:confirm ? 'confirmed' : v.status === 'scanned' && items.length ? 'extracted' : v.status };
+  ivBusy('저장 중…');
+  try { Object.assign(v, await st.update(v.id, upd)); } catch (e){ return ivFail('저장하지 못했어요', e); }
+  S.inv.busy = null;
+  if (v.invoice_date) S.inv.month = v.invoice_date.slice(0, 7);
+  S.inv.sheet = confirm ? null : { kind:'detail', id:v.id, draft:ivDraft(v) };
+  toast(confirm ? '확인 완료했어요' : '임시 저장했어요', '', 'ok'); render(true);
+}
+
+const IVACT = {
+  ivMonth(d){ S.inv.month = ivAddYM(ivYM(), +d.k); render(true); },
+  ivSub(d){ S.inv.sub = d.v; render(true); },
+  ivOpen(d){ const v = S.inv.rows.find(x => x.id === d.id); if (v){ S.inv.sheet = { kind:'detail', id:v.id, draft:ivDraft(v) }; S.inv.confirmDel = null; render(true); scrollTo(0, 0); } },
+  ivClose(){ S.inv.sheet = null; S.inv.confirmDel = null; render(true); },
+  ivCornersReset(){ const s = S.inv.sheet; s.corners = s.start.map(p => [...p]); render(true); },
+  ivCornersFull(){ const s = S.inv.sheet; s.corners = [[0, 0], [s.W, 0], [s.W, s.H], [0, s.H]]; render(true); },
+  ivDoScan(){
+    ivBusy('스캔 중…');
+    setTimeout(() => {
+      try {
+        const s = S.inv.sheet, C = ivCore(), [w, h] = C.outSize(s.corners, 2000);
+        s.flat = C.warp(s.cv.getContext('2d', { willReadFrequently:true }).getImageData(0, 0, s.W, s.H), s.corners, w, h);
+        s.step = 'preview'; s.out = null; S.inv.busy = null; render(true); scrollTo(0, 0);
+      } catch (e){ ivFail('스캔하지 못했어요', e); }
+    }, 30);
+  },
+  ivScanBack(){ S.inv.sheet.step = 'corners'; render(true); },
+  ivScanMode(d){ S.inv.sheet.mode = d.v; render(true); },
+  ivSaveScan(d){ return ivSaveScan(d.read === '1'); },
+  ivRead(d){ return ivReadInvoice(d.id); },
+  ivAddItem(){ S.inv.sheet.draft.items.push({ name:'', spec:'', unit:'', qty:'', unit_price:'', amount:'' }); render(true); },
+  ivDelItem(d){ S.inv.sheet.draft.items.splice(+d.i, 1); render(true); },
+  ivSaveDetail(d){ return ivSaveDetail(d.confirm === '1'); },
+  async ivRemove(d){
+    if (S.inv.confirmDel !== d.id){ S.inv.confirmDel = d.id; render(true); setTimeout(() => { if (S.inv.confirmDel === d.id){ S.inv.confirmDel = null; if (S.inv.sheet) render(true); } }, 5000); return; }
+    S.inv.confirmDel = null;
+    try { await ivStore().update(d.id, { deleted_at:new Date().toISOString() }); } catch (e){ return ivFail('지우지 못했어요', e); }
+    S.inv.rows = S.inv.rows.filter(x => x.id !== d.id); S.inv.sheet = null; toast('지웠어요', '사진과 기록은 서버에 남아 있어서 되살릴 수 있어요.', 'ok'); render(true);
+  },
+};
+document.addEventListener('change', e => {   // 사진 고르기 → 모서리 맞추기
+  const id = e.target?.id; if (id !== 'ivCam' && id !== 'ivAlb') return;
+  const f = e.target.files?.[0]; e.target.value = ''; if (!f) return;
+  ivBusy('사진 준비 중…');
+  ivLoadPhoto(f).then(() => { S.inv.busy = null; render(true); }).catch(er => ivFail('사진을 열지 못했어요', er));
+});
+document.addEventListener('input', e => {   // 확인 화면: 고친 값은 draft에 (다시 그리지 않음 → 입력칸 그대로)
+  const t = e.target, d = S.inv.sheet?.draft; if (!d || !t?.dataset) return;
+  if (t.dataset.ivf) d[t.dataset.ivf] = t.value;
+  else if (t.dataset.ivi !== undefined){
+    const i = +t.dataset.ivi, o = d.items[i], C = ivCore(); if (!o) return;
+    o[t.dataset.k] = t.value;
+    if (t.dataset.k === 'amount') o._amountTouched = true;
+    if ((t.dataset.k === 'qty' || t.dataset.k === 'unit_price') && !o._amountTouched){   // 수량·단가를 고치면 금액 자동 (금액을 직접 고친 줄은 그대로)
+      const q = C.toNum(o.qty), p = C.toNum(o.unit_price);
+      if (q !== null && p !== null){ o.amount = Math.round(q * p); const el = document.querySelector(`input[data-ivi="${i}"][data-k="amount"]`); if (el) el.value = o.amount; }
+    }
+    const sumEl = $('#ivSum'); if (sumEl) sumEl.textContent = ivWon(d.items.reduce((t2, x) => t2 + (C.toNum(x.amount) || 0), 0));
+  }
+});
+window.addEventListener?.('resize', () => { if (S.tab === 'invoice' && S.inv.sheet?.kind === 'scan' && S.inv.sheet.step === 'corners') ivDrawStage(); });
+
+/* ===================== 메뉴 순서 (v59) =====================
+   사장님 화면 왼쪽(휴대폰은 위) 메뉴 순서를 ▲▼로 바꿔요. config/main.tabOrder = ['now', 'msg', …]
+   저장된 순서에 없는 메뉴(새로 생긴 메뉴)는 기본 순서 자리에 끼워 넣어요. */
+function tabList(){
+  const saved = (cfg().tabOrder || []).filter(k => TABS.some(t => t[0] === k));
+  if (!saved.length) return TABS;
+  const out = saved.map(k => TABS.find(t => t[0] === k));
+  TABS.forEach((t, i) => {   // 새 메뉴: 기본 순서에서 바로 앞 메뉴 뒤에
+    if (saved.includes(t[0])) return;
+    const prev = TABS.slice(0, i).reverse().find(p => out.includes(p));
+    out.splice(prev ? out.indexOf(prev) + 1 : 0, 0, t);
+  });
+  return out;
+}
+function menuOrderPanel(){
+  const L = tabList(), custom = (cfg().tabOrder || []).length > 0;
+  return `<section class="panel" style="margin-top:16px" id="menuOrderSec"><h3>메뉴 순서 <small>▲▼로 자리 바꾸기</small><span class="spacer"></span>${custom ? '<button class="btn sm" data-act="tabOrderReset">처음 순서로</button>' : ''}</h3>
+    <div class="slist">${L.map(([k, l], i) => `<div class="sitem"><div><b>${esc(l)}</b>${k === 'now' ? ' <span class="small muted">· 처음 화면</span>' : ''}</div>
+      <div class="sbtns"><span class="ordbtns"><button class="btn sm" data-act="moveTab" data-k="${k}" data-dir="-1" ${i <= 0 ? 'disabled' : ''} title="위로" aria-label="${esc(l)} 위로">▲</button><button class="btn sm" data-act="moveTab" data-k="${k}" data-dir="1" ${i >= L.length - 1 ? 'disabled' : ''} title="아래로" aria-label="${esc(l)} 아래로">▼</button></span></div></div>`).join('')}</div>
+    <p class="hint" style="margin:8px 0 0">이 기기와 다른 사장님 기기 모두 같은 순서로 보여요. [⌂ 처음으로]는 순서와 상관없이 현황으로 가요.</p></section>`;
+}
+const TABACT = {
+  async moveTab(d){
+    const L = tabList().map(t => t[0]), i = L.indexOf(d.k), j = i + (+d.dir || 0);
+    if (i < 0 || j < 0 || j >= L.length) return;
+    [L[i], L[j]] = [L[j], L[i]];
+    const nc = { ...S.config, tabOrder:L };
+    S.config = nc; render(true);
+    await write(() => S.db.doc('config/main').set(nc));
+  },
+  async tabOrderReset(){
+    const nc = { ...S.config }; delete nc.tabOrder;
+    S.config = nc; render(true);
+    await write(() => S.db.doc('config/main').set(nc));
+    toast('메뉴를 처음 순서로 돌렸어요', '', 'ok');
+  },
+};
+
 const ACT = {
   tab(d){ S.tab = d.v; S.editing = null; normTab(); store.set('tab', S.tab); render(true); scrollTo(0, 0); },
   lang(d){ S.lang = d.v === 'ko' ? 'ko' : 'vi'; store.set('uilang', S.lang); render(true); },
@@ -6444,7 +6826,7 @@ const ACT = {
   },
   async clearSamples(){ if (!S.confirmClear){ S.confirmClear = true; render(true); setTimeout(() => { S.confirmClear = false; scheduleRender(); }, 5000); return; } S.confirmClear = false; await clearSamples(); }
 };
-Object.assign(ACT, CACT, RACT, BACT, GACT, TRACT, ABACT, AWACT, RCACT, OTACT, THACT, INSTALLACT, SHACT, MSGACT, BOARD_ACT, SHEETACT, {
+Object.assign(ACT, CACT, RACT, BACT, GACT, TRACT, ABACT, AWACT, RCACT, OTACT, THACT, INSTALLACT, SHACT, MSGACT, BOARD_ACT, SHEETACT, IVACT, TABACT, {
   ntfToggle(){ S.ntfOpen = !S.ntfOpen; render(true); },   // v49: 현황 맨 아래 ‘알림 설정’ 접기·펼치기
   opushOn(){ return opushOn(); },
   opushTest(){ return pushTestSend('owner'); },

@@ -181,3 +181,16 @@
 `mode`(출퇴근/직원 휴대폰/사장님 화면), `lang`(`ko` / `vi` 직원 화면 언어), `device`(`kiosk` 가게 태블릿 / `phone` 직원 휴대폰), `phoneStaff`(이 휴대폰에 연결된 직원), `tab`, `sound`, `ownerDevice`(이 기기 기억하기), `notified`, `mailed`(오늘 띄운 알림), `workClean`(업무 사진 정리한 날)
 
 storage.js가 쓰는 값: `tc_pending_v1`(서버에 아직 못 보낸 쓰기 목록), `sb-…-auth-token`(Supabase 로그인 정보)
+
+## 식자재 거래명세서 (v59) — tc_docs 밖 따로 둔 표
+
+사장님 화면 '식자재 명세서' 메뉴. 직원 휴대폰 공용 계정은 서버 정책으로 못 봄 (`supabase/004_invoices.sql`, `tc_invoice_ok()` = 타임카드 권한 있고 `tc_role ≠ phone`).
+
+- 표 `tc_invoices` (명세서 한 장 = 한 행): `id`, `supplier`(공급자), `supplier_biz`, `invoice_date`, `doc_no`, `image_path`, `status`(`scanned` 사진만 → `extracted` AI가 읽음·확인 필요 → `confirmed` 확인 완료), `items`(jsonb `[{ name, spec, unit, qty, unit_price, amount, tax, note }]`), `supply_total`, `tax_total`, `grand_total`, `ai`(AI 원본·경고·사용량), `deleted_at`(지우기 = 이것만 채움, 실제 삭제 정책 없음)
+- 비공개 보관함 `tc-invoices`: 스캔 이미지 `{연}/{월}/{id}.jpg` (JPEG, 긴 변 2000px). 올리기·보기만
+- 서버 함수 `tc-invoice-read`: 이미지를 Claude(`claude-opus-5-5`)로 읽어 JSON만 돌려줌 (DB에 쓰지 않음). 자동 번역과 같은 `ANTHROPIC_API_KEY`
+- 계산(종이 모서리 찾기·펴기·하얗게, 월별 단가 비교)은 `public/invoice-core.js`
+
+## 메뉴 순서 (v59)
+
+`config/main.tabOrder` = 사장님 화면 메뉴 이름 순서 (`['now', 'msg', …]`). 없으면 기본 순서. 저장된 순서에 없는 새 메뉴는 기본 순서에서 바로 앞 메뉴 뒤에 끼워요. 직원·설정 → 메뉴 순서 ▲▼, [처음 순서로] = `tabOrder` 지움.
