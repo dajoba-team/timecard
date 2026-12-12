@@ -4,7 +4,8 @@ const path = require('path');
 const assert = require('assert');
 const el = { innerHTML:'', textContent:'', prepend(){}, hidden:true, checked:false, value:'' };
 const view = { innerHTML:'' }, top = { innerHTML:'' };
-global.document = { addEventListener(){}, querySelector: s => s === '#view' ? view : s === '#top' ? top : s === '#toasts' ? { prepend(){} } : el, querySelectorAll: () => [], createElement: () => ({ ...el, remove(){} }) };
+const fields = {};
+global.document = { addEventListener(){}, querySelector: s => s === '#view' ? view : s === '#top' ? top : s === '#toasts' ? { prepend(){} } : fields[s] || el, querySelectorAll: () => [], createElement: () => ({ ...el, remove(){} }) };
 global.window = { addEventListener(){} };
 global.history = { state:null, pushState(s){ this.state = s; } };
 global.location = { hash:'' }; global.scrollTo = () => {}; global.setInterval = () => 0;
@@ -17,7 +18,8 @@ const W = JSON.parse(fs.readFileSync('writes.json', 'utf8'));
 let src = fs.readFileSync('chk.js', 'utf8').replace(/\nboot\(\);\s*$/, '\n');
 src += `
 const sets = [], ups = [], calls = [];
-S.db = { doc: p => ({ set: async d => { sets.push([p, d]); }, update: async () => {}, delete: async () => {} }), collection: () => ({ doc: () => ({}), onSnapshot: () => () => {} }) };
+const docs = {};
+S.db = { doc: p => ({ get: async () => ({ exists: p in docs, data: () => docs[p] }), set: async d => { sets.push([p, d]); docs[p] = d; }, update: async () => {}, delete: async () => {} }), collection: () => ({ doc: () => ({}), onSnapshot: () => () => {} }) };
 S.config = { ...W[0].data };
 S.staff = W.filter(w => w.collection === 'staff').map(w => ({ id:w.doc_id, ...w.data }));
 S.ready.staff = true; S.months[ymOf(todayStr())] = new Map(); S.monthLoaded[ymOf(todayStr())] = true;
@@ -122,6 +124,40 @@ const navOrder = () => [...top.innerHTML.matchAll(/data-act="tab" data-v="(\\w+)
   await ACT.ivRemove({ id:'b' });
   assert.ok(ups[ups.length - 1][1].deleted_at, '두 번 누르면 deleted_at');
   assert.ok(!S.inv.rows.some(r => r.id === 'b'), '목록에서 빠짐');
+  // ----- 결제 (v61): 지난달 월말 합계 → 국민은행 대량이체 -----
+  S.inv.sheet = null;
+  rows.push({ id:'d', supplier:'(주)행복상회', invoice_date:prev + '-28', status:'extracted', image_path:'p/d.jpg', items:[], grand_total:10000, month_balance:150000, balance_label:'총 잔액', created_at:'4' },
+            { id:'e', supplier:'서린주류주식회사', invoice_date:prev + '-20', status:'confirmed', image_path:'p/e.jpg', items:[], grand_total:88000, created_at:'5' });
+  S.inv.month = prev; S.inv.loadedFor = ''; S.inv.sub = 'pay'; render(true);
+  for (let i = 0; i < 40 && !(S.inv.loadedFor === prev && S.inv.pay.ym === prev); i++) await tick();
+  render(true);
+  assert.ok(view.innerHTML.includes('행복상회') && view.innerHTML.includes('150,000원') && view.innerHTML.includes('월말 합계 (총 잔액)'), '업체별 월말 합계 (가장 늦은 명세서)');
+  assert.ok(view.innerHTML.includes('계좌 넣기') && view.innerHTML.includes('계좌 없음'), '계좌 없는 곳 표시');
+  let R = ivSettle(); assert.strictEqual(R.send.length, 0, '계좌 없으면 파일에 안 들어감');
+  const pick = (m, b, a, h) => { fields['#ivSupMethod'] = { value:m }; fields['#ivSupBank'] = { value:b }; fields['#ivSupAcct'] = { value:a }; fields['#ivSupHolder'] = { value:h }; };
+  ACT.ivSupEdit({ k:'행복상회' }); assert.ok(view.innerHTML.includes('id="ivSupAcct"'), '계좌 넣는 칸');
+  pick('transfer', '004', '123-456-789012', '행복상회'); await ACT.ivSupSave({ k:'행복상회', name:'행복상회' });
+  assert.strictEqual(sets[sets.length - 1][0], 'config_secret/suppliers', '거래처 계좌는 휴대폰이 못 읽는 곳에');
+  R = ivSettle(); assert.strictEqual(R.send.length, 1); assert.strictEqual(R.total, 150000);
+  ACT.ivSupEdit({ k:'서린주류' }); pick('card', '', '', ''); await ACT.ivSupSave({ k:'서린주류', name:'서린주류주식회사' });
+  R = ivSettle(); assert.strictEqual(R.send.length, 1, '카드 결제 업체는 파일에서 빠짐');
+  assert.ok(view.innerHTML.includes('카드 결제 · 송금 안 함'), '카드 결제 표시');
+  const xr = ivPayRows(R);
+  assert.deepStrictEqual(xr[0].slice(0, 3), ['004', '123456789012', 150000], '은행 코드 · 숫자만 계좌 · 금액');
+  assert.ok(xr[0][3].length <= 7 && xr[0][3].endsWith(+prev.slice(5) + '월'), '업체 통장 표시 7자 이하');
+  assert.ok(xlsxParts(xr, [8, 20, 12, 14, 12]).length > 0, '엑셀 만들기');
+  // 계좌가 바뀌면 전화 확인 전까지 빠짐
+  ACT.ivSupEdit({ k:'행복상회' }); pick('transfer', '088', '110-222-333444', '행복상회'); await ACT.ivSupSave({ k:'행복상회', name:'행복상회' });
+  R = ivSettle(); assert.strictEqual(R.send.length, 0, '바뀐 계좌는 확인 전까지 빠짐');
+  assert.ok(view.innerHTML.includes('계좌가 바뀌었어요') && view.innerHTML.includes('전화로 확인했어요'), '빨간 경고');
+  await ACT.ivAcctOk({ k:'행복상회' }); R = ivSettle(); assert.strictEqual(R.send.length, 1, '확인하면 다시 들어감');
+  // 조정 (반품) → 보낸 표시
+  S.inv.pay.cur.items = { 행복상회:{ adj:-20000 } }; R = ivSettle(); assert.strictEqual(R.total, 130000, '조정 반영');
+  await ACT.ivPayDone();
+  assert.strictEqual(sets[sets.length - 1][0], 'config_secret/invpay_' + prev); assert.ok(sets[sets.length - 1][1].items.행복상회.paidAt, '보냄 기록');
+  assert.strictEqual(sets[sets.length - 1][1].items.행복상회.paidAmt, 130000);
+  R = ivSettle(); assert.strictEqual(R.send.length, 0, '보낸 곳은 파일에서 빠짐'); assert.strictEqual(R.paidTotal, 130000);
+  S.inv.sub = 'list'; S.inv.month = ym; S.inv.loadedFor = '';
   // ----- 직원 화면에는 없음 -----
   S.mode = 'kiosk'; render(true);
   assert.ok(!top.innerHTML.includes('식자재 명세서'), '출퇴근 화면에는 메뉴 없음');

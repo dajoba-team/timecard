@@ -1066,6 +1066,14 @@ label.btn{cursor:pointer}
 .iv-cmain{display:grid;gap:3px}.iv-cmain b{font-size:15px}
 .iv-amt{font-weight:700;text-align:right}
 .iv-amt small{display:block;font-weight:500;font-size:11px}.iv-amt b{display:block}.iv-red{color:var(--red)}
+.iv-pays{display:grid;gap:10px}
+.iv-pay{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--card)}
+.iv-pay.paid{background:var(--soft)}
+.iv-pay-h{display:flex;align-items:center;gap:8px}.iv-pay-amt{font-size:18px}
+.iv-pay-acct{margin-top:6px}.iv-pay-btns{gap:6px;flex-wrap:wrap;margin-top:8px;align-items:center}
+.iv-adj{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--muted)}
+.iv-adj input{width:110px;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--paper);color:var(--ink);text-align:right}
+.iv-supf{margin-top:10px;padding-top:10px;border-top:1px dashed var(--line)}
 .iv-bal{border:2px solid var(--red);background:var(--red-soft);border-radius:12px;padding:10px 12px;margin-bottom:12px;display:grid;gap:8px}
 .iv-bal label{display:grid;gap:4px;font-weight:800;color:var(--red)}
 .iv-bal label small{font-weight:500;color:var(--muted);font-size:12px}
@@ -1169,7 +1177,7 @@ const DEFAULT_CONFIG = { storeName:'우리 가게', ownerPin:'0000', masterPin:'
   board:{ notices:true, tasks:true },   // 첫 화면 공지·지시 사항 칸 켜기 (v51)
   push:{ on:true, pre:true, before:60 },
   shift:{ on:true, leaveDays:3, post:true, postDays:3, remindHours:3 },
-  opush:{ on:false, ev:{ notyet:true, in:false, out:false, report:true, due:true, ot:true, shift:true, msg:true }, rep:{ n:-1, every:10, night:true } },   // rep (v50): 안 읽은 직원 메시지 다시 알림 — n 횟수(0 끄기·-1 읽을 때까지), every 분, night 밤 10시~아침 8시 쉼
+  opush:{ on:false, ev:{ notyet:true, in:false, out:false, report:true, due:true, ot:true, shift:true, msg:true, invpay:true }, rep:{ n:-1, every:10, night:true } },   // rep (v50): 안 읽은 직원 메시지 다시 알림 — n 횟수(0 끄기·-1 읽을 때까지), every 분, night 밤 10시~아침 8시 쉼
     // 사장님 휴대폰 알림 (v48): 슬랙과 따로. 출근·퇴근은 많아서 처음엔 끔   // post: 급할 때(postDays일 안) 먼저 바꾸고 보고 허용, remindHours: 처리 안 한 요청·보고 슬랙 다시 알림 간격   // 근무 바꾸기·휴무 신청 (v47): 직원이 요청 → (바꾸기는 상대 수락) → 사장님 승인. 휴무는 leaveDays일 전까지   // 직원 휴대폰 알림 (v46): 지각 경고(1회 약한·한 번 남으면 강한) + 지각 1회 이상인 직원에게 출근 before분 전 알림   // 첫 화면 근무 규정 요약 카드 (v45): 지각 규칙·무단 지각 기준은 lateRule에서, 무단결근 퇴사 기준만 여기   // 새 지각 규칙 (v42): since부터 정해진 출근 시각을 1분이라도 넘으면 지각(봐주는 시간 없음), 무단 지각 limit회 = 퇴사 기준, 한 달 동안 지각 없으면 0회로. since 비우면 예전 방식
   phoneReq:{ on:false, deadline:'' } };   // 직원 휴대폰 연결 필수 (v38): 켜면 기한까지 모든 직원이 휴대폰 연결   // 출퇴근 평가 시작일 (v34): 이 날 전은 시험 기간이라 지각·결근·점수에서 뺌 (일한 시간은 급여에 그대로)   // 팀 목표 (v32): 가게 전체 정시 출근률   // 추가근무 승인제 (v27): 켜면 since 날짜부터 승인된 추가근무만 급여에 넣음
 const TABS = [['now','현황'],['msg','메시지'],['board','규정·공지·지시'],['tasks','업무 보고'],['award','동기부여'],['sched','근무표'],['work','근무·급여'],['invoice','식자재 명세서'],['contract','근로계약'],['staff','직원·설정']];
@@ -1575,7 +1583,7 @@ async function pushOn(){
   return pushSubscribe(me.id, me.name, 'pushId');
 }
 // 사장님 휴대폰 알림 (v48): push_subs/owner_{기기} — 슬랙과 같은 알림 + 직원 메시지
-const OPUSH_EV = [['notyet', '⏰ 미출근 (지각 의심)'], ['in', '출근'], ['out', '퇴근'], ['report', '📷 업무 보고 도착'], ['due', '⌛ 업무 마감 지남'], ['ot', '⏱ 추가근무 요청·보고'], ['shift', '📅 근무 바꾸기·휴무 (처리할 때까지 다시)'], ['msg', '💬 직원 메시지'], ['pay', '📮 매월 1일 급여 내역 준비·보냄']];
+const OPUSH_EV = [['notyet', '⏰ 미출근 (지각 의심)'], ['in', '출근'], ['out', '퇴근'], ['report', '📷 업무 보고 도착'], ['due', '⌛ 업무 마감 지남'], ['ot', '⏱ 추가근무 요청·보고'], ['shift', '📅 근무 바꾸기·휴무 (처리할 때까지 다시)'], ['msg', '💬 직원 메시지'], ['pay', '📮 매월 1일 급여 내역 준비·보냄'], ['invpay', '💸 매월 1일 식자재 결제일']];
 const myOwnerSub = () => { const id = store.get('pushIdOwner'); return id ? S.pushSubs.find(s => s.id === id && s.staffId === 'owner') : null; };
 function ownerPushBar(){
   const o = cfg().opush, n = pushSubsOf('owner').length, mine = typeof Notification !== 'undefined' && Notification.permission === 'granted' && myOwnerSub();
@@ -2099,7 +2107,7 @@ function scheduleRender(){ if (renderQueued) return; renderQueued = true; setTim
 function render(force){
   if (typeof NAVDRAG !== 'undefined' && NAVDRAG && NAVDRAG.on){ NAVDRAG.pending = true; return; }   // 메뉴를 끄는 중에는 다시 그리지 않음 (놓은 뒤 그림)
   renderTop(); renderBanner();
-  if (!force && (S.editing || (S.mode === 'owner' && S.tab === 'invoice' && S.inv.sheet) || ((S.mode === 'kiosk' || S.mode === 'phone') && ['photo', 'contract'].includes(S.kiosk.step)))) return;   // 사진 찍는 중에는 카메라 화면을 다시 그리지 않음
+  if (!force && (S.editing || (S.mode === 'owner' && S.tab === 'invoice' && (S.inv.sheet || S.inv.pay?.edit)) || ((S.mode === 'kiosk' || S.mode === 'phone') && ['photo', 'contract'].includes(S.kiosk.step)))) return;   // 사진 찍는 중에는 카메라 화면을 다시 그리지 않음
   const v = $('#view');
   trackNav();
   // 화면을 먼저 만든 뒤(그리는 중에 단계가 바뀔 수 있음) 맨 위에 [← 뒤로] [⌂ 처음으로]
@@ -6479,8 +6487,8 @@ function invoiceView(){
   if (S.inv.loadedFor !== ym && !S.inv.loading) setTimeout(ivLoad, 0);
   if (S.inv.sheet) return ivSheetView() + ivBusyView();
   const head = `<div class="row iv-head"><div class="iv-month"><button class="btn sm" data-act="ivMonth" data-k="-1" aria-label="이전 달">‹</button><b>${ivYMLabel(ym)}</b><button class="btn sm" data-act="ivMonth" data-k="1" aria-label="다음 달">›</button></div>
-      <span class="spacer"></span><div class="iv-seg" role="tablist"><button role="tab" aria-selected="${S.inv.sub === 'list'}" data-act="ivSub" data-v="list">명세서</button><button role="tab" aria-selected="${S.inv.sub === 'trend'}" data-act="ivSub" data-v="trend">식자재 변동</button></div></div>`;
-  const body = S.inv.loadedFor !== ym ? loadingNote() : S.inv.sub === 'trend' ? ivTrendView() : ivListView();
+      <span class="spacer"></span><div class="iv-seg" role="tablist"><button role="tab" aria-selected="${S.inv.sub === 'list'}" data-act="ivSub" data-v="list">명세서</button><button role="tab" aria-selected="${S.inv.sub === 'trend'}" data-act="ivSub" data-v="trend">식자재 변동</button><button role="tab" aria-selected="${S.inv.sub === 'pay'}" data-act="ivSub" data-v="pay">결제</button></div></div>`;
+  const body = S.inv.loadedFor !== ym ? loadingNote() : S.inv.sub === 'trend' ? ivTrendView() : S.inv.sub === 'pay' ? ivPayView() : ivListView();
   return `<div class="ivw">${head}${S.inv.err ? `<div class="alertbar" style="background:var(--red-soft);color:var(--red)">${esc(S.inv.err)}</div>` : ''}${body}</div>${ivBusyView()}`;
 }
 const ivBusyView = () => S.inv.busy ? `<div class="iv-busy"><div><div class="iv-spin"></div>${esc(S.inv.busy[0])}<small>${esc(S.inv.busy[1] || '')}</small></div></div>` : '';
@@ -6529,6 +6537,94 @@ function ivTrendView(){
     ${fresh.length ? `<section class="panel"><h3>이번 달 새로 산 품목 <small>${fresh.length}개</small></h3><div class="tscroll"><table class="t iv-t"><tbody>${fresh.map(r => `<tr><td>${nm(r)}</td><td class="r mono">${ivWon(r.avg)}</td><td class="r mono">${ivQ(r.qty)}${esc(r.unit ? ' ' + r.unit : '')}</td></tr>`).join('')}</tbody></table></div></section>` : ''}
     ${R.gone.length ? `<section class="panel"><h3>지난달엔 샀는데 이번 달엔 안 산 품목 <small>${R.gone.length}개</small></h3><p class="small muted" style="margin:0">${R.gone.map(g => esc(g.name + (g.spec ? ' ' + g.spec : ''))).join(' · ')}</p></section>` : ''}
     <p class="hint">단가 = 그 달 금액 ÷ 수량 (같은 업체·같은 품목·같은 규격끼리). 업체나 품목 이름이 명세서마다 다르게 적히면 다른 품목으로 보일 수 있어요 — 명세서 확인 화면에서 이름을 맞춰 주세요.</p>`;
+}
+
+// ---------- 식자재 결제 (v61) ----------
+// 거래처마다 월말 합계를 다음 달 1일에 국민은행 대량이체 파일로 (돈은 앱이 보내지 않고, 사장님이 KB 기업뱅킹에서 승인)
+// 거래처 계좌·결제 기록은 직원 휴대폰이 못 읽는 config_secret 에 둬요 (supabase/003_phone_lockdown.sql)
+//   config_secret/suppliers      { list:{ [업체키]: { name, method:'transfer'|'card', bank:{ code, acct, holder }, acctOk, prevBank, acctChangedAt } } }
+//   config_secret/invpay_{달}    { ym, items:{ [업체키]: { adj, paidAt, paidAmt } }, fileAt }   (달 = 명세서 달, 예: 11월분은 12월 초에 보냄)
+// 계좌가 바뀌면(사기 문자 조심) acctOk:false → [전화로 확인했어요] 누르기 전까지 이체 파일에서 빠져요
+S.inv.pay = { ym:'', loading:false, sups:{}, cur:{ items:{} }, prev:{ items:{} }, edit:null, err:'' };
+const IV_ISSUE = { noBalance:['월말 합계 없음 · 명세서 합계로 계산', 'amber'], unconfirmed:['확인 안 한 명세서', 'amber'], noAcct:['계좌 없음', 'red'], acctCheck:['계좌 바뀜 · 확인 필요', 'red'], jump:['지난달보다 크게 늘었어요', 'amber'] };
+async function ivPayLoad(){
+  const P = S.inv.pay, ym = ivYM();
+  if (!S.db){ P.err = '저장소에 연결되지 않았어요.'; P.ym = ym; return render(true); }
+  P.loading = true;
+  try {
+    const get = async p => { const x = await S.db.doc(p).get(); return x && x.exists ? x.data() : null; };
+    const [sups, cur, prev] = await Promise.all([get('config_secret/suppliers'), get('config_secret/invpay_' + ym), get('config_secret/invpay_' + ivAddYM(ym, -1))]);
+    Object.assign(P, { sups:(sups && sups.list) || {}, cur:cur || { ym, items:{} }, prev:prev || { items:{} }, err:'' });
+  } catch (e){ P.err = '거래처 정보를 불러오지 못했어요: ' + (e?.message || e); }
+  P.loading = false; P.ym = ym;
+  if (S.tab === 'invoice') render(true);
+}
+const ivSettle = () => ivCore().settle(S.inv.rows, ivYM(), S.inv.pay.sups, S.inv.pay.cur, S.inv.pay.prev);
+const ivMD = t => { const d = new Date(t); return `${d.getMonth() + 1}/${d.getDate()}`; };
+async function ivSaveSups(list){ S.inv.pay.sups = list; render(true); await write(() => S.db.doc('config_secret/suppliers').set({ list, at:Date.now() })); }
+async function ivSavePay(patch){
+  const P = S.inv.pay, ym = ivYM();
+  P.cur = { ...P.cur, ...patch, ym, at:Date.now() }; render(true);
+  await write(() => S.db.doc('config_secret/invpay_' + ym).set(P.cur));
+}
+function ivPayView(){
+  const P = S.inv.pay, ym = ivYM();
+  if (P.ym !== ym){ if (!P.loading) setTimeout(ivPayLoad, 0); return loadingNote(); }
+  const R = ivSettle(), payYm = ivAddYM(ym, 1), today = todayStr(), m = +ym.slice(5), pm = +payYm.slice(5);
+  const due = ymOf(today) === payYm && +today.slice(8) <= 5 && R.left.length;
+  return `${P.err ? `<div class="alertbar" style="background:var(--red-soft);color:var(--red)">${esc(P.err)}</div>` : ''}
+    ${ym === ymOf(today) ? `<div class="alertbar" style="background:var(--amber-soft)">${m}월 식자재는 다음 달(${pm}월) 1일에 보내요. 지난달분은 위의 ‹ 를 눌러 보세요.</div>` : ''}
+    ${due ? `<div class="alertbar" style="background:var(--red-soft);color:var(--red)"><b>오늘은 ${m}월 식자재 결제일이에요</b>&nbsp;· 아직 안 보낸 곳 ${R.left.length}곳</div>` : ''}
+    <div class="iv-stats">
+      <div class="iv-stat"><small>${m}월분 보낼 금액</small><b class="mono iv-red">${num(R.total)}</b><span class="small muted">원 · ${R.send.length}곳</span></div>
+      <div class="iv-stat"><small>보냄</small><b class="mono">${num(R.paidTotal)}</b><span class="small muted">원 · ${R.paidCount}곳</span></div>
+      <div class="iv-stat"><small>결제일</small><b>${pm}월 1일</b><span class="small muted">늦어도 5일</span></div>
+    </div>
+    <section class="panel"><h3>${ivYMLabel(ym)}분 거래처별 <small>월말 합계 + 조정 = 보낼 금액</small></h3>
+      ${R.rows.length ? `<div class="iv-pays">${R.rows.map(ivPayRow).join('')}</div>` : '<div class="empty">이 달 거래명세서가 없어요. 월 마지막 날 명세서를 찍으면 여기에 거래처별로 나와요.</div>'}</section>
+    <section class="panel"><h3>국민은행 대량이체 <small>계좌 이체하는 곳만 · 이미 보낸 곳은 빠져요</small></h3>
+      <div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn pri" data-act="ivPayFile" ${R.send.length ? '' : 'disabled'}>이체 파일 받기 (엑셀) · ${R.send.length}곳 ${num(R.total)}원</button><button class="btn" data-act="ivPayCsv" ${R.send.length ? '' : 'disabled'}>CSV로 받기</button></div>
+      ${R.send.length ? `<div class="row" style="margin-top:10px"><button class="btn" data-act="ivPayDone">은행에서 보냈어요 → ${R.send.length}곳 ‘보냄’으로 표시</button></div>` : ''}
+      <p class="hint"><b>쓰는 법</b> · ① [이체 파일 받기] → ② KB 기업뱅킹 → 이체 → <b>대량이체</b>(50건 이하는 다건이체) → 파일 등록, <b>출금 통장은 사업자 통장</b> → ③ 예금주 조회로 업체 이름·금액 확인 → ④ OTP 등으로 승인 → ⑤ 여기서 [은행에서 보냈어요]. 앱은 돈을 보내지 않아요. 카드로 결제하는 곳, 계좌가 없거나 바뀌고 확인 안 한 곳은 파일에서 빠져요.</p></section>`;
+}
+function ivPayRow(r){
+  const P = S.inv.pay, C = ivCore(), sup = r.sup || {}, card = r.method === 'card';
+  const chips = [r.paid ? `<span class="chip ok">보냄 ${ivMD(r.paidAt)} · ${ivWon(r.paidAmt ?? r.amount)}</span>` : '', card ? '<span class="chip faint">카드 결제 · 송금 안 함</span>' : '',
+    ...(card ? [] : r.issues).filter(i => !(r.paid && i !== 'acctCheck')).map(i => `<span class="chip ${IV_ISSUE[i][1]}">${IV_ISSUE[i][0]}${i === 'unconfirmed' ? ' ' + r.unconfirmed + '장' : ''}</span>`)].join('');
+  const src = r.src === 'balance' ? `월말 합계${r.balLabel ? ` (${esc(r.balLabel)})` : ''} · ${esc(fmtMD(r.balDate))} 명세서` : `명세서 ${r.count}장 합계`;
+  const acctTxt = b => b && b.acct ? `${esc(bankName(b.code))} ${esc(maskAcct(C.digits(b.acct)))}${b.holder ? ' · ' + esc(b.holder) : ''}` : '—';
+  return `<div class="iv-pay${r.paid ? ' paid' : ''}"><div class="iv-pay-h"><b>${esc(r.name)}</b><span class="spacer"></span><b class="mono iv-pay-amt${card || r.paid ? '' : ' iv-red'}">${ivWon(r.amount)}</b></div>
+    <div class="small muted">${src}${r.adj ? ` · 조정 ${r.adj > 0 ? '+' : ''}${num(r.adj)}원` : ''}${r.prevAmt ? ` · 지난달 보낸 금액 ${ivWon(r.prevAmt)}` : ''}</div>
+    ${chips ? `<div class="row" style="gap:4px;flex-wrap:wrap;margin-top:6px">${chips}</div>` : ''}
+    ${r.issues.includes('acctCheck') ? `<div class="alertbar" style="background:var(--red-soft);color:var(--red);display:block;margin-top:8px"><b>계좌가 바뀌었어요.</b> 이전 ${acctTxt(sup.prevBank)} → 지금 ${acctTxt(r.bank)}<br>‘계좌가 바뀌었다’는 사기 문자가 많아요. 업체에 <b>전화로</b> 맞는지 확인한 뒤 눌러 주세요.<div style="margin-top:6px"><button class="btn sm" data-act="ivAcctOk" data-k="${esc(r.key)}">전화로 확인했어요</button></div></div>` : ''}
+    ${card ? '' : `<div class="small iv-pay-acct">${r.bank ? acctTxt(r.bank) : '<span style="color:var(--red)">계좌를 넣어 주세요</span>'}</div>`}
+    <div class="row iv-pay-btns">
+      ${card || r.paid ? '' : `<label class="iv-adj">조정<input class="mono" data-ivadj="${esc(r.key)}" value="${r.adj || ''}" inputmode="numeric" placeholder="반품 −"></label>`}<span class="spacer"></span>
+      ${r.balId ? `<button class="btn sm" data-act="ivOpen" data-id="${esc(r.balId)}">명세서</button>` : ''}
+      <button class="btn sm" data-act="ivSupEdit" data-k="${esc(r.key)}">${r.bank || card ? '거래처 설정' : '계좌 넣기'}</button>
+      ${card ? '' : `<button class="btn sm" data-act="ivPaid" data-k="${esc(r.key)}" data-v="${r.paid ? 0 : 1}">${r.paid ? '보냄 취소' : '보냄 표시'}</button>`}
+    </div>
+    ${P.edit === r.key ? ivSupForm(r) : ''}</div>`;
+}
+function ivSupForm(r){
+  const s = r.sup || {}, b = s.bank || {};
+  return `<div class="iv-supf form iv-form">
+    <label class="f full">결제 방법<select id="ivSupMethod"><option value="transfer" ${s.method !== 'card' ? 'selected' : ''}>계좌 이체 (매달 1일 대량이체)</option><option value="card" ${s.method === 'card' ? 'selected' : ''}>카드·현장 결제 (송금 안 함)</option></select></label>
+    <label class="f">은행<select id="ivSupBank"><option value="">고르기</option>${BANKS.map(([c, n]) => `<option value="${c}" ${b.code === c ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
+    <label class="f">계좌번호<input id="ivSupAcct" class="mono" value="${esc(b.acct || '')}" inputmode="numeric" placeholder="숫자만" autocomplete="off"></label>
+    <label class="f full">예금주<input id="ivSupHolder" value="${esc(b.holder || '')}" placeholder="통장에 적힌 이름 (예: 행복상회)" autocomplete="off"></label>
+    <p class="hint f full" style="margin:0">카드로 결제하는 곳은 계좌 없이 [카드·현장 결제]만 골라도 돼요. 저장한 계좌를 나중에 바꾸면, 전화로 확인할 때까지 이체 파일에서 빠져요.</p>
+    <div class="row f full" style="gap:6px"><span class="spacer"></span><button class="btn sm" data-act="ivSupCancel">취소</button><button class="btn sm pri" data-act="ivSupSave" data-k="${esc(r.key)}" data-name="${esc(r.name)}">저장</button></div></div>`;
+}
+document.addEventListener('change', e => {   // 조정 금액: 칸에서 나올 때 저장
+  const k = e.target?.dataset?.ivadj; if (k === undefined || S.mode !== 'owner') return;
+  const P = S.inv.pay, v = ivCore().toNum(e.target.value) || 0;
+  ivSavePay({ items:{ ...(P.cur.items || {}), [k]:{ ...(P.cur.items?.[k] || {}), adj:v } } }).catch(() => {});
+});
+function ivPayRows(R){
+  const m = +R.ym.slice(5), store = String(cfg().biz.name || cfg().storeName || '').replace(/\s/g, ''), suf = m + '월';
+  const memo = (store.slice(0, Math.max(0, 7 - suf.length)) + suf).slice(0, 7);   // 업체 통장에 찍히는 글자 (짧게)
+  return R.send.map(r => [r.bank.code, ivCore().digits(r.bank.acct), r.amount, memo, String(r.name).replace(/\s|\(주\)|㈜|주식회사/g, '').slice(0, 7)]);
 }
 
 // ---------- 스캔 / 상세 ----------
@@ -6686,7 +6782,50 @@ async function ivSaveDetail(confirm){
 
 const IVACT = {
   ivMonth(d){ S.inv.month = ivAddYM(ivYM(), +d.k); render(true); },
-  ivSub(d){ S.inv.sub = d.v; render(true); },
+  ivSupEdit(d){ S.inv.pay.edit = S.inv.pay.edit === d.k ? null : d.k; render(true); },
+  ivSupCancel(){ S.inv.pay.edit = null; render(true); },
+  async ivSupSave(d){
+    const P = S.inv.pay, C = ivCore(), old = P.sups[d.k] || {}, ob = old.bank || {};
+    const method = $('#ivSupMethod')?.value === 'card' ? 'card' : 'transfer', code = $('#ivSupBank')?.value || '', acct = C.digits($('#ivSupAcct')?.value), holder = String($('#ivSupHolder')?.value || '').trim();
+    if (method === 'transfer' && (!code || acct.length < 8)) return toast('은행과 계좌번호를 넣어 주세요', '계좌번호는 숫자만 8자리 이상이에요.', 'warn');
+    if (acct && !code) return toast('은행을 골라 주세요', '', 'warn');
+    const changed = !!C.digits(ob.acct) && !!acct && (C.digits(ob.acct) !== acct || ob.code !== code);
+    const sup = { ...old, name:d.name || old.name || '', method, bank:acct ? { code, acct, holder } : null, acctOk:changed ? false : (old.acctOk ?? true), at:Date.now(),
+      ...(changed ? { prevBank:ob, acctChangedAt:Date.now() } : {}) };
+    P.edit = null;
+    await ivSaveSups({ ...P.sups, [d.k]:sup });
+    toast(changed ? '계좌가 바뀌어서 확인이 필요해요' : '거래처를 저장했어요', changed ? '업체에 전화로 확인한 뒤 [전화로 확인했어요]를 눌러 주세요. 그 전까지 이체 파일에서 빠져요.' : '', changed ? 'warn' : 'ok');
+  },
+  async ivAcctOk(d){
+    const P = S.inv.pay, old = P.sups[d.k]; if (!old) return;
+    await ivSaveSups({ ...P.sups, [d.k]:{ ...old, acctOk:true, acctOkAt:Date.now() } });
+    toast('계좌를 확인했어요', '이제 이체 파일에 들어가요.', 'ok');
+  },
+  async ivPaid(d){
+    const P = S.inv.pay, r = ivSettle().rows.find(x => x.key === d.k); if (!r) return;
+    const it = { ...(P.cur.items?.[d.k] || {}) };
+    if (+d.v){ it.paidAt = Date.now(); it.paidAmt = r.amount; } else { delete it.paidAt; delete it.paidAmt; }
+    await ivSavePay({ items:{ ...(P.cur.items || {}), [d.k]:it } });
+    toast(+d.v ? `${r.name} 보냄으로 표시했어요` : '보냄 표시를 지웠어요', '', 'ok');
+  },
+  async ivPayDone(){
+    const P = S.inv.pay, R = ivSettle(); if (!R.send.length) return;
+    const items = { ...(P.cur.items || {}) }, now = Date.now();
+    R.send.forEach(r => { items[r.key] = { ...(items[r.key] || {}), paidAt:now, paidAmt:r.amount }; });
+    await ivSavePay({ items });
+    toast(`${R.send.length}곳을 보냄으로 표시했어요`, `합계 ${num(R.total)}원`, 'ok');
+  },
+  async ivPayFile(){
+    const R = ivSettle(); if (!R.send.length) return toast('보낼 곳이 없어요', '계좌·금액을 확인해 주세요.', 'warn');
+    await saveFile(`국민은행_식자재이체_${R.ym}.xlsx`, new Blob(xlsxParts(ivPayRows(R), [8, 20, 12, 14, 12]), { type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
+    ivSavePay({ fileAt:Date.now() }).catch(() => {});
+  },
+  async ivPayCsv(){
+    const R = ivSettle(); if (!R.send.length) return toast('보낼 곳이 없어요', '계좌·금액을 확인해 주세요.', 'warn');
+    await saveFile(`국민은행_식자재이체_${R.ym}.csv`, '\ufeff' + ivPayRows(R).map(r => r.map(v => /[",]/.test(String(v)) ? '"' + String(v).replace(/"/g, '""') + '"' : v).join(',')).join('\r\n'));
+    ivSavePay({ fileAt:Date.now() }).catch(() => {});
+  },
+  ivSub(d){ S.inv.sub = d.v; if (d.v === 'pay' && ivYM() === ymOf(todayStr()) && +todayStr().slice(8) <= 15) S.inv.month = ivAddYM(ivYM(), -1); render(true); },   // 결제: 월초에는 지난달분
   ivOpen(d){ const v = S.inv.rows.find(x => x.id === d.id); if (v){ S.inv.sheet = { kind:'detail', id:v.id, draft:ivDraft(v) }; S.inv.confirmDel = null; render(true); scrollTo(0, 0); } },
   ivClose(){ S.inv.sheet = null; S.inv.confirmDel = null; render(true); },
   ivCornersReset(){ const s = S.inv.sheet; s.corners = s.start.map(p => [...p]); render(true); },
@@ -7256,10 +7395,11 @@ function tick30(){
 async function boot(){
   const h = (location.hash || '').slice(1);
   if (h === 'phone' || h === 'kiosk') store.set('device', h);   // 주소 끝 #phone = 직원 휴대폰, #kiosk = 가게 태블릿
-  S.mode = h === 'kiosk' || h === 'phone' ? h : isTabName(h) || h.startsWith('work=') ? 'owner' : (store.get('mode') || deviceMode());
+  S.mode = h === 'kiosk' || h === 'phone' ? h : isTabName(h) || h.startsWith('work=') || h === 'invpay' ? 'owner' : (store.get('mode') || deviceMode());
   if (S.mode === 'kiosk' || S.mode === 'phone') S.mode = deviceMode();
   S.tab = isTabName(h) ? h : (store.get('tab') || 'now');
   if (h.startsWith('work=')){ S.tab = 'work'; S.recSub = h.slice(5); if (S.recSub === 'tax' && new Date().getDate() <= 10) S.month = shiftYM(ymOf(todayStr()), -1); }   // 사장님 휴대폰 알림 '급여 내역 준비됨' (v53)
+  if (h === 'invpay'){ S.tab = 'invoice'; S.inv.sub = 'pay'; if (new Date().getDate() <= 15) S.inv.month = ivAddYM(ymOf(todayStr()), -1); }   // 사장님 휴대폰 알림 '식자재 결제일' (v61)
   normTab();
   S.unlocked = S.mode === 'owner' && store.get('ownerDevice') === '1';
   if (h.startsWith('chat=')) openChatFromLink(h);   // 사장님 휴대폰 알림을 눌러서 열림 (v50)

@@ -29,6 +29,7 @@ import { sendPush } from "./webpush.mjs";
 import { pushCfg, pushPayload, preShiftEvents, warnPushEvents } from "./pushrules.mjs";
 import { payPlan, readyPayload, sentPayload, failPayload, buildMail } from "./pay.mjs";
 import { gmailCreds, sendGmail } from "./mail.mjs";
+import { invpayPlan, invpaySummary, invpayPayload, nextYm } from "./invpay.mjs";
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -275,7 +276,7 @@ Deno.serve(async req => {
     const slackOn = !!(config.slack && config.slack.on);
     const ev: Record<string, boolean> = { notyet: true, in: true, out: true, report: true, due: true, ot: true, shift: true, msg: true, ...((config.slack && config.slack.ev) || {}) };
     const op = { on: false, ...(config.opush || {}) };
-    const oev: Record<string, boolean> = { notyet: true, in: false, out: false, report: true, due: true, ot: true, shift: true, msg: true, ...(op.ev || {}) };
+    const oev: Record<string, boolean> = { notyet: true, in: false, out: false, report: true, due: true, ot: true, shift: true, msg: true, invpay: true, ...(op.ev || {}) };
     const vapid = vapidKeys();
     const allSubs = vapid ? await listDocs("push_subs") as unknown as Sub[] : [];
     const ownerSubs = op.on ? allSubs.filter(x => x.data.staffId === "owner") : [];
@@ -399,6 +400,22 @@ Deno.serve(async req => {
     if (slackOn && ev.msg) {
       const toOwner = msgItems.filter(x => x.m.from === "staff");
       if (toOwner.length) result.msg = await sendSlackOnce(toOwner, "msg", f => msgMessage(store, f, { staff }), f => `직원 메시지 ${f.length}건`);
+    }
+
+    // 8. 식자재 결제일 (v61): 1~2일 오전 9시 이후 한 번, 3~5일 아직 안 보낸 곳이 있으면 한 번 더 (사장님 휴대폰만)
+    const ip = invpayPlan(now);
+    if (ip && opOn && oev.invpay) {
+      try {
+        const { data: inv, error } = await sb.from("tc_invoices").select("id,supplier,invoice_date,grand_total,month_balance,status,created_at,deleted_at")
+          .is("deleted_at", null).gte("invoice_date", ip.ym + "-01").lt("invoice_date", nextYm(ip.ym) + "-01").limit(2000);
+        if (error) throw new Error(error.message);
+        const sups = ((await getDoc("config_secret", "suppliers")) || {}).list || {};
+        const s = invpaySummary(inv || [], ip.ym, sups, (await getDoc("config_secret", "invpay_" + ip.ym)) || {});
+        if (s.n > 0 && await claim(`op_invpay_${ip.kind}_${ip.ym}`, "invpay", "opush")) {
+          await pushTo(ownerSubs, "owner", invpayPayload(ip.ym, s, ip.kind), vapid!);
+          result.invpay = s; sentText.push(`식자재 결제 ${s.n}곳`);
+        }
+      } catch (e) { console.warn("invpay", e); }
     }
 
     if (sentText.length) await logStatus({ ok: true, kind: "events", text: sentText.join(" / ") });

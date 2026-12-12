@@ -247,7 +247,52 @@
       summary: { up: rows.filter(r => r.status === "up").length, down: rows.filter(r => r.status === "down").length, new: rows.filter(r => r.status === "new").length, gone: gone.length } };
   }
 
+  // ---------- 4) 식자재 결제 (v61) ----------
+  // ym 달(거래일자 기준) 명세서를 업체별로 묶어 다음 달 초에 보낼 금액을 정해요.
+  //   보낼 금액 = 월말 합계(month_balance)가 있는 가장 늦은 명세서의 그 금액 (없으면 명세서 합계를 더하고 'noBalance' 경고) + 조정(반품·할인 −)
+  //   sups = { [업체키]: { name, bank:{ code, acct, holder }, method:'transfer'|'card', acctOk } }
+  //   pay  = 이번 결제 기록 { items:{ [업체키]: { adj, paidAt, paidAmt } } }, prevPay = 지난달 결제 기록 (갑자기 크게 늘었는지 비교)
+  //   서버 알림(supabase/functions/tc-notyet-check/invpay.mjs)도 같은 규칙 — tests/invpay.test.js가 같은지 확인
+  const digits = s => String(s || "").replace(/\D/g, "");
+  function settle(invoices, ym, sups, pay, prevPay) {
+    const SUP = sups || {}, P = (pay && pay.items) || {}, PP = (prevPay && prevPay.items) || {};
+    const groups = new Map();
+    for (const v of invoices || []) {
+      if (!v || v.deleted_at || ymOf(v.invoice_date) !== ym) continue;
+      const key = supplierKey(v.supplier); if (!key) continue;
+      if (!groups.has(key)) groups.set(key, []);
+      groups.get(key).push(v);
+    }
+    const rows = [...groups.entries()].map(([key, list]) => {
+      list.sort((a, b) => String(a.invoice_date).localeCompare(String(b.invoice_date)) || String(a.created_at || "").localeCompare(String(b.created_at || "")));
+      const balInv = [...list].reverse().find(v => toNum(v.month_balance) !== null) || null;
+      const sum = list.reduce((t, v) => t + (toNum(v.grand_total) || 0), 0);
+      const base = balInv ? toNum(balInv.month_balance) : sum;
+      const sup = SUP[key] || null, p = P[key] || {};
+      const adj = toNum(p.adj) || 0, amount = Math.round(base + adj);
+      const method = sup && sup.method === "card" ? "card" : "transfer";
+      const bank = sup && sup.bank && digits(sup.bank.acct) && sup.bank.code ? sup.bank : null;
+      const unconfirmed = list.filter(v => v.status !== "confirmed").length;
+      const prevAmt = PP[key] && PP[key].paidAt ? toNum(PP[key].paidAmt) : null;
+      const issues = [];
+      if (!balInv) issues.push("noBalance");
+      if (unconfirmed) issues.push("unconfirmed");
+      if (method === "transfer" && !bank) issues.push("noAcct");
+      if (method === "transfer" && bank && sup.acctOk === false) issues.push("acctCheck");
+      if (prevAmt && amount > prevAmt * 1.5 && amount - prevAmt >= 100000) issues.push("jump");
+      const paid = !!p.paidAt;
+      const ready = method === "transfer" && !!bank && sup.acctOk !== false && amount > 0 && !paid;
+      return { key, name: (sup && sup.name) || list[list.length - 1].supplier, count: list.length, base, src: balInv ? "balance" : "sum",
+        balDate: balInv ? balInv.invoice_date : null, balLabel: balInv ? String(balInv.balance_label || "") : "", balId: balInv ? balInv.id : null,
+        adj, amount, method, bank, sup, issues, unconfirmed, paid, paidAt: p.paidAt || null, paidAmt: toNum(p.paidAmt), prevAmt, ready };
+    }).sort((a, b) => String(a.name).localeCompare(String(b.name), "ko"));
+    const send = rows.filter(r => r.ready);
+    return { ym, rows, send, total: send.reduce((t, r) => t + r.amount, 0),
+      paidCount: rows.filter(r => r.paid).length, paidTotal: rows.filter(r => r.paid).reduce((t, r) => t + (r.paidAmt ?? r.amount), 0),
+      left: rows.filter(r => r.method === "transfer" && !r.paid && r.amount > 0) };
+  }
+
   const fmt = v => (v === null || v === undefined || v === "") ? "" : Number(v).toLocaleString("ko-KR", { maximumFractionDigits: 2 });
 
-  return { homography, applyH, outSize, warp, detectCorners, defaultCorners, enhance, otsu, toNum, normalize, norm, supplierKey, itemKey, prevYM, monthStats, compare, fmt };
+  return { homography, applyH, outSize, warp, detectCorners, defaultCorners, enhance, otsu, toNum, normalize, norm, supplierKey, itemKey, prevYM, monthStats, compare, settle, digits, fmt };
 });
