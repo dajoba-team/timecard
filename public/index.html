@@ -1062,6 +1062,13 @@ label.btn{cursor:pointer}
 .iv-card img,.iv-noimg{width:56px;height:74px;object-fit:cover;border-radius:6px;background:var(--soft);border:1px solid var(--line);display:block}
 .iv-cmain{display:grid;gap:3px}.iv-cmain b{font-size:15px}
 .iv-amt{font-weight:700;text-align:right}
+.iv-amt small{display:block;font-weight:500;font-size:11px}.iv-amt b{display:block}.iv-red{color:var(--red)}
+.iv-bal{border:2px solid var(--red);background:var(--red-soft);border-radius:12px;padding:10px 12px;margin-bottom:12px;display:grid;gap:8px}
+.iv-bal label{display:grid;gap:4px;font-weight:800;color:var(--red)}
+.iv-bal label small{font-weight:500;color:var(--muted);font-size:12px}
+.iv-bal input{font-size:22px;font-weight:800;color:var(--red);background:var(--card);border:1px solid var(--red);border-radius:10px;padding:8px 10px;width:100%;box-sizing:border-box}
+.iv-bal .iv-bal-l{font-weight:500;font-size:13px;color:var(--muted)}
+.iv-bal .iv-bal-l input{font-size:15px;font-weight:500;color:var(--ink);border-color:var(--line)}
 .iv-stats{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
 @media (min-width:640px){.iv-stats{grid-template-columns:repeat(4,1fr)}}
 .iv-stat{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px}
@@ -6478,17 +6485,18 @@ function ivCard(v){
   const url = S.inv.urls.get(v.image_path), [label, cls] = IV_STATUS[v.status] || ['', 'faint'];
   return `<button type="button" class="iv-card" data-act="ivOpen" data-id="${esc(v.id)}">${url ? `<img src="${esc(url)}" alt="" loading="lazy">` : '<span class="iv-noimg"></span>'}
     <span class="iv-cmain"><b>${esc(v.supplier || '업체 미확인')}</b><span class="small muted">${v.invoice_date ? esc(fmtMD(v.invoice_date)) : '날짜 없음'} · 품목 ${(v.items || []).length}개</span><span><span class="chip ${cls}">${label}</span></span></span>
-    <span class="iv-amt mono">${ivWon(v.grand_total)}</span></button>`;
+    <span class="iv-amt mono">${v.month_balance != null ? `<small class="iv-red">월말 합계</small><b class="iv-red">${ivWon(v.month_balance)}</b>${v.grand_total != null ? `<small class="muted">이번 ${ivWon(v.grand_total)}</small>` : ''}` : ivWon(v.grand_total)}</span></button>`;
 }
 function ivListView(){
   const list = ivMonthRows().sort((a, b) => (b.invoice_date || '').localeCompare(a.invoice_date || '') || String(b.created_at).localeCompare(String(a.created_at)));
   const nd = S.inv.rows.filter(v => !v.invoice_date), need = list.filter(v => v.status !== 'confirmed').length, tot = list.reduce((t, v) => t + (+v.grand_total || 0), 0);
+  const bal = list.filter(v => v.month_balance != null), balTot = bal.reduce((t, v) => t + (+v.month_balance || 0), 0);
   return `<section class="panel iv-shoot"><label class="btn pri iv-big" for="ivCam">📷 거래명세서 찍기</label>
       <div class="row" style="justify-content:center;margin-top:8px"><label class="btn sm" for="ivAlb">🖼 앨범에서 고르기</label></div>
       <input id="ivCam" type="file" accept="image/*" capture="environment" hidden><input id="ivAlb" type="file" accept="image/*" hidden>
       <p class="hint" style="margin:10px 0 0;text-align:center">찍으면 종이를 반듯하게 펴서 저장하고, AI가 업체·품목·단가를 읽어요 (한 장에 약 100~150원).</p></section>
     ${nd.length ? `<section class="panel"><h3>날짜를 넣어야 하는 명세서 <span class="chip amber">${nd.length}장</span></h3><div class="iv-list">${nd.map(ivCard).join('')}</div></section>` : ''}
-    <section class="panel"><h3>${ivYMLabel(ivYM())} <small>${list.length}장 · ${ivWon(tot)}</small><span class="spacer"></span>${need ? `<span class="chip amber">확인 필요 ${need}</span>` : ''}</h3>
+    <section class="panel"><h3>${ivYMLabel(ivYM())} <small>${list.length}장 · ${ivWon(tot)}</small><span class="spacer"></span>${bal.length ? `<span class="chip red">월말 합계 ${ivWon(balTot)}${bal.length > 1 ? ` (${bal.length}곳)` : ''}</span>` : ''}${need ? `<span class="chip amber">확인 필요 ${need}</span>` : ''}</h3>
       ${list.length ? `<div class="iv-list">${list.map(ivCard).join('')}</div>` : '<div class="empty">이 달 거래명세서가 아직 없어요. 위의 [거래명세서 찍기]로 시작하세요.</div>'}</section>`;
 }
 function ivTrendView(){
@@ -6552,7 +6560,10 @@ function ivSheetView(){
         <div class="iv-irow"><input data-ivi="${i}" data-k="name" value="${esc(o.name)}" placeholder="품목" aria-label="품목" style="flex:2"><input data-ivi="${i}" data-k="spec" value="${esc(o.spec)}" placeholder="규격" aria-label="규격" style="flex:1"><button class="btn sm danger" data-act="ivDelItem" data-i="${i}" aria-label="이 줄 지우기">✕</button></div>
         <div class="iv-g4"><label>수량<input class="mono" data-ivi="${i}" data-k="qty" value="${esc(o.qty ?? '')}" inputmode="decimal"></label><label>단위<input data-ivi="${i}" data-k="unit" value="${esc(o.unit)}"></label>
           <label>단가<input class="mono" data-ivi="${i}" data-k="unit_price" value="${esc(o.unit_price ?? '')}" inputmode="decimal"></label><label>금액<input class="mono" data-ivi="${i}" data-k="amount" value="${esc(o.amount ?? '')}" inputmode="numeric"></label></div></div>`).join('') || '<p class="muted small" style="margin:0">품목이 없어요. [+ 줄 추가]로 넣을 수 있어요.</p>'}</div></section>
-    <section class="panel"><h3>합계</h3><div class="form iv-form"><label class="f">공급가액<input class="mono" data-ivf="supply_total" value="${esc(d.supply_total ?? '')}" inputmode="numeric"></label><label class="f">세액<input class="mono" data-ivf="tax_total" value="${esc(d.tax_total ?? '')}" inputmode="numeric"></label>
+    <section class="panel"><h3>합계</h3>
+      <div class="iv-bal"><label>월말 합계 <small>이번 달 결제할 금액 · 종이 아래쪽 총 합계 / 총 잔액 / 총 미수금 / 채권 잔액</small><input class="mono" data-ivf="month_balance" value="${esc(d.month_balance ?? '')}" inputmode="numeric" placeholder="종이 아래쪽 금액"></label>
+        <label class="iv-bal-l">종이에 적힌 이름<input data-ivf="balance_label" value="${esc(d.balance_label || '')}" placeholder="예: 총 미수금"></label></div>
+      <div class="form iv-form"><label class="f">공급가액<input class="mono" data-ivf="supply_total" value="${esc(d.supply_total ?? '')}" inputmode="numeric"></label><label class="f">세액<input class="mono" data-ivf="tax_total" value="${esc(d.tax_total ?? '')}" inputmode="numeric"></label>
       <label class="f full">합계 금액<input class="mono" data-ivf="grand_total" value="${esc(d.grand_total ?? '')}" inputmode="numeric"></label></div>
       ${off ? `<div class="alertbar" style="background:var(--amber-soft);margin-top:10px">품목 금액 합(${ivWon(sum)})과 공급가액(${ivWon(supply)})이 달라요. 빠진 줄이 없는지 확인해 주세요.</div>` : ''}</section>
     <div class="row" style="margin:10px 0">${v.status !== 'scanned' ? `<button class="btn sm" data-act="ivRead" data-id="${esc(v.id)}">AI로 다시 읽기</button>` : ''}<span class="spacer"></span><button class="btn sm danger" data-act="ivRemove" data-id="${esc(v.id)}">${S.inv.confirmDel === v.id ? '정말 지울까요? 한 번 더 누르기' : '이 명세서 지우기'}</button></div>
@@ -6611,7 +6622,8 @@ async function ivLoadPhoto(file){
 const ivBlob = cv => new Promise((ok, no) => cv.toBlob(b => b ? ok(b) : no(new Error('이미지를 만들지 못했어요')), 'image/jpeg', 0.85));
 const ivB64 = b => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1]); r.onerror = no; r.readAsDataURL(b); });
 const ivDraft = v => ({ supplier:v.supplier || '', invoice_date:v.invoice_date || '', doc_no:v.doc_no || '', items:(v.items || []).map(o => ({ ...o })),
-  supply_total:v.supply_total ?? '', tax_total:v.tax_total ?? '', grand_total:v.grand_total ?? '' });
+  supply_total:v.supply_total ?? '', tax_total:v.tax_total ?? '', grand_total:v.grand_total ?? '',
+  month_balance:v.month_balance ?? '', balance_label:v.balance_label || '' });
 function ivBusy(a, b){ S.inv.busy = a ? [a, b] : null; render(true); }
 function ivFail(title, e){ console.warn(e); S.inv.busy = null; toast(title, e?.message || String(e || ''), 'warn'); render(true); }
 
@@ -6623,7 +6635,7 @@ async function ivReadInvoice(id, blob){
     const res = await window.tcStore.invoke('tc-invoice-read', { image:await ivB64(blob), mediaType:'image/jpeg' });
     const n = C.normalize(res.data);
     const upd = { supplier:n.supplier, supplier_biz:n.supplier_biz, invoice_date:n.invoice_date, doc_no:n.doc_no, items:n.items,
-      supply_total:n.supply_total, tax_total:n.tax_total, grand_total:n.grand_total, status:'extracted',
+      supply_total:n.supply_total, tax_total:n.tax_total, grand_total:n.grand_total, month_balance:n.month_balance, balance_label:n.balance_label || null, status:'extracted',
       ai:{ model:res.model, usage:res.usage, confidence:n.confidence, warnings:n.warnings, raw:res.data, at:new Date().toISOString() } };
     Object.assign(v, await st.update(id, upd));
     S.inv.sheet = { kind:'detail', id, draft:ivDraft(v) };
@@ -6658,6 +6670,7 @@ async function ivSaveDetail(confirm){
   const upd = { supplier:d.supplier.trim(), invoice_date:d.invoice_date || null, doc_no:String(d.doc_no || '').trim() || null, items,
     supply_total:C.toNum(d.supply_total) ?? (items.length ? sum : null), tax_total:tax,
     grand_total:C.toNum(d.grand_total) ?? (items.length ? sum + (tax || 0) : null),
+    month_balance:C.toNum(d.month_balance), balance_label:String(d.balance_label || '').trim() || null,
     status:confirm ? 'confirmed' : v.status === 'scanned' && items.length ? 'extracted' : v.status };
   ivBusy('저장 중…');
   try { Object.assign(v, await st.update(v.id, upd)); } catch (e){ return ivFail('저장하지 못했어요', e); }

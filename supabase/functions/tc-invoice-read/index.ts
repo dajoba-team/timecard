@@ -29,7 +29,7 @@ const num = { anyOf: [{ type: "number" }, { type: "null" }] };
 export const SCHEMA = {
   type: "object",
   additionalProperties: false,
-  required: ["supplier", "invoice_date", "doc_no", "items", "supply_total", "tax_total", "grand_total", "confidence", "warnings"],
+  required: ["supplier", "invoice_date", "doc_no", "items", "supply_total", "tax_total", "grand_total", "month_balance", "balance_label", "confidence", "warnings"],
   properties: {
     supplier: {
       type: "object", additionalProperties: false, required: ["name", "biz_no", "phone"],
@@ -49,6 +49,8 @@ export const SCHEMA = {
       },
     },
     supply_total: num, tax_total: num, grand_total: num,
+    month_balance: num,
+    balance_label: { type: "string" },
     confidence: { type: "string", enum: ["high", "medium", "low"] },
     warnings: { type: "array", items: { type: "string" } },
   },
@@ -65,6 +67,8 @@ Numbers: plain numbers without commas or currency signs. Quantities may have dec
 invoice_date: the transaction date (거래일자, 일자, 작성일) as YYYY-MM-DD. If the year is not printed, take it from elsewhere on the document; if it still cannot be determined, return "" and add a warning.
 
 Totals: supply_total = 공급가액 합계, tax_total = 세액 합계, grand_total = 합계금액/총액 for this invoice only (not an outstanding balance). Use null if not printed.
+
+Month-end balance: the owner photographs mainly the last invoice of each month, and the most important number on it is the cumulative amount the restaurant owes the supplier, usually printed near the bottom with a label such as 총합계, 총 잔액, 잔액, 현잔액, 총 미수금, 미수금, 채권 잔액, 외상 잔액, 당월 누계 or 월 합계 (often 전잔액 + this invoice − 입금). Put that amount in month_balance and its label exactly as printed in balance_label. If several such amounts are printed, choose the final amount still owed after everything (the last balance), and add a warning listing the other labelled amounts with their values. Copy it as printed; do not calculate it. If no such amount is printed, use null and "". Never put this balance in grand_total.
 
 If the photo shows two copies side by side (공급자 보관용 and 공급받는자 보관용), read only one copy. If it is not an invoice, or is too blurry to read, return empty items, confidence "low" and a warning saying so.
 

@@ -34,6 +34,7 @@ const NONE = { sub:'00000000-0000-0000-0000-000000000005', app_metadata:{} };
   const db = new PGlite();
   await db.exec(STUB); await db.exec(sql('schema.sql'));
   await db.exec(sql('004_invoices.sql')); await db.exec(sql('004_invoices.sql'));   // 두 번 실행해도 안전
+  await db.exec(sql('005_invoice_balance.sql')); await db.exec(sql('005_invoice_balance.sql'));
   await db.exec(`insert into public.tc_invoices (id, supplier, image_path, invoice_date) values ('iv1', '행복상회', '2026/12/iv1.jpg', '2026-12-02');
                  insert into storage.objects (bucket_id, name) values ('tc-invoices', '2026/12/iv1.jpg'), ('tc-photos', 'face.jpg');`);
   const as = async (who, q) => {
@@ -52,7 +53,7 @@ const NONE = { sub:'00000000-0000-0000-0000-000000000005', app_metadata:{} };
     assert.ok(await n(who, FILES) >= 1, `${name}: 사진 보기`);
     await as(who, `insert into public.tc_invoices (id, image_path) values ('new_${k}', 'x/new_${k}.jpg')`);
     await as(who, `insert into storage.objects (bucket_id, name) values ('tc-invoices', '2026/12/new_${k}.jpg')`);
-    assert.strictEqual((await as(who, `update public.tc_invoices set status = 'confirmed' where id = 'iv1' returning id`)).rows.length, 1, `${name}: 고치기`);
+    assert.strictEqual((await as(who, `update public.tc_invoices set status = 'confirmed', month_balance = 552186, balance_label = '총 미수금' where id = 'iv1' returning id`)).rows.length, 1, `${name}: 고치기`);
     assert.strictEqual((await as(who, `delete from public.tc_invoices where id = 'iv1' returning id`)).rows.length, 0, `${name}: 실제 삭제 안 됨`);
     assert.strictEqual((await as(who, `delete from storage.objects where bucket_id = 'tc-invoices' returning name`)).rows.length, 0, `${name}: 사진 삭제 안 됨`);
   }

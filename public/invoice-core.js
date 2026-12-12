@@ -183,6 +183,7 @@
       supplier: String(r.supplier?.name || r.supplier || "").trim(), supplier_biz: String(r.supplier?.biz_no || r.supplier_biz || "").trim() || null,
       invoice_date: date, doc_no: String(r.doc_no || "").trim() || null, items,
       supply_total: supply ?? (items.length ? sumItems : null), tax_total: tax, grand_total: grand ?? (items.length ? sumItems + (tax || 0) : null),
+      month_balance: toNum(r.month_balance), balance_label: String(r.balance_label || "").trim(),
       confidence: ["high", "medium", "low"].includes(r.confidence) ? r.confidence : "medium", warnings,
     };
   }

@@ -38,7 +38,7 @@ window.tcStore = {
   invoke: async (name, body) => { calls.push(['invoke', name, !!body.image]); return { model:'claude-opus-5-5', usage:{}, data:{
     supplier:{ name:'바다수산', biz_no:'', phone:'' }, invoice_date:ym + '-09', doc_no:'',
     items:[{ name:'고등어', spec:'', unit:'마리', qty:10, unit_price:4000, amount:40000, tax:null, note:'' }],
-    supply_total:40000, tax_total:null, grand_total:40000, confidence:'high', warnings:[] } }; },
+    supply_total:40000, tax_total:null, grand_total:40000, month_balance:'552,186', balance_label:'총 미수금', confidence:'high', warnings:[] } }; },
 };
 const tick = () => new Promise(r => setTimeout(r, 5));
 const navOrder = () => [...top.innerHTML.matchAll(/data-act="tab" data-v="(\\w+)"/g)].map(m => m[1]);
@@ -103,6 +103,13 @@ const navOrder = () => [...top.innerHTML.matchAll(/data-act="tab" data-v="(\\w+)
   const ai = ups[ups.length - 1][1];
   assert.strictEqual(ai.status, 'extracted'); assert.strictEqual(ai.supplier, '바다수산'); assert.strictEqual(ai.items[0].name, '고등어');
   assert.strictEqual(S.inv.sheet.kind, 'detail', '읽은 뒤 확인 화면');
+  assert.strictEqual(ai.month_balance, 552186, 'AI가 읽은 월말 합계 저장'); assert.strictEqual(ai.balance_label, '총 미수금');
+  assert.ok(view.innerHTML.includes('class="iv-bal"') && view.innerHTML.includes('value="552186"') && view.innerHTML.includes('value="총 미수금"'), '합계 칸에 빨간 월말 합계');
+  S.inv.sheet.draft.month_balance = '600,000'; await ACT.ivSaveDetail({ confirm:'0' });
+  assert.strictEqual(ups[ups.length - 1][1].month_balance, 600000, '고친 월말 합계 저장');
+  ACT.ivClose(); render(true);
+  assert.ok(view.innerHTML.includes('월말 합계') && view.innerHTML.includes('600,000'), '목록에도 월말 합계 (빨간 글씨)');
+  ACT.ivOpen({ id:'c' });
   // 뒤로 = 확인 화면 닫기 (탭은 그대로)
   ACT.navBack(); assert.strictEqual(S.inv.sheet, null); assert.strictEqual(S.tab, 'invoice');
   // 지우기: 두 번 눌러야

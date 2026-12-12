@@ -78,6 +78,9 @@ function scene(W, H, quad) {
   assert.ok(bad.warnings.some(w => w.includes("거래일자")), "날짜 없음 경고");
   assert.ok(bad.warnings.some(w => w.includes("공급가액")), "품목 합 ≠ 공급가액 경고");
   assert.equal(bad.invoice_date, null);
+  assert.equal(bad.month_balance, null, "월말 합계 없으면 null"); assert.equal(bad.balance_label, "");
+  const mb = C.normalize({ supplier: { name: "A" }, invoice_date: "2026-11-30", items: [], month_balance: "1,234,500", balance_label: " 채권 잔액 " });
+  assert.equal(mb.month_balance, 1234500, "월말 합계 숫자로"); assert.equal(mb.balance_label, "채권 잔액");
   assert.equal(C.toNum("(1,200)"), -1200); assert.equal(C.toNum("12,345원"), 12345); assert.equal(C.toNum("abc"), null);
 }
 
