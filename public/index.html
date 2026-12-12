@@ -746,6 +746,9 @@ body{font-size:15px;letter-spacing:-.005em;-webkit-font-smoothing:antialiased}
 .tabs button{border-radius:10px;font-weight:500}
 .tabs button:hover{background:var(--soft);color:var(--ink)}
 .tabs button.on{background:var(--stamp-soft);color:var(--stamp-ink,var(--stamp));box-shadow:none;font-weight:600}
+.tabs button{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.tabs button.dragging{background:var(--card);color:var(--ink);box-shadow:0 6px 18px rgba(0,0,0,.18);outline:2px dashed var(--stamp);outline-offset:-2px;cursor:grabbing;position:relative;z-index:3}
+.tabs.dragmode{cursor:grabbing}
 .badge{background:var(--red)}
 .btn,.ghost{border-radius:10px;font-weight:600;transition:background .15s,border-color .15s,color .15s}
 .btn{padding:9px 15px;box-shadow:0 1px 0 rgba(24,24,27,.04)}
@@ -2094,6 +2097,7 @@ function mailStatusLine(){
 let renderQueued = false;
 function scheduleRender(){ if (renderQueued) return; renderQueued = true; setTimeout(() => { renderQueued = false; render(false); }, 40); }
 function render(force){
+  if (typeof NAVDRAG !== 'undefined' && NAVDRAG && NAVDRAG.on){ NAVDRAG.pending = true; return; }   // 메뉴를 끄는 중에는 다시 그리지 않음 (놓은 뒤 그림)
   renderTop(); renderBanner();
   if (!force && (S.editing || (S.mode === 'owner' && S.tab === 'invoice' && S.inv.sheet) || ((S.mode === 'kiosk' || S.mode === 'phone') && ['photo', 'contract'].includes(S.kiosk.step)))) return;   // 사진 찍는 중에는 카메라 화면을 다시 그리지 않음
   const v = $('#view');
@@ -2190,7 +2194,7 @@ function renderTop(){
   $('#top').innerHTML = `
     <button type="button" class="brand" data-act="navHome" title="처음 화면으로" aria-label="${esc(c.storeName)} · 처음 화면으로"><span class="mark">IN</span><div><b>${esc(c.storeName)}</b><small>${S.mode === 'kiosk' ? TV('출퇴근 화면') : S.mode === 'phone' ? TV('직원 휴대폰') : '사장님 화면'}</small></div></button>
     ${owner ? `<h1 class="ptitle">${esc((TABS.find(t => t[0] === S.tab) || TABS[0])[1])}</h1>` : ''}
-    ${owner ? `<nav class="tabs">${tabList().map(([k, l]) => { const n = k === 'now' ? att : k === 'msg' ? msgUnreadOwner() : k === 'tasks' && S.ready.tasks ? trWaiting().length : 0; return `<button data-act="tab" data-v="${k}" class="${S.tab === k ? 'on' : ''}">${l}${n ? `<i class="badge">${n}</i>` : ''}</button>`; }).join('')}</nav>` : ''}
+    ${owner ? `<nav class="tabs">${tabList().map(([k, l]) => { const n = k === 'now' ? att : k === 'msg' ? msgUnreadOwner() : k === 'tasks' && S.ready.tasks ? trWaiting().length : 0; return `<button data-act="tab" data-v="${k}" class="${S.tab === k ? 'on' : ''}" title="끌어서 순서 바꾸기">${l}${n ? `<i class="badge">${n}</i>` : ''}</button>`; }).join('')}</nav>` : ''}
     ${S.mode !== 'owner' ? `${langSwitch()}${isPhoneAcct() ? '' : `<button class="ghost" data-act="toOwner">${TV('사장님 화면')}</button>`}` : `<button class="ghost" data-act="toKiosk">${deviceMode() === 'phone' ? '직원 휴대폰 화면으로' : '출퇴근 화면으로'}</button>`}`;
   document.documentElement && (document.documentElement.lang = isVi() ? 'vi' : 'ko');
   const cl = typeof document !== 'undefined' && document.body && document.body.classList;   // v49: 사장님 화면 = 왼쪽 메뉴, 휴대폰 = 아래 탭 (CSS용)
@@ -3253,7 +3257,7 @@ function staffView(){
             ${S.photoUse?.old.length ? `<button class="btn sm danger" data-act="photoClean">${S.confirmPhotoClean ? '정말 지울까요? 한 번 더 누르기' : `3개월 지난 사진 ${S.photoUse.old.length}장 지우기`}</button>` : ''}</div></dd>
       </dl>
       <p class="hint">가게 태블릿은 ‘출퇴근 화면’으로 켜 두고, 사장님 휴대폰에서는 같은 링크를 열어 ‘사장님 화면’으로 보세요. 두 기기 모두 사장님 계정으로 로그인해 있어야 기록이 함께 보여요.</p>
-    </section></div>${menuOrderPanel()}${backupPanel()}${accountPanel()}`;
+    </section></div>${menuOrderHint()}${backupPanel()}${accountPanel()}`;
 }
 function accountPanel(){
   const email = window.tcStore?.userEmail?.() || '';
@@ -6733,8 +6737,9 @@ document.addEventListener('input', e => {   // 확인 화면: 고친 값은 draf
 });
 window.addEventListener?.('resize', () => { if (S.tab === 'invoice' && S.inv.sheet?.kind === 'scan' && S.inv.sheet.step === 'corners') ivDrawStage(); });
 
-/* ===================== 메뉴 순서 (v59) =====================
-   사장님 화면 왼쪽(휴대폰은 위) 메뉴 순서를 ▲▼로 바꿔요. config/main.tabOrder = ['now', 'msg', …]
+/* ===================== 메뉴 순서 (v59 · v61 끌어서 옮기기) =====================
+   사장님 화면 왼쪽(휴대폰은 위) 메뉴를 끌어서 놓으면 순서가 바뀌어요. config/main.tabOrder = ['now', 'msg', …]
+   마우스: 누른 채 끌기 · 휴대폰·태블릿: 꾹 누르고(0.4초) 끌기 · 키보드: 메뉴에서 Alt + 화살표
    저장된 순서에 없는 메뉴(새로 생긴 메뉴)는 기본 순서 자리에 끼워 넣어요. */
 function tabList(){
   const saved = (cfg().tabOrder || []).filter(k => TABS.some(t => t[0] === k));
@@ -6747,21 +6752,77 @@ function tabList(){
   });
   return out;
 }
-function menuOrderPanel(){
-  const L = tabList(), custom = (cfg().tabOrder || []).length > 0;
-  return `<section class="panel" style="margin-top:16px" id="menuOrderSec"><h3>메뉴 순서 <small>▲▼로 자리 바꾸기</small><span class="spacer"></span>${custom ? '<button class="btn sm" data-act="tabOrderReset">처음 순서로</button>' : ''}</h3>
-    <div class="slist">${L.map(([k, l], i) => `<div class="sitem"><div><b>${esc(l)}</b>${k === 'now' ? ' <span class="small muted">· 처음 화면</span>' : ''}</div>
-      <div class="sbtns"><span class="ordbtns"><button class="btn sm" data-act="moveTab" data-k="${k}" data-dir="-1" ${i <= 0 ? 'disabled' : ''} title="위로" aria-label="${esc(l)} 위로">▲</button><button class="btn sm" data-act="moveTab" data-k="${k}" data-dir="1" ${i >= L.length - 1 ? 'disabled' : ''} title="아래로" aria-label="${esc(l)} 아래로">▼</button></span></div></div>`).join('')}</div>
-    <p class="hint" style="margin:8px 0 0">이 기기와 다른 사장님 기기 모두 같은 순서로 보여요. [⌂ 처음으로]는 순서와 상관없이 현황으로 가요.</p></section>`;
+function menuOrderHint(){
+  const custom = (cfg().tabOrder || []).length > 0;
+  return `<section class="panel" style="margin-top:16px" id="menuOrderSec"><h3>메뉴 순서<span class="spacer"></span>${custom ? '<button class="btn sm" data-act="tabOrderReset">처음 순서로</button>' : ''}</h3>
+    <p class="hint" style="margin:0">메뉴를 <b>마우스로 눌러 끌어서</b> 원하는 자리에 놓으세요. 휴대폰·태블릿은 메뉴를 <b>꾹 누른 채</b> 끌어요. 다른 사장님 기기에도 같은 순서로 보여요.</p></section>`;
 }
+var NAVDRAG = { on:false, pending:false, justEnded:0 };
+const navKeys = nav => [...nav.querySelectorAll('button[data-act="tab"]')].map(b => b.dataset.v);
+async function saveTabOrder(L){
+  if (L.join() === tabList().map(t => t[0]).join()) return false;
+  const nc = { ...S.config, tabOrder:L };
+  S.config = nc; render(true);
+  await write(() => S.db.doc('config/main').set(nc));
+  return true;
+}
+document.addEventListener('pointerdown', e => {
+  const b = e.target.closest?.('nav.tabs button[data-act="tab"]');
+  if (!b || S.mode !== 'owner' || e.button > 0) return;
+  const nav = b.parentElement, touch = e.pointerType !== 'mouse';
+  const st = { x:e.clientX, y:e.clientY, id:e.pointerId, active:false, vert:false, timer:0 };
+  const start = () => {
+    if (!b.isConnected) return stop();
+    const bs = nav.querySelectorAll('button[data-act="tab"]');
+    st.vert = bs.length > 1 && Math.abs(bs[0].getBoundingClientRect().left - bs[1].getBoundingClientRect().left) < 4;   // 왼쪽 세로 메뉴 / 위 가로 메뉴
+    st.active = NAVDRAG.on = true; b.classList.add('dragging'); nav.classList.add('dragmode');
+    try { b.setPointerCapture(st.id); } catch {}
+    try { navigator.vibrate?.(15); } catch {}
+  };
+  const move = ev => {
+    if (ev.pointerId !== st.id) return;
+    if (!st.active){
+      const d = Math.hypot(ev.clientX - st.x, ev.clientY - st.y);
+      if (touch){ if (d > 8) stop(); return; }   // 꾹 누르기 전에 움직이면 = 화면 넘기기
+      if (d < 6) return; start();
+    }
+    if (!b.isConnected) return stop();
+    const p = st.vert ? ev.clientY : ev.clientX;
+    const after = [...nav.querySelectorAll('button[data-act="tab"]')].filter(x => x !== b).find(x => { const r = x.getBoundingClientRect(); return p < (st.vert ? r.top + r.height / 2 : r.left + r.width / 2); });
+    if (after){ if (b.nextElementSibling !== after) nav.insertBefore(b, after); } else if (nav.lastElementChild !== b) nav.appendChild(b);
+    if (!st.vert){ const r = nav.getBoundingClientRect(); if (ev.clientX < r.left + 30) nav.scrollLeft -= 12; else if (ev.clientX > r.right - 30) nav.scrollLeft += 12; }
+  };
+  const stop = async ev => {
+    clearTimeout(st.timer);
+    document.removeEventListener('pointermove', move); document.removeEventListener('pointerup', stop); document.removeEventListener('pointercancel', stop);
+    if (!st.active) return;
+    st.active = NAVDRAG.on = false; NAVDRAG.justEnded = Date.now();
+    b.classList.remove('dragging'); nav.classList.remove('dragmode');
+    const pending = NAVDRAG.pending; NAVDRAG.pending = false;
+    const L = b.isConnected && ev?.type === 'pointerup' ? navKeys(nav) : null;
+    if (L && await saveTabOrder(L)) toast('메뉴 순서를 바꿨어요', '다른 사장님 기기에도 같은 순서로 보여요.', 'ok');
+    else if (pending || !L) render(true);
+  };
+  if (touch) st.timer = setTimeout(start, 400);
+  document.addEventListener('pointermove', move); document.addEventListener('pointerup', stop); document.addEventListener('pointercancel', stop);
+});
+// 끌고 놓을 때 생기는 클릭은 무시 (그 메뉴로 넘어가지 않게)
+document.addEventListener('click', e => { if (NAVDRAG.justEnded && Date.now() - NAVDRAG.justEnded < 500 && e.target.closest?.('nav.tabs')){ e.stopPropagation(); e.preventDefault(); NAVDRAG.justEnded = 0; } }, true);
+document.addEventListener('touchmove', e => { if (NAVDRAG.on) e.preventDefault(); }, { passive:false });   // 끄는 동안 화면이 넘어가지 않게
+document.addEventListener('contextmenu', e => { if (S.mode === 'owner' && e.target.closest?.('nav.tabs')) e.preventDefault(); });   // 꾹 누를 때 메뉴 창 안 뜨게
+document.addEventListener('keydown', e => {
+  const b = e.target.closest?.('nav.tabs button[data-act="tab"]');
+  if (!b || !e.altKey || S.mode !== 'owner') return;
+  const dir = { ArrowUp:-1, ArrowLeft:-1, ArrowDown:1, ArrowRight:1 }[e.key]; if (!dir) return;
+  e.preventDefault();
+  ACT.moveTab({ k:b.dataset.v, dir }).then(() => document.querySelector(`nav.tabs button[data-v="${b.dataset.v}"]`)?.focus());
+});
 const TABACT = {
   async moveTab(d){
     const L = tabList().map(t => t[0]), i = L.indexOf(d.k), j = i + (+d.dir || 0);
     if (i < 0 || j < 0 || j >= L.length) return;
     [L[i], L[j]] = [L[j], L[i]];
-    const nc = { ...S.config, tabOrder:L };
-    S.config = nc; render(true);
-    await write(() => S.db.doc('config/main').set(nc));
+    await saveTabOrder(L);
   },
   async tabOrderReset(){
     const nc = { ...S.config }; delete nc.tabOrder;

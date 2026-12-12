@@ -51,8 +51,8 @@ const navOrder = () => [...top.innerHTML.matchAll(/data-act="tab" data-v="(\\w+)
   assert.strictEqual(base[base.indexOf('work') + 1], 'invoice', '근무·급여 바로 다음');
   // ----- 메뉴 순서 바꾸기 -----
   ACT.tab({ v:'staff' }); S.editing = null; render(true);
-  assert.ok(view.innerHTML.includes('id="menuOrderSec"') && view.innerHTML.includes('data-act="moveTab"'), '직원·설정에 메뉴 순서 칸');
-  assert.ok(/data-k="now" data-dir="-1" disabled/.test(view.innerHTML), '맨 위는 ▲ 못 누름');
+  assert.ok(view.innerHTML.includes('id="menuOrderSec"') && !view.innerHTML.includes('data-act="moveTab"'), '직원·설정에는 안내만 (따로 목록 없음, 메뉴를 끌어서)');
+  assert.ok(top.innerHTML.includes('title="끌어서 순서 바꾸기"'), '메뉴 버튼에 끌기 안내');
   await ACT.moveTab({ k:'invoice', dir:'-1' });
   let o = navOrder();
   assert.strictEqual(o.indexOf('invoice') + 1, o.indexOf('work'), '한 칸 위로 = 근무·급여 앞');
@@ -65,6 +65,10 @@ const navOrder = () => [...top.innerHTML.matchAll(/data-act="tab" data-v="(\\w+)
   assert.strictEqual(o.indexOf('msg'), base.indexOf('msg') + 2, '두 칸 아래로');
   const n = sets.length; await ACT.moveTab({ k:o[o.length - 1], dir:'1' });
   assert.strictEqual(sets.length, n, '맨 아래에서 아래로 = 그대로');
+  // 끌어서 놓기 = 놓은 뒤 메뉴 순서 그대로 저장
+  const drop = ['staff', ...navOrder().filter(k => k !== 'staff')];
+  assert.strictEqual(await saveTabOrder(drop), true); assert.deepStrictEqual(navOrder(), drop, '끌어 놓은 순서로 메뉴'); assert.deepStrictEqual(sets[sets.length - 1][1].tabOrder, drop);
+  assert.strictEqual(await saveTabOrder(drop), false, '같은 자리에 놓으면 저장 안 함');
   // 예전에 저장한 순서에 없는 새 메뉴는 기본 자리(앞 메뉴 뒤)에
   S.config = { ...S.config, tabOrder:['staff', 'now', 'work', 'msg'] };
   o = tabList().map(t => t[0]);
