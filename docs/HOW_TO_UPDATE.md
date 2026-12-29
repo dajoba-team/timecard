@@ -86,8 +86,8 @@ claude.ai 아티팩트 시절 `window.claude.use(...)`와 같은 모양으로 `w
 
 | 이름 | 하는 일 |
 |---|---|
-| `use('db')` | 로그인 확인 후 `collection(path).doc(id).get/set/update/delete/onSnapshot`, `doc(path)`, `collection(path).limit(n).get()` |
-| `use('assets')` | 사진 `upload / list / delete / cleanOld` (Storage `tc-photos` 버킷). `upload(blob, { prefix })`: `w_` 업무 보고 → `work/`, `r_` 참고 사진 → `taskref/`, 없으면 맨 위(출퇴근). `cleanOld('w_', 60)`: 60일 지난 업무 사진 지우기 |
+| `use('db')` | 로그인 확인 후 `collection(path).doc(id).get/set/create/update/delete/onSnapshot` (`create` = 없을 때만 만들기, v63), `doc(path)`, `collection(path).limit(n).get()` |
+| `use('assets')` | 사진 `upload / list / delete / cleanOld` (Storage `tc-photos` 버킷). `upload(blob, { prefix })`: `w_` 업무 보고·`c_` 체크리스트 → `work/`, `r_` 참고 사진 → `taskref/`, 없으면 맨 위(출퇴근). `cleanOld('w_', 60)`: 60일 지난 업무 사진 지우기 |
 | `use('downloads')` | 파일 저장 `save({ filename, data })` |
 | `use('mcp')` | 메일: 아직 없음 → `null` (앱은 "메일 보내기는 아직 준비 중이에요"로 안내) |
 | `photoUrl(id)` | 사진 임시 URL (없으면 받아서 `<img data-photo>`에 넣어 줌) |

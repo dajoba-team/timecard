@@ -12,7 +12,7 @@
 | `deleted_at` | 지운 문서 표시 (소프트 삭제, 실제로 지우지 않음) |
 
 - 모든 추가·수정은 `tc_audit_log`에 변경 전/후 내용이 남아요 (`config/sign` 서명 이미지는 내용 생략).
-- **직원 휴대폰 공용 계정**(`tc_role:'phone'`, v58)은 `staff_secret`·`config_secret`·`reports`·`backups`·`phone_join`과 `tc_audit_log`를 못 읽고, 거기에 `staff`·`config`·`status`까지 못 써요. 출퇴근 얼굴 사진도 못 보고(업무 사진 `work/`·참고 사진 `taskref/`만), 사진을 지우지 못해요. 개인 번호 확인은 서버 함수 `tc_pin_check(staff, pin)` → `ok`/`wrong`/`locked` (틀린 횟수는 `tc_pin_tries`, 아무도 직접 못 봄). `supabase/003_phone_lockdown.sql`
+- **직원 휴대폰 공용 계정**(`tc_role:'phone'`, v58)은 `staff_secret`·`config_secret`·`reports`·`backups`·`phone_join`과 `tc_audit_log`를 못 읽고, 거기에 `staff`·`config`·`status`·`checklists`(v63)까지 못 써요. 출퇴근 얼굴 사진도 못 보고(업무 사진 `work/`·참고 사진 `taskref/`만), 사진을 지우지 못해요. 개인 번호 확인은 서버 함수 `tc_pin_check(staff, pin)` → `ok`/`wrong`/`locked` (틀린 횟수는 `tc_pin_tries`, 아무도 직접 못 봄). `supabase/003_phone_lockdown.sql`, `006_checklists.sql`
 - SQL로 보기 예: `select id, data->>'name' from docs where collection = 'staff' and deleted_at is null;`
 - 실수 복구: `tc_audit_log`에서 `old_data`를 찾아 앱에서 다시 입력하거나 SQL로 되돌리기.
 
@@ -39,6 +39,11 @@
 | `tasks/{taskId}` | 업무 지시·공지 (아래 표, v19) |
 | `task_reads/{taskId}_{staffId}` | 공지 읽음 `{ taskId, staffId, at, where('tablet'/'phone') }` |
 | `months/{YYYY-MM}/task_reports/{taskId}_{staffId}_{YYYY-MM-DD}` | 업무 사진 보고 (아래 표, 직원·업무·날짜당 1개) |
+| `checklists/{opening\|lunch}` | 오픈·점심 체크리스트 기본 분장 (v63) `{ name, nameVi, sort, active, days:[요일], roles:[{ key, label, labelVi }], items:[{ id, role, order, min, title, titleVi, photo, off, season?, rule? }] }`. `days` 빈 배열 = 매일. 목록을 더 만들 수 있는 모양 (마감 체크리스트 등) |
+| `checklists/rotation` | 청소 순번 `{ plans:[{ from:월요일, start:1주차 월요일, order:[직원 id 3], on }] }`. 아래 설명 |
+| `months/{YYYY-MM}/check_days/{목록}_{날짜}` | 그날 분장 사본 (그날 처음 누를 때 `create` = 이미 있으면 안 덮음) + `checkedAt`(사장님 '모두 확인') |
+| `months/{YYYY-MM}/check_items/{목록}_{날짜}_{할 일}` | 완료 `{ checkId, date, itemId, doneBy, doneAt, via, photo?, oldPhoto?, round, okRound?, redoRound?, ownerNote?, ownerNoteVi?, checkedAt? }`. 되돌리기 = 삭제 표시 |
+| `months/{YYYY-MM}/check_swaps/{id}` | 바꾸기 `{ checkId, date, kind:swap\|all\|give\|claim\|owner, from, to, give:[], take:[], createdAt, okAt?, noAt?, cancelAt?, why?, via }` |
 | `awards/{YYYY-MM}` | 이달의 우수직원 확정 `{ staffId, name, rate(달성률 0~1), points(총점), att(업무태도 가중치, v30), final(최종 점수, v30), amount(포상금), note, decidedAt, noticeId(축하 공고 tasks id), paidAt }` (v24) |
 | `praise/{id}` | 사장님 칭찬 점수 `{ staffId, ym, pts, note, noteVi(자동 번역, v26), at }` (보너스, 달성률에는 안 들어감) |
 | `phone_join/{코드의 SHA-256}` | 태블릿 1회용 연결 코드 (v39, 서버 함수만 씀) `{ staffId, exp(10분), used, at, usedAt }` — 코드 자체는 저장 안 함 |
@@ -51,7 +56,7 @@
 | `backups/{YYYY-MM-DD}` | 자동 백업 목록 `{ at, ok, date, size, counts, removed, manual, keepDays }` (서버가 씀, v20) |
 | `status/autobackup` | 마지막 자동 백업 결과 `{ at, ok, date, size, counts, err }` (서버가 씀) |
 
-전체 백업·자동 백업의 `extra`에는 업무 지시·보고(`tasks`, `task_reads`, `task_reports`)와 v27부터 `ot`, `awards`, `praise`, `award_reacts`, v32부터 `badges`, `thanks`가 들어가요 (`scripts/lib.mjs`가 되살림).
+전체 백업·자동 백업의 `extra`에는 업무 지시·보고(`tasks`, `task_reads`, `task_reports`)와 v27부터 `ot`, `awards`, `praise`, `award_reacts`, v32부터 `badges`, `thanks`, v63부터 `checklists`, `check_days`, `check_items`, `check_swaps`(달별)가 들어가요 (`scripts/lib.mjs`가 되살림).
 
 자동 백업 파일은 `tc_docs`가 아니라 Storage **`tc-backups` 버킷(비공개, 서버만 열 수 있음)**에 `{YYYY-MM-DD}.json`으로 있어요. 90일 지나면 서버가 지워요. 모양은 '전체 백업'과 같아요 (`supabase/functions/tc-notyet-check/backup.mjs`).
 
@@ -62,8 +67,20 @@
 |---|---|---|---|
 | (없음) | 맨 위 `{id}.jpg` | 출퇴근 얼굴 사진 | 사장님이 '3개월 지난 사진 지우기' |
 | `w_` | `work/` | 업무 보고 사진 | **60일 지나면 자동** (앱이 하루 한 번, 사장님 화면·태블릿·직원 휴대폰 중 먼저 연 기기가) |
+| `c_` | `work/` | 체크리스트 사진 (v63, 긴 쪽 960px) | **30일 지나면 자동** (같은 방식. 직원 휴대폰이 읽을 수 있는 폴더라 같이 씀) |
 | `r_` | `taskref/` | 지시·공지 참고 사진 (리뷰 캡처 등) | 지시를 지울 때 |
 아티팩트 시절 사진은 옮기지 않았어요. 그때 기록의 사진 번호는 남아 있지만 사진은 '사진 없음(깨진 그림)'으로 보여요.
+
+## 오픈·점심 체크리스트 (v63) — 계산 방법
+
+계산은 `public/check-core.js` 한 곳에 있고, 슬랙 서버(`supabase/functions/tc-notyet-check/check-core.js`)는 **똑같은 사본**을 써요 (고치면 같이 복사, `tests/check-core.test.js`가 확인).
+
+- **지금 담당은 저장하지 않아요.** 그날 분장 사본 + 수락된 바꾸기를 `okAt` 순서로 적용해서 늘 계산해요. 적용할 수 없는 바꾸기(이미 끝남, 담당이 달라짐)는 통째로 건너뛰어서 일이 사라지거나 겹치지 않아요. 거의 동시에 수락해도, 끊긴 기기의 기록이 늦게 도착해도 모든 기기의 답이 같아요.
+- **요청 상태**는 `status` 하나가 아니라 `okAt`·`noAt`·`cancelAt` 중 가장 이른 것이에요. 늦게 도착한 수락이 먼저 한 취소를 덮지 않게요. `okAt`이 그 날짜(한국시간)를 넘으면 무효예요.
+- **다시 요청·확인**은 몇 번째 보낸 것(`round`)인지로 남겨요. 다시 보낸 뒤에 늦게 도착한 '다시 요청'은 효과가 없어요.
+- **순번**에는 처음 요청의 `order` 하나 대신 `plans` 목록을 써요. 순서·켜기/끄기를 바꿔도 지난 주 표가 바뀌지 않게 하려고요.
+- **담당 없음** = 아직 안 했고, 담당이 휴무 처리됐거나 근무표(근무 바꾸기 반영)에도 없고 출근도 안 한 일.
+- 직원 휴대폰은 모두 같은 공용 계정이라 '요청받은 본인만 수락'은 앱에서만 확인해요. `checklists`는 서버가 쓰기를 막아요.
 
 ## tasks/{taskId} (업무 지시·공지, v19)
 

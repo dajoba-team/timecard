@@ -37,7 +37,7 @@ language sql immutable set search_path = public as $$
 $$;
 create or replace function public.tc_phone_readonly(c text) returns boolean
 language sql immutable set search_path = public as $$
-  select public.tc_phone_hidden(c) or c in ('staff', 'config', 'status')
+  select public.tc_phone_hidden(c) or c in ('staff', 'config', 'status', 'checklists')
 $$;
 
 -- ============================================================

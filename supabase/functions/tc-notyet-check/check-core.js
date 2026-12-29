@@ -1,0 +1,186 @@
+// ============================================================
+// 오픈·점심 체크리스트 (v63) — 화면과 상관없는 계산만 모은 파일
+//   브라우저 window.CheckCore / node require / 서버 함수(tc-notyet-check, 슬랙 알림) 셋이 같은 계산을 써요.
+//   ⚠ supabase/functions/tc-notyet-check/check-core.js 는 이 파일의 똑같은 사본이에요 (고치면 같이 복사 — tests/check-core.test.js가 확인).
+//   1) 청소 순번: 날짜로 계산 (자동 작업 없음)   2) 그날 분장 사본   3) 바꾸기를 적용한 '지금 담당'   4) 바꿀 수 있는지 확인
+//   5) 처음 넣을 할 일 (이슈 #1의 표 그대로)
+// ============================================================
+(function () {
+  "use strict";
+  const DAY = 86400000, KST = 9 * 3600000;
+  const kstDay = ms => new Date(ms + KST).toISOString().slice(0, 10);
+  const num = ds => Math.round(Date.parse(ds + "T00:00:00Z") / DAY);          // 날짜 → 날 번호
+  const day = n => new Date(n * DAY).toISOString().slice(0, 10);
+  const addDays = (ds, n) => day(num(ds) + n);
+  const weekday = ds => new Date(num(ds) * DAY).getUTCDay();                   // 0 = 일요일
+  const monOf = ds => addDays(ds, -((weekday(ds) + 6) % 7));                   // 그 주 월요일
+  const mod = (a, n) => ((a % n) + n) % n;
+
+  // ---------- 1) 청소 순번 ----------
+  // rotation.plans: [{ from: 이 배정을 쓰기 시작하는 월요일, start: 1주차 월요일, order: [직원 1, 2, 3], on }]
+  const plansOf = rot => ((rot && rot.plans) || []).filter(p => p && p.from && Array.isArray(p.order)).slice().sort((a, b) => (a.from < b.from ? -1 : a.from > b.from ? 1 : 0));
+  function planFor(rot, ds) {
+    const m = monOf(ds);
+    let hit = null;
+    for (const p of plansOf(rot)) if (p.from <= m) hit = p;
+    return hit;
+  }
+  // 몇 주차인지 0·1·2 (끄면 늘 0 = 1주차 배정)
+  const weekIdx = (plan, ds) => (plan.on === false ? 0 : mod(Math.round((num(monOf(ds)) - num(monOf(plan.start || plan.from))) / 7), Math.max(1, plan.order.length)));
+  // 그날 구역마다 누구인지: { A: 직원, B: 직원, C: 직원 }  — 매주 한 구역씩 옮겨 감
+  function whoOn(rot, ds, keys) {
+    const p = planFor(rot, ds), out = {};
+    keys.forEach((k, i) => { out[k] = p ? p.order[mod(i - weekIdx(p, ds), p.order.length)] || "" : ""; });
+    return out;
+  }
+  const zoneOf = (rot, ds, keys, sid) => { const w = whoOn(rot, ds, keys); return keys.find(k => w[k] === sid) || ""; };
+  // 새 배정 넣기: 그 월요일부터 새 것만. 그 전 주는 그대로
+  const addPlan = (rot, plan) => ({ ...(rot || {}), plans: [...plansOf(rot).filter(p => p.from < plan.from), plan] });
+
+  // ---------- 2) 그날 분장 ----------
+  const byOrder = (a, b) => (+a.order || 0) - (+b.order || 0) || (String(a.id) < String(b.id) ? -1 : 1);
+  const appliesOn = (list, ds) => !!list && list.active !== false && (!(list.days || []).length || list.days.includes(weekday(ds)));
+  function makeDay(list, rot, ds) {
+    const roles = (list.roles || []).map(r => ({ key: r.key, label: r.label || "", labelVi: r.labelVi || "" })), keys = roles.map(r => r.key);
+    const items = [];
+    for (const k of keys) for (const i of (list.items || []).filter(x => x.role === k && !x.off).sort(byOrder)) {
+      const o = { id: i.id, role: k, title: i.title || "", titleVi: i.titleVi || "", min: +i.min || 0, photo: i.photo !== false };
+      if (i.rule) o.rule = true;
+      items.push(o);
+    }
+    return { checkId: list.id, date: ds, name: list.name || "", nameVi: list.nameVi || "", roles, who: whoOn(rot, ds, keys), items };
+  }
+
+  // ---------- 3) 완료 · 바꾸기 ----------
+  // 완료 문서: { itemId, doneBy, doneAt, photo, round, redoRound, okRound }. '다시 해 주세요'·'확인'은 몇 번째 보낸 것인지로 남겨서
+  //   다시 보낸 뒤에 늦게 도착해도 새로 보낸 것을 지우지 않음
+  const isRedo = d => !!d && !!d.doneBy && d.redoRound === (d.round || 1);
+  const isDone = d => !!d && !!d.doneBy && !isRedo(d);
+  const isOk = (d, dayDoc) => isDone(d) && (d.okRound === (d.round || 1) || (!!dayDoc && +dayDoc.checkedAt >= +d.doneAt));
+  // 요청 상태: 수락·거절·취소를 다른 칸에 적고 가장 먼저 한 것이 이김 → 인터넷이 끊겨 늦게 도착해도 순서와 상관없이 답이 같음
+  function statusOf(r) {
+    const c = [["ok", +r.okAt || 0], ["no", +r.noAt || 0], ["cancel", +r.cancelAt || 0]].filter(x => x[1]).sort((a, b) => a[1] - b[1]);
+    return c.length ? c[0][0] : "peer";
+  }
+  const moves = r => [...(r.give || []).map(id => [id, r.from || "", r.to]), ...(r.take || []).map(id => [id, r.to, r.from || ""])];   // [일, 지금 담당이어야 하는 사람, 받을 사람]
+  // 바꿀 수 없는 까닭: '' 괜찮음 / gone 목록에 없음 / dup 같은 일이 두 번 / moved 담당이 달라짐 / done 이미 끝남
+  function whyNot(r, holder, dones, at) {
+    const mv = moves(r), seen = new Set();
+    if (!mv.length || !r.to || r.to === (r.from || "")) return "gone";
+    for (const [id, now] of mv) {
+      if (!(id in holder)) return "gone";
+      if (seen.has(id)) return "dup";
+      seen.add(id);
+      if (holder[id] !== now) return "moved";
+    }
+    for (const [id, , next] of mv) {
+      const d = dones && dones[id];
+      // 수락한 뒤에 받은 사람이 끝낸 것은 괜찮음 (기기마다 시계가 조금 달라도)
+      if (isDone(d) && (at == null || (d.doneBy !== next && +d.doneAt <= at))) return "done";
+    }
+    return "";
+  }
+  // 그날 분장 + 수락된 바꾸기(수락한 순서대로) → 지금 담당. 적용할 수 없는 바꾸기는 통째로 건너뜀 → 일이 사라지거나 겹치지 않음
+  function replay(dayDoc, swaps, dones) {
+    const holder = {}, applied = [], skipped = {};
+    for (const i of dayDoc.items) holder[i.id] = (dayDoc.who || {})[i.role] || "";
+    const ok = (swaps || []).filter(r => r.checkId === dayDoc.checkId && r.date === dayDoc.date && statusOf(r) === "ok")
+      .sort((a, b) => a.okAt - b.okAt || (String(a.id) < String(b.id) ? -1 : 1));
+    for (const r of ok) {
+      const why = kstDay(+r.okAt) !== dayDoc.date ? "late" : whyNot(r, holder, dones, +r.okAt);
+      if (why) { skipped[r.id] = why; continue; }
+      for (const [id, , next] of moves(r)) holder[id] = next;
+      applied.push(r.id);
+    }
+    return { holder, applied, skipped };
+  }
+  const minsOf = (dayDoc, holder, sid) => dayDoc.items.reduce((t, i) => t + (holder[i.id] === sid ? +i.min || 0 : 0), 0);
+  // 바꾼 뒤 두 사람의 예상 시간
+  function preview(dayDoc, holder, r) {
+    const next = { ...holder };
+    for (const [id, , to] of moves(r)) next[id] = to;
+    return { from: [minsOf(dayDoc, holder, r.from), minsOf(dayDoc, next, r.from)], to: [minsOf(dayDoc, holder, r.to), minsOf(dayDoc, next, r.to)] };
+  }
+
+  // ---------- 5) 처음 넣을 할 일 ----------
+  // [id, 구역, 순서, 예상 분(추정치), 할 일, Việc cần làm]
+  const OPENING = [
+    ["O31", "A", 1, 5, "자스민 차 새로 만들기 (주전자 사용)", "Pha trà nhài mới (dùng ấm)"],
+    ["O28", "A", 2, 8, "반찬 (단무지, 양배추, 양파절임, 고수) 준비하기", "Chuẩn bị món ăn kèm (củ cải vàng muối, bắp cải, hành tây ngâm, rau mùi)"],
+    ["O29", "A", 3, 8, "쌀국수 반찬 (숙주, 양파절임, 고추, 레몬) 준비하기", "Chuẩn bị đồ ăn kèm phở (giá đỗ, hành tây ngâm, ớt, chanh)"],
+    ["O30", "A", 4, 5, "[국물 육수통] 파, 그릇 준비하기", "[Nồi nước dùng] Chuẩn bị hành lá và bát"],
+    ["O33", "A", 5, 3, "70~80°C 자스민 차 채우기 (차 & 물 3:7 비율)", "Đổ đầy trà nhài 70~80°C (tỷ lệ trà : nước = 3:7)"],
+    ["O32", "A", 6, 1, "(여름) 차통에 얼음 추가", "(Mùa hè) Thêm đá vào bình trà"],
+    ["O35", "A", 7, 6, "[배달용 & 포장용] 반찬 / 소스 / 용기 / 수저 채우기", "[Giao hàng & mang về] Bổ sung món ăn kèm / nước sốt / hộp đựng / thìa đũa"],
+    ["O34", "A", 8, 2, "핸드 타월 통에 채우기", "Bổ sung khăn giấy lau tay vào hộp"],
+    ["O25", "A", 9, 6, "(평일 점심용) 반찬 & 자스민 차 세팅하기", "(Trưa ngày thường) Bày món ăn kèm và trà nhài"],
+    ["O02", "B", 1, 1, "블라인드 내리기 (비·눈 오는 날은 ✕)", "Kéo rèm xuống (ngày mưa hoặc tuyết thì KHÔNG kéo)"],
+    ["O01", "B", 2, 8, "매장 전체 바닥 쓸기", "Quét toàn bộ sàn quán"],
+    ["O27", "B", 3, 3, "테이블 행주 빨아서 꽉 짠 후 놓기 & 분무기 알콜 채우기", "Giặt khăn lau bàn, vắt thật khô rồi để vào chỗ & đổ đầy cồn vào bình xịt"],
+    ["O21", "B", 4, 5, "냅킨 트레이 사각 받침대 닦기", "Lau đế vuông của khay khăn giấy"],
+    ["O03", "B", 5, 4, "테이블, 의자 줄 맞추기", "Xếp bàn ghế thẳng hàng"],
+    ["O04", "B", 6, 10, "벽쪽 의자 닦고 테이블 세팅하기 (세팅지 + 컵 + 메뉴판 정렬)", "Lau ghế sát tường và bày bàn (giấy lót bàn + cốc + xếp menu ngay ngắn)"],
+    ["O24", "B", 7, 6, "냅킨, 수저, 소스 종지 테이블마다 골고루 채우기", "Bổ sung đều khăn giấy, thìa đũa, chén nước chấm cho từng bàn"],
+    ["O23", "B", 8, 3, "칠리 소스, 해선장 소스 세팅하기", "Đặt tương ớt và tương đen (hoisin)"],
+    ["O22", "B", 9, 3, "주문서, 빨간펜 세팅", "Đặt phiếu gọi món và bút đỏ"],
+    ["O26", "B", 10, 3, "물티슈, 앞치마 확인 후 채우기 + 세팅지 채우기", "Kiểm tra và bổ sung khăn ướt, tạp dề + giấy lót bàn"],
+    ["O06", "C", 1, 3, "1층 로비 조명 ON / 1층 양쪽 유리문 열기", "Bật đèn sảnh tầng 1 / Mở cửa kính hai bên ở tầng 1"],
+    ["O05", "C", 2, 1, "홀 조명 ON (포스기 뒤 조명, 화장실 입구 원형 조명)", "Bật đèn sảnh (đèn sau máy POS, đèn tròn ở lối vào nhà vệ sinh)"],
+    ["O07", "C", 3, 1, "(여름) 에어컨 ON", "(Mùa hè) Bật điều hòa"],
+    ["O08", "C", 4, 2, "(겨울) 히터 ON (온도 체크 후 1개 > 2개 > 3개로 조절)", "(Mùa đông) Bật máy sưởi (xem nhiệt độ rồi điều chỉnh 1 > 2 > 3 máy)"],
+    ["O10", "C", 5, 1, "포스기 전원 ON (하단의 전원 버튼)", "Bật máy POS (nút nguồn ở phía dưới)"],
+    ["O11", "C", 6, 2, "주문·결제 프로그램 ON: EASY POS 실행 > 사장님 이름 클릭 > 비밀번호 입력 > '개점' 클릭 > '영업시작' 클릭", "Bật chương trình gọi món và thanh toán: mở EASY POS > nhấn tên chủ quán > nhập mật khẩu > nhấn '개점' (mở quán) > nhấn '영업시작' (bắt đầu bán hàng)"],
+    ["O13", "C", 7, 1, "배달의민족 로그인", "Đăng nhập Baemin (배달의민족)"],
+    ["O14", "C", 8, 2, "네이버 예약 로그인, 예약 팝업 확인", "Đăng nhập Naver đặt bàn (네이버 예약), kiểm tra thông báo đặt bàn"],
+    ["O15", "C", 9, 1, "⚠ 점심에는 네이버 온라인 예약 1팀만 가능 / 전화 예약 ✕", "⚠ Buổi trưa chỉ nhận 1 nhóm đặt bàn qua Naver / KHÔNG nhận đặt bàn qua điện thoại"],
+    ["O17", "C", 10, 1, "도도 포인트 ON / 태그히어(TagHere) 실행", "Bật Dodo Point (도도 포인트) / Mở TagHere (태그히어)"],
+    ["O18", "C", 11, 1, "필요 없는 앱 닫기 (땡겨요, 네이버주문, 단골가게)", "Đóng các ứng dụng không cần (땡겨요, 네이버주문, 단골가게)"],
+    ["O12", "C", 12, 1, "매장 노래 PLAY: 멜론 → Billboard Hot 100 전체 재생 (+ 볼륨 조절)", "Bật nhạc: Melon → phát toàn bộ Billboard Hot 100 (+ chỉnh âm lượng)"],
+    ["O09", "C", 13, 4, "POS, 백업 단말기, 키보드, 전화기, 카운터 테이블 닦기", "Lau máy POS, máy cà thẻ dự phòng, bàn phím, điện thoại, mặt quầy"],
+    ["O19", "C", 14, 6, "엘리베이터 앞 & 대기석 바닥 쓸고 닦기", "Quét và lau sàn trước thang máy và khu vực chờ"],
+    ["O20", "C", 15, 1, "대기 명단 놓기", "Đặt danh sách khách chờ"],
+    ["O16", "C", 16, 3, "네이버 예약 + 예약장부 확인 후 자리 세팅 (예약석 팻말 놓기)", "Kiểm tra đặt bàn trên Naver + sổ đặt bàn, rồi chuẩn bị bàn (đặt bảng 'Bàn đã đặt')"],
+    ["O36", "C", 17, 5, "소변기 청소 후 소변기 얼음 채우기", "Cọ rửa bồn tiểu, sau đó cho đá vào bồn tiểu"],
+    ["O38", "C", 18, 6, "샤워건으로 변기, 바닥 청소", "Dùng vòi xịt rửa bồn cầu và sàn"],
+    ["O37", "C", 19, 2, "핸드 타월 및 휴지 확인 후 채우기 (끝나면 손 씻기)", "Kiểm tra và bổ sung khăn giấy lau tay, giấy vệ sinh (xong nhớ rửa tay)"],
+  ];
+  const LUNCH = [
+    ["L04", "A", 1, 8, "테이블 내 반찬(단무지, 양배추, 숙주) 백홀로 가져가서 새로 세팅, 자스민 차 정리하기", "Mang món ăn kèm trên bàn (củ cải vàng muối, bắp cải, giá đỗ) vào khu phía sau và bày lại mới; dọn trà nhài"],
+    ["L01", "A", 2, 10, "칠리 소스, 해선장 소스 비우고 세척 후 다시 채우기", "Đổ hết tương ớt và tương đen, rửa chai rồi đổ đầy lại"],
+    ["L02", "A", 3, 4, "소스통(매운 칠리, 해선장) 몸통 행주로 닦기", "Dùng khăn lau bên ngoài chai tương (tương ớt cay, tương đen)"],
+    ["L05", "A", 4, 8, "설거지 식기류 핸들링 + 테이블별로 골고루 분배하기", "Thu xếp bát đĩa, thìa đũa đã rửa + chia đều cho từng bàn"],
+    ["L03", "A", 5, 8, "냅킨, 수저, 소스 용기 확인 후 채우기, 주문서에 테이블 번호 적어서 채우기 + 펜", "Kiểm tra và bổ sung khăn giấy, thìa đũa, chén nước chấm; ghi số bàn lên phiếu gọi món rồi bổ sung + bút"],
+    ["L06", "B", 1, 1, "블라인드 올리기", "Kéo rèm lên"],
+    ["L07", "B", 2, 12, "테이블, 의자, 냅킨 트레이, 냅킨 통 닦기 (테이블 옆 확인 필수) + 사이드 서랍장 청소", "Lau bàn, ghế, khay và hộp khăn giấy (bắt buộc kiểm tra cạnh bàn) + lau tủ ngăn kéo bên cạnh"],
+    ["L10", "B", 3, 3, "물티슈, 앞치마 확인 후 채우기", "Kiểm tra và bổ sung khăn ướt, tạp dề"],
+    ["L09", "B", 4, 10, "물걸레로 바닥 닦기 (※ 냄새 없는 락스 사용)", "Lau sàn bằng cây lau ướt (※ dùng nước tẩy Javel loại không mùi)"],
+    ["L08", "B", 5, 4, "테이블 & 의자 줄 맞추기 (바닥 선, 기둥 라인 기준)", "Xếp bàn ghế thẳng hàng (theo vạch sàn và hàng cột)"],
+    ["L19", "B", 6, 5, "주방쪽 매트 청소하기", "Làm sạch thảm phía bếp"],
+    ["L11", "B", 7, 4, "테이블 행주 빨기 + 분무기 알콜 확인 후 채우기", "Giặt khăn lau bàn + kiểm tra và đổ thêm cồn vào bình xịt"],
+    ["L15", "C", 1, 5, "포장 용기, 수저, 비닐, 명함, 이쑤시개 확인 후 채우기 + 쓰레기 봉투", "Kiểm tra và bổ sung hộp mang về, thìa đũa, túi ni lông, danh thiếp, tăm + túi rác"],
+    ["L14", "C", 2, 5, "메뉴판 & 주문 빌지 패드 닦기", "Lau menu và bìa kẹp hóa đơn gọi món"],
+    ["L13", "C", 3, 2, "대기명단 수거 후 메뉴판 진열하기", "Thu danh sách khách chờ, sau đó bày menu"],
+    ["L18", "C", 4, 3, "카트에서 머리카락 청소하기", "Làm sạch tóc bám trên xe đẩy"],
+    ["L12", "C", 5, 6, "대기석 의자 & 바닥 닦고 정리하기, 카트 닦기 (대기석 & 엘리베이터 앞)", "Lau và sắp xếp ghế, sàn khu chờ; lau xe đẩy (khu chờ & trước thang máy)"],
+    ["L16", "C", 6, 5, "탈의실 청소", "Dọn vệ sinh phòng thay đồ"],
+    ["L17", "C", 7, 10, "화장실 청소 + 소변기 얼음 (끝나면 손 씻기)", "Dọn nhà vệ sinh + cho đá vào bồn tiểu (xong nhớ rửa tay)"],
+  ];
+  const SEASON = { O07: "summer", O32: "summer", O08: "winter" };   // 계절 할 일: 사장님이 켜고 끔
+  const RULE = { O15: true };                                       // 하는 일이 아니라 읽고 확인하는 규칙 → 사진 없이
+  const items = rows => rows.map(([id, role, order, min, title, titleVi]) => ({
+    id, area: "", areaVi: "", title, titleVi, role, order, min, off: false, photo: !RULE[id],
+    ...(SEASON[id] ? { season: SEASON[id] } : {}), ...(RULE[id] ? { rule: true } : {}),
+  }));
+  const seed = () => [
+    { id: "opening", sort: 1, name: "오픈 준비", nameVi: "Chuẩn bị mở cửa", active: true, days: [],
+      roles: [{ key: "A", label: "백홀·음식", labelVi: "Khu phía sau & món ăn" }, { key: "B", label: "홀·테이블", labelVi: "Sảnh & bàn ăn" }, { key: "C", label: "카운터·입구·위생", labelVi: "Quầy, lối vào & vệ sinh" }],
+      items: items(OPENING) },
+    { id: "lunch", sort: 2, name: "점심 마감", nameVi: "Kết thúc ca trưa", active: true, days: [],
+      roles: [{ key: "A", label: "테이블·백홀", labelVi: "Bàn ăn & khu phía sau" }, { key: "B", label: "홀·바닥", labelVi: "Sảnh & sàn" }, { key: "C", label: "카운터·입구·위생", labelVi: "Quầy, lối vào & vệ sinh" }],
+      items: items(LUNCH) },
+  ];
+
+  const api = { kstDay, addDays, weekday, monOf, plansOf, planFor, weekIdx, whoOn, zoneOf, addPlan, byOrder, appliesOn, makeDay, isRedo, isDone, isOk, statusOf, moves, whyNot, replay, minsOf, preview, seed };
+  globalThis.CheckCore = api;
+  if (typeof module === "object" && module && module.exports) module.exports = api;
+})();

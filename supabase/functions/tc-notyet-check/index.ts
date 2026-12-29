@@ -23,12 +23,13 @@
 //       (인증은 아래 코드에서 직접 확인해요)
 
 import { createClient } from "npm:@supabase/supabase-js@2.45.4";
-import { kstDate, notyetList, notyetMessage, punchEvents, punchMessage, reportEvents, reportMessage, dueEvents, dueMessage, otEvents, otMessage, shiftEvents, shiftMessage, msgEvents, msgPayloadStaff, msgPayloadOwner, msgMessage, msgRepeatEvents, msgRepeatPayload, repCfg, REP_MAX_MS } from "./rules.mjs";
+import { kstDate, notyetList, notyetMessage, punchEvents, punchMessage, reportEvents, reportMessage, checkEvents, checkMessage, dueEvents, dueMessage, otEvents, otMessage, shiftEvents, shiftMessage, msgEvents, msgPayloadStaff, msgPayloadOwner, msgMessage, msgRepeatEvents, msgRepeatPayload, repCfg, REP_MAX_MS } from "./rules.mjs";
 import { BACKUP_BUCKET, BACKUP_HOUR, BACKUP_KEEP_DAYS, backupName, buildBackup, kstDay, kstHour, oldBackupNames } from "./backup.mjs";
 import { sendPush } from "./webpush.mjs";
 import { pushCfg, pushPayload, preShiftEvents, warnPushEvents } from "./pushrules.mjs";
 import { payPlan, readyPayload, sentPayload, failPayload, buildMail } from "./pay.mjs";
 import { gmailCreds, sendGmail } from "./mail.mjs";
+import "./check-core.js";   // 체크리스트 계산 (public/check-core.js와 같은 파일, v63) → globalThis.CheckCore
 import { invpayPlan, invpaySummary, invpayPayload, nextYm } from "./invpay.mjs";
 
 const CORS = {
@@ -274,9 +275,9 @@ Deno.serve(async req => {
     const push = await runPush(config, now).catch(e => { console.error("push", e); return { ok: false, err: e instanceof Error ? e.message : String(e) }; });
     // 알림 받는 곳 두 가지 (v48): 슬랙(config.slack) · 사장님 휴대폰(config.opush, push_subs/owner_*). 종류별로 따로 켜고 끔
     const slackOn = !!(config.slack && config.slack.on);
-    const ev: Record<string, boolean> = { notyet: true, in: true, out: true, report: true, due: true, ot: true, shift: true, msg: true, ...((config.slack && config.slack.ev) || {}) };
+    const ev: Record<string, boolean> = { notyet: true, in: true, out: true, report: true, check: true, due: true, ot: true, shift: true, msg: true, ...((config.slack && config.slack.ev) || {}) };
     const op = { on: false, ...(config.opush || {}) };
-    const oev: Record<string, boolean> = { notyet: true, in: false, out: false, report: true, due: true, ot: true, shift: true, msg: true, invpay: true, ...(op.ev || {}) };
+    const oev: Record<string, boolean> = { notyet: true, in: false, out: false, report: true, check: true, due: true, ot: true, shift: true, msg: true, invpay: true, ...(op.ev || {}) };
     const vapid = vapidKeys();
     const allSubs = vapid ? await listDocs("push_subs") as unknown as Sub[] : [];
     const ownerSubs = op.on ? allSubs.filter(x => x.data.staffId === "owner") : [];
@@ -381,6 +382,17 @@ Deno.serve(async req => {
       const tasks = Object.fromEntries((await listDocs("tasks")).map(d => [d.id, d.data]));
       if (want("report")) result.report = await sendOnce(reportEvents({ reports, now }), "report", "report", f => reportMessage(store, f, { tasks, staff }), f => `업무 보고 ${f.length}건`);
       if (want("due")) result.due = await sendOnce(dueEvents({ tasks, staff, reports, now }), "due", "due", f => dueMessage(store, f), f => `마감 지남: ${f.map(x => x.t.title).join(", ")}`);
+    }
+
+    // 4-2. 오픈·점심 체크리스트 (v63): 내 몫 다 보냄 / 전체 완료 / 다시 보냄
+    if (want("check")) {
+      const box = async (kind: string, like: string) => Object.fromEntries((await listDocs(`months/${ym}/${kind}`, like)).map(d => [d.id, d.data]));
+      const days = await box("check_days", `%\\_${ds}`);
+      if (Object.keys(days).length) {
+        const [items, swaps] = await Promise.all([box("check_items", `%\\_${ds}\\_%`), box("check_swaps", "%")]);
+        const evs = checkEvents({ CC: (globalThis as any).CheckCore, days, items, swaps, now });
+        result.check = await sendOnce(evs, "check", "check", f => checkMessage(store, f, { staff }), f => `체크리스트 ${f.length}건`);
+      }
     }
 
     // 5. 추가근무 요청·보고 (오늘·어제 날짜 문서: ot/{직원}_{날짜})

@@ -135,6 +135,20 @@ const put = (c, id, data) => rows.set(K(c, id), { collection:c, id, data, delete
   await call();
   assert.ok(/이서연 \(홀\): 출근/.test(slack.at(-1)), '다음 실행에 다시 보냄');
 
+  // 5-2. 체크리스트 (v63): 하나씩은 안 알리고, 내 몫 끝 / 전체 끝 / 다시 보냄만 한 번씩
+  const day = { checkId:'opening', date:ds, name:'오픈 준비', roles:[{ key:'A' }, { key:'B' }], who:{ A:'a', B:'b' }, items:[['1', 'A'], ['2', 'A'], ['3', 'B']].map(([id, role]) => ({ id, role, title:'할 일 ' + id, min:1, photo:true })) };
+  const CI = `months/${ym}/check_items`, fin = (id, sid, o) => put(CI, `opening_${ds}_${id}`, { itemId:id, doneBy:sid, doneAt:now - min, photo:'c_' + id, round:1, ...o });
+  put(`months/${ym}/check_days`, `opening_${ds}`, day); let nck = slack.length;
+  fin('1', 'a'); await call(); assert.strictEqual(slack.length, nck, '하나 보냈을 때는 조용히');
+  fin('2', 'a'); await call(); assert.strictEqual(slack.length, nck + 1); assert.ok(/맡은 일 2개 완료 · 사진 2장/.test(slack.at(-1)) && /전체 2\/3/.test(slack.at(-1)), '내 몫을 다 보내면: ' + slack.at(-1));
+  await call(); assert.strictEqual(slack.length, nck + 1, '한 번만');
+  fin('3', 'b'); await call(); assert.strictEqual(slack.length, nck + 2); assert.ok(/✅ 오픈 준비 완료 \(3\/3\)/.test(slack.at(-1)), '전체 완료');
+  fin('1', 'a', { redoRound:1, checkedAt:now }); await call(); assert.strictEqual(slack.length, nck + 2, '다시 요청은 사장님이 한 일');
+  fin('1', 'a', { round:2, redoRound:1 }); await call(); assert.strictEqual(slack.length, nck + 3); assert.ok(/‘할 일 1’ 다시 보냄/.test(slack.at(-1)), '다시 보냄');
+  put('config', 'main', { storeName:'시험 가게', graceMin:5, slack:{ on:true, ev:{ check:false } } }); fin('1', 'a', { round:3, redoRound:2 }); await call(); assert.strictEqual(slack.length, nck + 3, '체크리스트 알림 끔');
+  put('config', 'main', { storeName:'시험 가게', graceMin:5, slack:{ on:true } });
+  put('checklists', 'opening', { name:'오픈 준비', items:[] });
+
   // 6. 앱의 바로 확인(kick)·시험 알림·권한
   assert.strictEqual((await call({ kick:true }, { Authorization:'Bearer owner-token' })).status, 200, '사장님 계정으로 바로 확인');
   assert.strictEqual((await call({ kick:true }, { Authorization:'Bearer jangbu-token' })).status, 401, '장부 전용 계정은 거절');
@@ -170,6 +184,7 @@ const put = (c, id, data) => rows.set(K(c, id), { collection:c, id, data, delete
   const back = L.backupToDocs(bk);
   assert.deepStrictEqual(back.problems, [], '되살리기 도구가 읽을 수 있음: ' + back.problems.join(', '));
   assert.ok(back.rows.some(x => x.collection === 'tasks') && back.rows.some(x => x.collection === `months/${ym}/task_reports`), '업무 지시·보고도 되살림');
+  assert.ok(['checklists', `months/${ym}/check_days`, `months/${ym}/check_items`].every(c => back.rows.some(x => x.collection === c)), '체크리스트도 되살림');
   assert.strictEqual(rows.get(K('status', 'autobackup')).data.ok, true, '현황 기록');
   // 내려받기 주소
   r = await call({ backupUrl: today }, { Authorization:'Bearer owner-token' });
