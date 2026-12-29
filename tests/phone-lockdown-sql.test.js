@@ -9,6 +9,7 @@ const path = require('path');
 const SUPA = path.join(__dirname, '..', 'supabase');
 const schemaSql = fs.readFileSync(path.join(SUPA, 'schema.sql'), 'utf8');
 const lockSql = fs.readFileSync(path.join(SUPA, '003_phone_lockdown.sql'), 'utf8');
+const checkSql63 = fs.readFileSync(path.join(SUPA, '006_checklists.sql'), 'utf8');   // v63 체크리스트 설정은 읽기만
 
 // Supabase에 원래 있는 것 흉내: 역할, auth.jwt(), 실시간 publication, storage 테이블, 기본 권한
 const SUPABASE_STUB = `
@@ -102,11 +103,15 @@ async function checkAll(db, label){
   await as(db, PHONE, `insert into public.tc_docs (collection, id, data) values ('months/2026-12/punches', 's1_2026-12-12', '{"in":1}')`);
   await as(db, PHONE, `select public.tc_doc_update('months/2026-12/punches', 's1_2026-12-12', '{"out":2}')`);
   await as(db, PHONE, `insert into public.tc_docs (collection, id, data) values ('task_reads', 't_s1', '{}') on conflict (collection, id) do update set data = excluded.data, deleted_at = null`);
-  for (const [c, id] of [['staff', 's9'], ['staff_secret', 's1'], ['config', 'main'], ['config_secret', 'main'], ['reports', '2026-12'], ['status', 'x'], ['backups', 'x'], ['phone_join', 'x']])
+  for (const [c, id] of [['staff', 's9'], ['staff_secret', 's1'], ['config', 'main'], ['config_secret', 'main'], ['reports', '2026-12'], ['status', 'x'], ['backups', 'x'], ['phone_join', 'x'], ['checklists', 'opening']])
     await denied(db, PHONE, `insert into public.tc_docs (collection, id, data) values ($1, $2, '{}') on conflict (collection, id) do update set data = excluded.data`, [c, id], `${label}: 휴대폰이 ${c}/${id} 쓰기`);
   await denied(db, PHONE, `select public.tc_doc_update('staff', 's1', '{"wage":99999}')`, [], `${label}: 휴대폰이 직원 시급 고치기`);
   const upd = await as(db, PHONE, `update public.tc_docs set data = data || '{"pin":"0000"}' where collection in ('staff', 'config') returning id`);
   assert.strictEqual(upd.rows.length, 0, `${label}: 휴대폰이 직원·설정을 직접 고치지 못함`);
+  // 체크리스트 (v63): 완료·바꾸기는 휴대폰이 쓰고, 기본 분장·순번은 읽기만
+  for (const k of ['check_days', 'check_items', 'check_swaps']) await as(db, PHONE, `insert into public.tc_docs (collection, id, data) values ($1, 'x', '{}')`, ['months/2026-12/' + k]);
+  await as(db, OWNER, `insert into public.tc_docs (collection, id, data) values ('checklists', 'opening', '{"items":[]}')`);
+  assert.strictEqual(await count(db, PHONE, 'checklists'), 1, `${label}: 휴대폰은 체크리스트를 읽음`);
   // 사장님은 그대로
   await as(db, OWNER, `select public.tc_doc_update('staff_secret', 's1', '{"pin":"1111"}')`);
   await as(db, OWNER, `insert into public.tc_docs (collection, id, data) values ('staff', 's4', '{"name":"새직원"}') on conflict (collection, id) do update set data = excluded.data`);
@@ -141,15 +146,15 @@ const policyText = async db => (await db.query(`select tablename, policyname, cm
   try { ({ PGlite } = await import('@electric-sql/pglite')); }
   catch { console.log('건너뜀: npm install 뒤에 다시 (PGlite 없음)'); process.exit(0); }
 
-  const A = await fresh(PGlite, [schemaSql, OLD_POLICIES, lockSql]);
+  const A = await fresh(PGlite, [schemaSql, OLD_POLICIES, lockSql, checkSql63]);
   // 시험 전에: 예전 정책이 정말 새고 있었는지 (다른 db에서)
   const old = await fresh(PGlite, [schemaSql, OLD_POLICIES]);
   assert.ok(await count(old, PHONE, 'staff_secret') > 0, '예전 정책: 휴대폰이 staff_secret을 읽을 수 있었음 (시험이 제대로 도는지)');
-  await checkAll(A, '(A) 예전 서버 + 003');
+  await checkAll(A, '(A) 예전 서버 + 003 + 006');
   const B = await fresh(PGlite, [schemaSql]);
   await checkAll(B, '(B) 새 schema.sql');
-  const C = await fresh(PGlite, [schemaSql, lockSql, lockSql]);
-  await checkAll(C, '(C) schema.sql + 003 두 번');
+  const C = await fresh(PGlite, [schemaSql, lockSql, lockSql, checkSql63, checkSql63]);
+  await checkAll(C, '(C) schema.sql + 003·006 두 번');
   assert.deepStrictEqual(await policyText(B), await policyText(A), 'schema.sql과 003의 정책이 똑같음');
   // 장부 자원은 건드리지 않음: 이 파일이 만드는 것은 모두 tc 접두어
   const created = [...lockSql.matchAll(/create (?:or replace )?(?:function|table(?: if not exists)?|policy) ([\w.]+)/gi)].map(m => m[1].replace(/^public\./, ''));

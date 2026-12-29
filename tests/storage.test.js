@@ -17,7 +17,7 @@ function query(){
     is(col, v){ q.f.push(r => (r[col] ?? null) === v); return b; },
     range(a, z){ q.range = [a, z]; return b; },
     single(){ q.single = true; return b; }, maybeSingle(){ q.maybe = true; return b; },
-    upsert(row){ q.op = 'upsert'; q.row = row; return b; },
+    upsert(row, opt){ q.op = 'upsert'; q.row = row; q.keep = !!opt?.ignoreDuplicates; return b; },
     update(patch){ q.op = 'update'; q.patch = patch; return b; },
     then(res, rej){ return Promise.resolve().then(run).then(res, rej); },
   };
@@ -26,6 +26,7 @@ function query(){
     if (failNext){ const e = failNext; failNext = null; return { data:null, error:e }; }
     if (q.op === 'upsert'){
       const k = key(q.row.collection, q.row.id), old = table.get(k);
+      if (q.keep && old) return { data:[], error:null };
       const row = { ...q.row, updated_at: ts() };
       table.set(k, row);
       return { data: q.single ? { ...row } : [row], error:null };
@@ -182,6 +183,17 @@ const tick = (ms = 0) => new Promise(r => setTimeout(r, ms));
   assert.ok(logged.some(l => l.includes('버림')), '버린 기록은 콘솔에 남김');
   unsubP();
   console.log('전송 대기 목록 통과');
+
+  // create (v63 체크리스트 그날 분장): 이미 있으면 덮지 않음 — 인터넷이 끊긴 동안 만든 것이 늦게 도착해도
+  const CD = 'months/2026-12/check_days', seenC = []; const unsubC = db.collection(CD).onSnapshot(s => seenC.push(s.docs.map(d => d.data().n)));
+  await tick(5); await db.collection(CD).doc('x').create({ n:1 }); await db.collection(CD).doc('x').create({ n:2 }); await tick(5);
+  assert.strictEqual(table.get(key(CD, 'x')).data.n, 1, '두 번째 create는 덮지 않음'); assert.deepStrictEqual(seenC.at(-1), [1]);
+  offline = true; const late = db.collection(CD).doc('y').create({ n:9 }); late?.catch?.(() => {}); await tick(20);
+  assert.deepStrictEqual(seenC.at(-1), [1, 9], '끊긴 동안에도 화면에는 보임');
+  table.set(key(CD, 'y'), { collection:CD, id:'y', data:{ n:5 }, updated_at:ts(), deleted_at:null });   // 그사이 다른 기기가 먼저 만듦
+  offline = false; (wl.online || []).forEach(f => f()); await tick(60);
+  assert.strictEqual(table.get(key(CD, 'y')).data.n, 5, '늦게 도착한 사본이 먼저 만든 것을 덮지 않음'); assert.deepStrictEqual(seenC.at(-1), [1, 5]);
+  unsubC(); console.log('없을 때만 만들기 통과');
 
   // 불러오는 도중 도착한 실시간 변경이 사라지지 않음 (불러온 결과에는 아직 없는 문서)
   const staffSeen = [];

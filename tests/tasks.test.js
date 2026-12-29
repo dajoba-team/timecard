@@ -171,8 +171,8 @@ needMonth(ym); bootTasks(S.db);
   await ACT.trToggle({ id: task.id });
   assert.strictEqual(taskById(task.id).active, false); assert.strictEqual(todayTasksFor(A).length, 0, '멈춘 지시는 오늘 할 일에서 빠짐');
   await cleanWorkPhotos();
-  assert.deepStrictEqual(cleaned, [['w_', 60]], '60일 지난 업무 사진 정리');
-  await cleanWorkPhotos(); assert.strictEqual(cleaned.length, 1, '하루 한 번만');
+  assert.deepStrictEqual(cleaned, [['w_', 60], ['c_', 30]], '업무 사진 60일·체크리스트 사진 30일 정리');
+  await cleanWorkPhotos(); assert.strictEqual(cleaned.length, 2, '하루 한 번만');
   assert.ok(/휴대폰/.test(statusChips({ status:'done', p:{ inVia:'phone' } })), '기록에 휴대폰 표시');
   console.log('정리 통과');
 

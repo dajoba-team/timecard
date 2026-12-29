@@ -23,6 +23,9 @@ DOCS.staff_secret = []; DOCS.config_secret = [];
 for (const d of DOCS.staff){ const sec = {}; for (const k of ['pin', 'rrn', 'bank']) if (d.data[k] != null){ sec[k] = d.data[k]; } if (Object.keys(sec).length){ d.data = { ...d.data, pin:'moved', rrn:null, bank:null }; DOCS.staff_secret.push({ id:d.id, data:sec }); } }   // 옮긴 자리에는 빈칸 표시
 DOCS.staff_secret[0].data.rrn = '900101-1234567'; DOCS.staff_secret[0].data.bank = { code:'004', acct:'12345678901234', holder:'' };
 for (const d of DOCS.config.filter(d => d.id === 'main')){ const { ownerPin, masterPin, ...rest } = d.data; d.data = { ...rest, ownerPin:null, masterPin:null }; DOCS.config_secret.push({ id:'main', data:{ ownerPin, masterPin:'9999' } }); }
+// v63 체크리스트
+put('checklists', 'opening', { name:'오픈 준비', sort:1, items:[{ id:'O01', role:'B', title:'할 일' }] }); put('checklists', 'rotation', { plans:[{ from:'2026-10-05', order:['x', 'y', 'z'] }] });
+put('months/2026-10/check_days', 'opening_2026-10-31', { checkId:'opening', items:[] }); put('months/2026-10/check_items', 'opening_2026-10-31_O01', { doneBy:'ex-1', photo:'c_1' }); put('months/2026-10/check_swaps', 'k1', { kind:'swap' });
 const SIGN = 'data:image/png;base64,QUJD';
 
 let src = fs.readFileSync(path.join(__dirname, 'chk.js'), 'utf8').replace(/\nboot\(\);\s*$/, '\n');
@@ -31,7 +34,7 @@ S.configRaw = DOCS.config.find(d => d.id === 'main').data; S.cfgSecret = DOCS.co
 S.staffRaw = DOCS.staff.map(d => ({ id:d.id, ...d.data })); S.secrets = new Map(DOCS.staff_secret.map(d => [d.id, d.data])); mergeStaff();
 S.contracts = DOCS.contracts.map(d => ({ id:d.id, ...d.data }));
 S.reports = Object.fromEntries(DOCS.reports.map(d => [d.id, d.data]));
-S.ownerSign = SIGN;
+S.ownerSign = SIGN; S.ck.lists = DOCS.checklists.filter(d => d.id !== 'rotation').map(d => ({ id:d.id, ...d.data })); S.ck.rot = { id:'rotation', ...DOCS.checklists.find(d => d.id === 'rotation').data };
 S.months['2026-11'] = new Map(); S.months['2026-10'] = new Map([['x', {}]]); S.monthLoaded['2026-11'] = true;
 S.ready.staff = true;
 S.db = { doc: () => ({ set: async () => {} }),

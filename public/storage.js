@@ -324,6 +324,10 @@
 
   const rawWrite = async op => {
     if (op.op === "set") return [check(await sb.from(DOCS).upsert({ collection: op.c, id: op.id, data: op.data, deleted_at: null }, { onConflict: "collection,id" }).select(COLS).single())];
+    if (op.op === "create") {   // 없을 때만 만들기 (v63 체크리스트 그날 분장): 이미 있으면 서버 것을 그대로 둠
+      const made = check(await sb.from(DOCS).upsert({ collection: op.c, id: op.id, data: op.data }, { onConflict: "collection,id", ignoreDuplicates: true }).select(COLS));
+      return made.length ? made : check(await sb.from(DOCS).select(COLS).eq("collection", op.c).eq("id", op.id));
+    }
     if (op.op === "update") return [check(await sb.rpc("tc_doc_update", { p_collection: op.c, p_id: op.id, p_patch: op.patch }))];
     return check(await sb.from(DOCS).update({ deleted_at: new Date().toISOString() })
       .eq("collection", op.c).eq("id", op.id).is("deleted_at", null).select(COLS));
@@ -333,6 +337,7 @@
     for (const op of pendOps) {
       if (op.c !== st.c) continue;
       if (op.op === "set") st.rows.set(op.id, { data: op.data, at: LOCAL });
+      else if (op.op === "create") { const cur = st.rows.get(op.id); if (!cur || !cur.data) st.rows.set(op.id, { data: op.data, at: LOCAL }); }
       else if (op.op === "update") { const cur = st.rows.get(op.id); if (cur && cur.data) st.rows.set(op.id, { data: { ...cur.data, ...op.patch }, at: LOCAL }); }
       else st.rows.set(op.id, { data: null, at: LOCAL });
     }
@@ -393,6 +398,7 @@
       return docSnap(id, row ? row.data : null);
     }),
     set: data => write({ op: "set", c, id, data: clean(data) }),
+    create: data => write({ op: "create", c, id, data: clean(data) }),   // 이미 있으면 덮지 않음
     update: patch => write({ op: "update", c, id, patch: clean(patch) }),
     delete: () => write({ op: "delete", c, id }),
     onSnapshot: (next, error) => listen(c, id, next, error),
@@ -439,9 +445,10 @@
   // 사진 번호 앞머리로 폴더를 나눠요 (같은 tc-photos 버킷, 서버 설정 추가 없음)
   //   (없음) 출퇴근 얼굴 사진 → 맨 위       {id}.jpg
   //   w_     업무 보고 사진   → work/     (60일 지나면 사장님 화면이 지움)
+  //   c_     체크리스트 사진  → work/     (30일 지나면 지움, v63. 직원 휴대폰이 읽을 수 있는 폴더라 같이 씀)
   //   r_     지시·공지 참고 사진 → taskref/ (지시를 지울 때 함께 지움)
   // 나중에 직원 계정을 열면 업무 사진은 따로 버킷으로 옮길 수 있게 앞머리로만 구분해 둬요.
-  const FOLDERS = { w_: "work/", r_: "taskref/" };
+  const FOLDERS = { w_: "work/", r_: "taskref/", c_: "work/" };
   const photoPath = id => (FOLDERS[String(id).slice(0, 2)] || "") + id + ".jpg";
   const newId = () => (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(16) + Math.random().toString(16).slice(2)).replace(/-/g, "");
   const assets = {
@@ -481,7 +488,7 @@
       for (let offset = 0; ; offset += PAGE) {
         const { data, error } = await sb.storage.from(PHOTO_BUCKET).list(folder, { limit: PAGE, offset, sortBy: { column: "created_at", order: "asc" } });
         if (error) throw toErr(error, "assets");
-        data.filter(o => o.id && o.name.endsWith(".jpg") && Date.parse(o.created_at) < cut).forEach(o => old.push(folder + "/" + o.name));
+        data.filter(o => o.id && o.name.startsWith(prefix) && o.name.endsWith(".jpg") && Date.parse(o.created_at) < cut).forEach(o => old.push(folder + "/" + o.name));
         if (data.length < PAGE) break;
       }
       for (let i = 0; i < old.length; i += 100) {

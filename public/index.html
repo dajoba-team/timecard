@@ -15,6 +15,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="storage.js"></script>
 <script src="invoice-core.js"></script>
+<script src="check-core.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+KR:wght@400;500;600;700&display=swap">
@@ -1111,6 +1112,29 @@ label.btn{cursor:pointer}
 .iv-busy small{display:block;font-weight:400;color:var(--muted);margin-top:6px}
 .iv-spin{width:34px;height:34px;border-radius:50%;border:4px solid var(--soft);border-top-color:var(--stamp,#2563eb);margin:0 auto 12px;animation:ivsp 1s linear infinite}
 @keyframes ivsp{to{transform:rotate(360deg)}}
+/* 오픈·점심 체크리스트 (v63) */
+.ck,.ckowner{display:grid;gap:14px;min-width:0} .kpanel .ck{text-align:left}
+.ckcard{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;display:grid;gap:10px;min-width:0} .ckcard.all{border-color:var(--green)}
+.ckhead{display:flex;align-items:center;gap:8px;width:100%;border:0;background:none;padding:0;text-align:left;color:var(--ink);font-size:18px} .ckhead b{flex:1;min-width:0;overflow-wrap:anywhere} .ckhead i{font-style:normal;color:var(--muted)}
+.ckbar{height:8px;border-radius:9px;background:var(--soft);overflow:hidden} .ckbar i{display:block;height:100%;background:var(--green);border-radius:9px;transition:width .2s}
+.ckcard h4,.ckgrp h4{margin:4px 0 0;font-size:15px} .ckcard h4 small,.ckgrp h4 small{font-weight:400;color:var(--muted);font-size:13px}
+.ckrows{display:grid;gap:8px} .ckrow{display:flex;align-items:center;gap:10px;width:100%;min-height:56px;padding:10px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);text-align:left;font-size:16px;font-weight:500}
+.ckrow.undone{border-color:var(--stamp)} .ckrow.done{background:var(--soft);border-color:transparent;font-weight:400} .ckrow.done .cktxt{color:var(--muted)} .ckrow.none{border-style:dashed;border-color:var(--red)} .ckrow.fail{border-color:var(--red)} .ckrow.busy{opacity:.7}
+.cktxt{flex:1;min-width:0;overflow-wrap:anywhere;line-height:1.35} .ckside{display:grid;justify-items:end;gap:4px;flex:none;font-size:13px;color:var(--muted)} .ckside .btn{white-space:nowrap} .ckok{color:var(--green);font-weight:600}
+.ckbox{flex:none;width:30px;height:30px;border:2px solid var(--stamp);border-radius:8px;display:grid;place-items:center;font-style:normal;font-size:16px;line-height:1} .ckbox.on{background:var(--green);border-color:var(--green);color:#fff} .ckbox.cam{border-color:transparent;background:var(--stamp-soft);width:38px;height:38px;font-size:20px}
+.ckthumb{flex:none;width:44px;height:44px;padding:0;border:0;border-radius:8px;overflow:hidden;background:var(--line);object-fit:cover} .ckthumb img{width:100%;height:100%;object-fit:cover;display:block} .ckthumb.gone img{display:none}
+.ckredo{margin-bottom:-2px} .ckzone{display:grid;grid-template-columns:1fr 1fr;gap:8px} .ckzone div{background:var(--stamp-soft);border-radius:12px;padding:10px;font-size:14px;overflow-wrap:anywhere} .ckzone small{display:block;color:var(--muted);font-size:12px}
+.ckother{border-top:1px solid var(--line);padding-top:8px;font-size:14px} .ck ul{margin:4px 0 0;padding-left:18px} .ck li{margin:3px 0;overflow-wrap:anywhere}
+.ckform{display:grid;gap:12px;border:2px solid var(--stamp);border-radius:12px;padding:12px;min-width:0} .ckkinds{display:grid;gap:6px;grid-template-columns:repeat(3,1fr)} .ckkinds .btn{padding:8px 4px;white-space:normal;font-size:14px;line-height:1.25} .ckform .hint{margin:0} .ckstep{display:grid;gap:6px}
+.ckpick{display:flex;align-items:center;gap:8px;width:100%;min-height:48px;padding:8px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);text-align:left;font-size:15px} .ckpick.on{border-color:var(--green);background:var(--green-soft)} .ckpick:disabled{opacity:.5} .ckpick .ckbox{width:24px;height:24px;font-size:14px} .ckpick small{flex:none;color:var(--muted)}
+.ckpv{background:var(--soft);border-radius:10px;padding:10px;font-size:15px;display:grid;gap:4px}
+.trseg{margin-bottom:14px;max-width:100%} .trseg button{white-space:normal} .ckbar0{align-items:center} .ckboard,.ckowner .panel{display:grid;gap:12px} .ckowner .panel h3{margin:0;flex-wrap:wrap} .ckpeople{display:flex;flex-wrap:wrap;gap:6px}
+.cktiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:10px;margin-top:8px} .cktile{display:grid;align-content:start;gap:3px;padding:0;border:0;background:none;text-align:left;color:var(--ink);min-width:0} .cktile b{font-size:13px;font-weight:600;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden} .cktile small{color:var(--muted);font-size:12px}
+.ckpic{position:relative;display:grid;place-items:center;aspect-ratio:1;border-radius:10px;overflow:hidden;background:var(--soft);border:2px solid var(--line)} .ckpic img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover} .ckpic.gone img{display:none} .ckpic i{font-style:normal;font-size:24px;opacity:.5} .ckpic em{position:absolute;left:4px;bottom:4px;font-style:normal;font-size:11px;font-weight:700;padding:2px 6px;border-radius:9px;background:var(--card);color:var(--muted)}
+.cktile.wait .ckpic{border-color:var(--amber)} .cktile.wait em{color:var(--amber)} .cktile.ok .ckpic{border-color:var(--green)} .cktile.ok em{color:var(--green)} .cktile.redo .ckpic{border-color:var(--red)} .cktile.redo em{color:var(--red)} .cktile.undone .ckpic{border-style:dashed} .cktile.undone b{color:var(--muted)}
+.ckassign,.ckset{display:flex;flex-wrap:wrap;gap:8px;align-items:center;border-top:1px solid var(--line);padding:8px 0;font-size:14px} .ckassign > span:first-child,.ckset .cktxt{flex:1 1 200px;min-width:0} .ckset .cktxt small{display:block;color:var(--muted)} .ckset.off .cktxt{opacity:.5} .ckbtns{display:flex;gap:4px;flex:none}
+.cklog{border-top:1px solid var(--line);padding-top:8px} .cktable{width:100%;border-collapse:collapse;font-size:14px} .cktable th,.cktable td{border:1px solid var(--line);padding:8px;text-align:center} .cktable th small{display:block;font-weight:400;color:var(--muted)} .cktable tr.today{background:var(--stamp-soft)}
+.ckedit{display:grid;gap:10px;background:var(--soft);border-radius:12px;padding:12px;margin:6px 0} .ckedit textarea{width:100%} .ckedit .f{display:grid;gap:4px;font-size:14px;font-weight:600} .ckedit .f small{font-weight:400;color:var(--muted)} .ckedit .f input,.ckedit .f select,.ckedit .f textarea,.ckview textarea,#ckDate{padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--card);font:inherit;font-weight:400;max-width:100%} .ckview .f{display:grid;gap:4px} .ckview textarea{width:100%} .ckview img.big{max-height:60vh;object-fit:contain} .ckview .ckmove{margin-top:10px;border-top:1px solid var(--line);padding-top:10px}
 </style>
 </head>
 <body>
@@ -1122,6 +1146,7 @@ label.btn{cursor:pointer}
 </div>
 <div id="toasts" aria-live="polite"></div>
 <div id="modal" hidden></div>
+<input type="file" id="ckCam" accept="image/*" capture="environment" tabindex="-1" aria-hidden="true" style="position:fixed;left:-9999px;top:0;opacity:0;width:1px;height:1px">
 
 <script>
 /* ===================== 기본 도구 ===================== */
@@ -1424,6 +1449,29 @@ const VI = {
   '잠시 후 다시 시도해 주세요.':'Vui lòng thử lại sau.', '저장소에 연결되지 않았어요':'Chưa kết nối được máy chủ', '인터넷 연결을 확인하고 새로고침해 주세요.':'Hãy kiểm tra internet rồi tải lại trang.',
   '기록을 불러오는 중이에요…':'Đang tải dữ liệu…', '저장소 응답을 기다리고 있어요. 인터넷 연결을 확인해 주세요.':'Đang chờ máy chủ phản hồi. Hãy kiểm tra kết nối internet.',
   '인터넷이 끊겨 아직 서버에 보내지 못한 기록이 {n}건 있어요. 연결되면 자동으로 보내요. 이 기기를 끄거나 로그아웃하지 마세요.':'Mất internet, còn {n} bản ghi chưa gửi lên máy chủ. Khi có mạng sẽ tự gửi. Đừng tắt máy hoặc đăng xuất.',
+  // 오픈·점심 체크리스트 (v63)
+  '체크리스트를 불러오는 중이에요…':'Đang tải danh sách việc…', '{name}님 체크리스트':'Danh sách việc của {name}', '오픈·점심 체크리스트':'Việc mở cửa · kết thúc trưa',
+  '← 돌아가기':'← Quay lại', '내 할 일':'Việc của tôi', '모두 했어요 👏':'Xong hết rồi 👏',
+  '제가 할게요':'Để tôi làm', '되돌리기':'Hoàn tác', '사장님 확인':'Chủ quán đã xem',
+  '읽고 확인':'Đọc và xác nhận', '구역 {k}':'Khu {k}', '이번 주 내 구역':'Khu của tôi tuần này',
+  '다음 주 내 구역':'Khu của tôi tuần sau', '오늘은 근무가 없는 날이라 내 일이 다른 직원에게 보여요.':'Hôm nay bạn không có ca nên việc của bạn hiện cho người khác làm.', '일 바꾸기':'Đổi việc',
+  '다른 사람 보기':'Xem người khác', '요청 취소':'Hủy yêu cầu', '바꿨어요':'Đã đổi việc',
+  '거절했어요':'Đã từ chối', '요청이 닫혔어요':'Yêu cầu đã đóng', '좋아요':'Đồng ý',
+  '안 할래요':'Không đổi', '닫기':'Đóng', '하나씩 바꾸기':'Đổi việc',
+  '통째로 바꾸기':'Đổi cả phần', '부탁하기':'Nhờ làm giúp', '담당 없는 일을 가져감':'Nhận việc chưa có người làm',
+  '사장님이 배정':'Chủ quán giao', '두 사람이 아직 안 한 일을 모두 맞바꿔요. 오늘 하루만이에요.':'Đổi toàn bộ việc chưa làm của hai người. Chỉ trong hôm nay.', '내 일만 넘겨요. 오늘 하루만이에요.':'Chỉ nhờ làm giúp việc của tôi. Chỉ trong hôm nay.',
+  '내 일과 상대 일을 골라서 바꿔요. 오늘 하루만이에요.':'Chọn việc của tôi và việc của người kia để đổi. Chỉ trong hôm nay.', '누구와 바꿀까요?':'Đổi với ai?', '내가 넘길 일':'Việc tôi đưa',
+  '지금 바꿀 수 있는 사람이 없어요':'Hiện không có ai để đổi', '남은 일이 없어요':'Không còn việc nào', '바꾼 뒤 예상 시간':'Thời gian dự kiến sau khi đổi',
+  '요청 보내기':'Gửi yêu cầu', '내가 넘기는 일':'Việc tôi đưa', '내가 받는 일':'Việc tôi nhận',
+  '내 예상 시간 {a} → {b}':'Thời gian của tôi {a} → {b}', '그사이 끝난 일이 있어요':'Có việc vừa được làm xong', '그사이 담당이 바뀌었어요':'Người phụ trách đã thay đổi',
+  '목록에 없는 일이에요':'Việc này không có trong danh sách', '같은 일이 두 번 들어 있어요':'Một việc bị chọn hai lần', '날짜가 지났어요':'Đã qua ngày',
+  '사진을 보내지 못했어요':'Không gửi được ảnh', '인터넷을 확인하고 [다시 보내기]를 눌러 주세요. 찍은 사진은 그대로 있어요.':'Kiểm tra mạng rồi bấm [Gửi lại]. Ảnh đã chụp vẫn còn.', '오늘 목록에서 빠진 일이에요':'Việc này không còn trong danh sách hôm nay',
+  '이미 끝난 일이에요':'Việc này đã xong', '이미 담당이 있어요':'Đã có người phụ trách', '다른 사람이 먼저 가져갔어요':'Người khác đã nhận trước',
+  '내 할 일을 모두 보냈어요 👏':'Bạn đã gửi hết việc 👏', '사장님이 사진을 확인해요.':'Chủ quán sẽ xem ảnh.', '되돌렸어요':'Đã hoàn tác',
+  '다시 할 일로 돌아왔어요':'Việc đã quay lại danh sách', '바꿀 사람을 골라 주세요':'Hãy chọn người để đổi', '두 사람 모두 남은 일이 있어야 해요':'Cả hai người đều phải còn việc',
+  '넘길 일을 골라 주세요':'Hãy chọn việc để đưa', '받을 일을 골라 주세요':'Hãy chọn việc để nhận', '이미 요청을 기다리는 일이 있어요':'Có việc đang chờ trả lời yêu cầu khác',
+  '요청을 보냈어요':'Đã gửi yêu cầu', '상대가 [좋아요]를 누르면 바뀌어요.':'Sẽ đổi khi người kia bấm [Đồng ý].', '바꿀 수 없어서 요청을 닫았어요':'Không đổi được nên đã đóng yêu cầu',
+  '오늘 하루만 바뀌어요.':'Chỉ đổi trong hôm nay.', '요청을 취소했어요':'Đã hủy yêu cầu',
 };
 const VI_DAYS = ['Chủ nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy'];
 const VI_DAYS_S = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
@@ -1583,7 +1631,7 @@ async function pushOn(){
   return pushSubscribe(me.id, me.name, 'pushId');
 }
 // 사장님 휴대폰 알림 (v48): push_subs/owner_{기기} — 슬랙과 같은 알림 + 직원 메시지
-const OPUSH_EV = [['notyet', '⏰ 미출근 (지각 의심)'], ['in', '출근'], ['out', '퇴근'], ['report', '📷 업무 보고 도착'], ['due', '⌛ 업무 마감 지남'], ['ot', '⏱ 추가근무 요청·보고'], ['shift', '📅 근무 바꾸기·휴무 (처리할 때까지 다시)'], ['msg', '💬 직원 메시지'], ['pay', '📮 매월 1일 급여 내역 준비·보냄'], ['invpay', '💸 매월 1일 식자재 결제일']];
+const OPUSH_EV = [['notyet', '⏰ 미출근 (지각 의심)'], ['in', '출근'], ['out', '퇴근'], ['report', '📷 업무 보고 도착'], ['check', '✅ 체크리스트 확인 요청'], ['due', '⌛ 업무 마감 지남'], ['ot', '⏱ 추가근무 요청·보고'], ['shift', '📅 근무 바꾸기·휴무 (처리할 때까지 다시)'], ['msg', '💬 직원 메시지'], ['pay', '📮 매월 1일 급여 내역 준비·보냄'], ['invpay', '💸 매월 1일 식자재 결제일']];
 const myOwnerSub = () => { const id = store.get('pushIdOwner'); return id ? S.pushSubs.find(s => s.id === id && s.staffId === 'owner') : null; };
 function ownerPushBar(){
   const o = cfg().opush, n = pushSubsOf('owner').length, mine = typeof Notification !== 'undefined' && Notification.permission === 'granted' && myOwnerSub();
@@ -2130,7 +2178,7 @@ function render(force){
    - 사장님 화면: 처음 = 현황 탭. 뒤로 = 바로 전에 보던 탭·화면 (최근 30개 기억).
    - 휴대폰·브라우저의 뒤로 가기 버튼도 같은 동작 (앱이 바로 닫히지 않게). */
 const NAV_KEEP = /^(staff:|config$|punch:|cview:|cedit:|cbiz$|csign$|report:)/;   // 뒤로 갈 때 다시 열 수 있는 화면
-const navSnap = () => (normTab(), { tab:S.tab, editing: S.editing && NAV_KEEP.test(S.editing) ? S.editing : null, recSub:S.recSub, viewDate:S.viewDate, month:S.month, year:S.year });
+const navSnap = () => (normTab(), { tab:S.tab, editing: S.editing && NAV_KEEP.test(S.editing) ? S.editing : null, recSub:S.recSub, viewDate:S.viewDate, month:S.month, year:S.year, trSub:S.trSub });
 let navLast = null, navRestoring = false;
 S.navStack = [];
 function trackNav(){
@@ -2144,7 +2192,7 @@ function atHome(){
   if (S.mode === 'owner') return !S.unlocked || (S.tab === 'now' && !S.editing);
   const k = S.kiosk, P = S.phone;
   if (k.step !== 'list') return false;
-  if (S.mode === 'phone') return !P.open && P.tab === 'tasks' && !(P.pickId && !P.staffId);
+  if (S.mode === 'phone') return !P.open && P.tab === 'tasks' && !S.ck.form && !(P.pickId && !P.staffId);
   return true;
 }
 function navBar(){
@@ -2182,6 +2230,8 @@ function navBack(){
   if (k.busy || P.busy) return;
   if (k.step === 'photo'){ stopCam(); Object.assign(k, { step:'action', cam:'', camErr:'', at:Date.now() }); return render(true); }   // 사진 → 출근·퇴근 단추
   if (k.step === 'outwarn'){ k.step = 'action'; k.at = Date.now(); return render(true); }   // 안 보낸 보고 안내 → 퇴근 단추
+  if (S.ck.form){ S.ck.form = null; return render(true); }   // 일 바꾸기 입력 → 체크리스트 (v63)
+  if (k.step === 'check') return ACT.ckBack();
   if (k.step !== 'list') return navHome();   // 번호·도장·공지 확인·계약서: 처음으로 (저장한 건 그대로)
   if (S.mode === 'phone'){
     if (P.open) return ACT.phBack();
@@ -2202,7 +2252,7 @@ function renderTop(){
   $('#top').innerHTML = `
     <button type="button" class="brand" data-act="navHome" title="처음 화면으로" aria-label="${esc(c.storeName)} · 처음 화면으로"><span class="mark">IN</span><div><b>${esc(c.storeName)}</b><small>${S.mode === 'kiosk' ? TV('출퇴근 화면') : S.mode === 'phone' ? TV('직원 휴대폰') : '사장님 화면'}</small></div></button>
     ${owner ? `<h1 class="ptitle">${esc((TABS.find(t => t[0] === S.tab) || TABS[0])[1])}</h1>` : ''}
-    ${owner ? `<nav class="tabs">${tabList().map(([k, l]) => { const n = k === 'now' ? att : k === 'msg' ? msgUnreadOwner() : k === 'tasks' && S.ready.tasks ? trWaiting().length : 0; return `<button data-act="tab" data-v="${k}" class="${S.tab === k ? 'on' : ''}" title="끌어서 순서 바꾸기">${l}${n ? `<i class="badge">${n}</i>` : ''}</button>`; }).join('')}</nav>` : ''}
+    ${owner ? `<nav class="tabs">${tabList().map(([k, l]) => { const n = k === 'now' ? att : k === 'msg' ? msgUnreadOwner() : k === 'tasks' && S.ready.tasks ? trWaiting().length + ckWaitLists().reduce((t, st) => t + st.wait, 0) : 0; return `<button data-act="tab" data-v="${k}" class="${S.tab === k ? 'on' : ''}" title="끌어서 순서 바꾸기">${l}${n ? `<i class="badge">${n}</i>` : ''}</button>`; }).join('')}</nav>` : ''}
     ${S.mode !== 'owner' ? `${langSwitch()}${isPhoneAcct() ? '' : `<button class="ghost" data-act="toOwner">${TV('사장님 화면')}</button>`}` : `<button class="ghost" data-act="toKiosk">${deviceMode() === 'phone' ? '직원 휴대폰 화면으로' : '출퇴근 화면으로'}</button>`}`;
   document.documentElement && (document.documentElement.lang = isVi() ? 'vi' : 'ko');
   const cl = typeof document !== 'undefined' && document.body && document.body.classList;   // v49: 사장님 화면 = 왼쪽 메뉴, 휴대폰 = 아래 탭 (CSS용)
@@ -2351,9 +2401,11 @@ function kioskView(){
       body = (pr.length ? `<div class="shbox hot" style="text-align:left">${BI(`🙋 <b>${esc(pr[0].fromName || shName(pr[0].from))}</b>님이 ${dLabel(pr[0].date)[0]} 근무를 바꿔 달라고 해요${pr.length > 1 ? ` (외 ${pr.length - 1}건)` : ''}`, `🙋 <b>${esc(pr[0].fromName || shName(pr[0].from))}</b> nhờ đổi ca ${dLabel(pr[0].date)[1]}${pr.length > 1 ? ` (+${pr.length - 1})` : ''}`)}<button class="btn pri" data-act="shOpen">${BI('확인하기', 'Xem')}</button></div>` : '') + body
         + `<button class="linkbtn" data-act="shOpen">${BI('📅 근무표 · 근무 바꾸기 · 휴무 신청', '📅 Lịch làm · Đổi ca · Xin nghỉ')}</button>`;   // 신청 단추 3개는 근무표 화면 안에만 (v47.5, 대표님)
     }
+    if (!k.master && ckStaffPanel(st)){ const n = ckLeft(st), asks = ckAsks(st).length; body = `<button class="bigbtn ghost sm" data-act="ckOpen">✅ ${T('오픈·점심 체크리스트')}${n ? ` <span class="chip amber">${n}</span>` : ''}${asks ? ' <span class="rdot" aria-label="새 요청"></span>' : ''}</button>` + body; }   // v63
     if (!k.master){ body = msgHomeCard(st) + body + `<button class="linkbtn" data-act="msgOpen">${BI('💬 사장님께 메시지', '💬 Nhắn cho chủ quán')}</button>`; }   // 1:1 메시지 (v48)
     return clock + `<div class="kpanel"><h2>${TV('{name}님', { name:st.name })}</h2>${k.master ? `<p><span class="chip amber">${TV('사장님 마스터 번호로 들어왔어요 · 대리 입력으로 기록돼요')}</span></p>` : ''}${body}${mySummary(st)}<button class="linkbtn" data-act="kCancel">${T('처음으로')}</button></div>`;
   }
+  if (k.step === 'check') return clock + `<div class="kpanel wide"><h2>${T('{name}님 체크리스트', { name:st.name })}</h2>${ckStaffPanel(st) || `<p>${T('오늘 할 일이 없어요')}</p>`}<button class="linkbtn" data-act="ckBack">${T('← 돌아가기')}</button></div>`;   // v63
   if (k.step === 'msg') return clock + `<div class="kpanel wide"><h2>${BI('💬 사장님과 메시지', '💬 Tin nhắn với chủ quán')}</h2>${staffChatPanel(st)}<button class="linkbtn" data-act="msgBack">${BI('← 돌아가기', '← Quay lại')}</button></div>`;   // v48
   if (k.step === 'sched') return clock + `<div class="kpanel wide shpanel"><h2>${BI('📅 근무표', '📅 Lịch làm việc')}</h2>${shStaffPanel(st)}<button class="linkbtn" data-act="shBack">${BI('← 돌아가기', '← Quay lại')}</button></div>`;   // v47
   if (k.step === 'contract'){ const html = kioskContract(st); if (html) return html; resetKiosk(); return kioskView(); }
@@ -2404,7 +2456,7 @@ function resetKiosk(){
   stopCam();
   if (S.kiosk.photoUrl) URL.revokeObjectURL(S.kiosk.photoUrl);
   Object.assign(S.kiosk, { step:'list', staffId:null, pin:'', err:'', result:null, busy:false, kind:null, cam:'', camErr:'', photoUrl:null, master:false, contractId:null, nextStep:null, geoP:null, didIn:false, preOk:[], afterNotice:null, afterWarn:null });
-  S.otForm = null; S.reactDraft = null; S.thForm = null;
+  S.otForm = null; S.reactDraft = null; S.thForm = null; S.ck.form = null; if (S.mode === 'kiosk') ckClearShots();
   if (S.join?.err) S.join = null;
   S.kiosk.phoneOpt = false;   // 1회용 연결 코드를 못 받았으면 다음에 다시 시도   // 쓰다 만 추가근무 요청·축하 반응·고마워요는 버림 (잠시 뒤 처음 화면으로 돌아갈 때 포함)
   if (S.editing === 'ot' || S.editing === 'react' || S.editing === 'thanks') S.editing = null;
@@ -2432,8 +2484,8 @@ function buildFeed(today, now){
   return items.sort((a, b) => b.t - a.t);
 }
 // 슬랙 알림 종류 (서버 함수 tc-notyet-check가 보냄). config/main slack.ev에 켜기·끄기, 없으면 모두 켜짐
-const SLACK_EV = [['notyet','미출근 (지각)'],['in','출근'],['out','퇴근'],['report','업무 보고 도착'],['due','업무 마감 지남'],['ot','추가근무 요청·보고'],['shift','근무 바꾸기·휴무 (처리할 때까지 다시 알림)'],['msg','직원 메시지']];
-const slackEv = () => ({ notyet:true, in:true, out:true, report:true, due:true, ot:true, shift:true, msg:true, ...(cfg().slack.ev || {}) });
+const SLACK_EV = [['notyet','미출근 (지각)'],['in','출근'],['out','퇴근'],['report','업무 보고 도착'],['check','체크리스트 확인 요청'],['due','업무 마감 지남'],['ot','추가근무 요청·보고'],['shift','근무 바꾸기·휴무 (처리할 때까지 다시 알림)'],['msg','직원 메시지']];
+const slackEv = () => ({ notyet:true, in:true, out:true, report:true, check:true, due:true, ot:true, shift:true, msg:true, ...(cfg().slack.ev || {}) });
 function slackBar(){   // 현황 탭의 슬랙 알림 칸 (직원이 없을 때도 보여서 시험 알림을 먼저 해 볼 수 있게)
   const k = cfg().slack, ev = slackEv();
   return `<div class="alertbar mailbar ${k.on ? 'on' : ''}" id="slackBar">
@@ -2480,7 +2532,7 @@ function nowView(){
   const order = { notyet:0, working:1, upcoming:2, done:3, extra:3, absent:0, noout:1, leave:4, off:5 };
   rows.sort((a, b) => (order[a.r.status] ?? 9) - (order[b.r.status] ?? 9));
   // v49 디자인 A: 승인·확인이 필요한 것만 ‘처리할 일’ 한 상자에, 알림 켜고 끄기는 맨 아래 ‘알림 설정’(접기)
-  const todo = [reportReminder(), otReminder(), msgReminderOwner(), shReminder(), strikeReminder()].join('').trim();
+  const todo = [ckReminder(), reportReminder(), otReminder(), msgReminderOwner(), shReminder(), strikeReminder()].join('').trim();
   const m0 = cfg().mail, ntf = `<div class="alertbar">
     <span>${S.sound ? '🔔 <b>소리 알림 켜짐</b>' : '이 화면을 켜 두면 직원이 출근·퇴근할 때, 그리고 <b>정해진 시간이 지나도 출근하지 않으면</b> 알림이 떠요.'}</span>
     <span class="spacer"></span>
@@ -3875,7 +3927,7 @@ async function readAllPunches(onStep, kind = 'punches'){   // kind: 'punches' �
   for (let i = 0; i < months.length; i++){
     const ym = months[i];
     onStep?.(i + 1, months.length);
-    const snap = await S.db.collection(`months/${ym}/${kind}`).limit(1000).get();
+    const snap = await S.db.collection(`months/${ym}/${kind}`).limit(kind === 'check_items' ? 5000 : 1000).get();   // 체크리스트 완료는 하루 최대 57건
     if (snap.docs.length) out[ym] = snap.docs.map(d => ({ id:d.id, ...d.data() }));
   }
   return out;
@@ -3955,12 +4007,14 @@ const BACT = {
     try {
       const punches = await readAllPunches(step);
       const taskReports = await readAllPunches(null, 'task_reports');   // 업무 사진 보고 (사진은 번호만)
+      const checks = {}; for (const kind of ['check_days', 'check_items', 'check_swaps']) checks[kind] = await readAllPunches(null, kind);   // 체크리스트 (v63)
       const data = {
         app:'가게 타임카드 백업', format:1, exportedAt:new Date().toISOString(), store: cfg().storeName,
         config: S.config, ownerSign: S.ownerSign || '', staff: S.staff, punches, contracts: S.contracts, reports: S.reports,
         extra:{ tasks: S.tasks, task_reads: [...S.treads].map(([id, r]) => ({ id, ...r })), task_reports: taskReports,
           ot: [...S.ots].map(([id, r]) => ({ id, ...r })), awards: Object.entries(S.awards).map(([id, r]) => ({ id, ...r })), praise: S.praise, award_reacts: [...S.reacts].map(([id, r]) => ({ id, ...r })),
-          badges: [...S.badges].map(([id, r]) => ({ id, ...r })), thanks: [...S.thanks].map(([id, r]) => ({ id, ...r })) },
+          badges: [...S.badges].map(([id, r]) => ({ id, ...r })), thanks: [...S.thanks].map(([id, r]) => ({ id, ...r })),
+          checklists: [...S.ck.lists, ...(S.ck.rot ? [S.ck.rot] : [])], ...checks },
         counts:{ staff: S.staff.length, punches: Object.values(punches).reduce((t, a) => t + a.length, 0), months: Object.keys(punches).length, contracts: S.contracts.length,
           tasks: S.tasks.length, task_reports: Object.values(taskReports).reduce((t, a) => t + a.length, 0) },
         note:'사진 파일은 포함되지 않았어요 (기록의 inPhoto/outPhoto는 사진 번호).'
@@ -4155,10 +4209,10 @@ async function markRead(taskId, staffId){
 }
 
 // ----- 사진: 줄이기·시각/이름/업무 새기기 (긴 변 1280px, JPEG 0.82 — 시험판과 같음) -----
-async function toJpeg(file, label){
+async function toJpeg(file, label, { max = 1280, q = .82 } = {}){   // 체크리스트 사진(v63)은 장수가 많아 더 작게
   const im = await loadImage(file), t0 = Date.now();
   const w0 = im.width || im.naturalWidth, h0 = im.height || im.naturalHeight;
-  const sc = Math.min(1, 1280 / Math.max(w0, h0)), w = Math.round(w0 * sc), h = Math.round(h0 * sc);
+  const sc = Math.min(1, max / Math.max(w0, h0)), w = Math.round(w0 * sc), h = Math.round(h0 * sc);
   const c = document.createElement('canvas'); c.width = w; c.height = h;
   const g = c.getContext('2d'); g.drawImage(im, 0, 0, w, h);
   if (label){
@@ -4174,7 +4228,7 @@ async function toJpeg(file, label){
     while (fs > u * 0.5 && g.measureText(label).width > w - u * 1.4){ fs -= u * 0.05; g.font = `600 ${Math.round(fs)}px "Noto Sans KR", sans-serif`; }
     g.fillText(label, u * 0.7, h - u * 0.9);
   }
-  const blob = await new Promise((res, rej) => c.toBlob(b => b ? res(b) : rej(new Error('blob')), 'image/jpeg', 0.82));
+  const blob = await new Promise((res, rej) => c.toBlob(b => b ? res(b) : rej(new Error('blob')), 'image/jpeg', q));
   return { blob, url: URL.createObjectURL(blob), old: !!(file.lastModified && t0 - file.lastModified > 10 * 60000) };   // 찍은 지 10분 넘은 사진 = 앨범 사진일 수 있음
 }
 async function uploadWork(blob, prefix){
@@ -4193,15 +4247,16 @@ async function cleanWorkPhotos(){
   try {
     const a = await getAssets();
     if (!a?.cleanOld) return;
-    const n = await a.cleanOld('w_', WORK_PHOTO_DAYS);
+    const n = await a.cleanOld('w_', WORK_PHOTO_DAYS) + await a.cleanOld('c_', CK_PHOTO_DAYS);
     store.set('workClean', todayStr());
-    if (n) console.info(`[업무 사진] ${WORK_PHOTO_DAYS}일 지난 사진 ${n}장을 지웠어요`);
+    if (n) console.info(`[업무 사진] 보관 기간이 지난 사진 ${n}장을 지웠어요`);
   } catch (e){ console.warn('work photo clean', e); }
   finally { workCleanBusy = false; }
 }
 
 // ----- 사장님 화면: 업무 보고 탭 -----
-function tasksView(){
+function tasksView(){ return trSeg() + (trSubNow() === 'check' && ckCore() ? ckOwnerView() : trReportView()); }   // v63: 체크리스트 | 사진 보고
+function trReportView(){
   if (!S.ready.tasks || !S.ready.staff) return loadingNote();
   const ds = S.trDate, today = todayStr();
   needTR(ymOf(ds));
@@ -4668,18 +4723,19 @@ function phoneView(){
   if (!me || me.active === false) return `<div class="phone">${phoneConnect()}</div>`;
   if (k.step !== 'list') return kioskView();
   if (P.open) return `<div class="phone tr">${phoneTask(me, taskById(P.open))}</div>`;
-  const ds = todayStr(), mine = mineAll(me), todo = todayTasksFor(me), unread = unreadFor(me).length;
+  const ds = todayStr(), mine = mineAll(me), todo = todayTasksFor(me), unread = unreadFor(me).length, ckPanel = ckStaffPanel(me), nTodo = todo.length + ckLeft(me);
   const lab = { ok:'사장님 확인 완료', sent:'보냄 · 확인 기다리는 중', redo:'다시 해 주세요', late:'마감 지남 · 지금 보내기', todo:'사진 보내기 전' };
   const short = s => s.length > 60 ? s.slice(0, 60) + '…' : s;
   return `<div class="phone tr">
     <div class="phead"><span class="mark">IN</span><div><b>${TV('{name}님', { name:me.name })}</b><div class="small muted">${me.position ? `${esc(me.position)} · ` : ''}${fmtDateK(ds)}</div></div><button class="linkbtn" data-act="phSwitch">${TV('다른 사람')}</button></div>
+    ${P.tab === 'tasks' && ckPanel ? phonePunchCard(me) + ckPanel : ''}
     ${pinBoard(me)}
-    ${(phoneHeartbeat(me), '')}${installCard()}${P.tab === 'msg' ? '' : msgHomeCard(me)}${pushCard(me)}${phonePunchCard(me)}${P.tab === 'sched' ? '' : shHomeCard(me)}
+    ${(phoneHeartbeat(me), '')}${installCard()}${P.tab === 'msg' ? '' : msgHomeCard(me)}${pushCard(me)}${P.tab === 'tasks' && ckPanel ? '' : phonePunchCard(me)}${P.tab === 'sched' ? '' : shHomeCard(me)}
     ${(() => { const w = warnPending(me); return w ? warnPopup(w) : ''; })()}
     ${otKioskBit(me) || otStaffLine(me)}
     ${myScoreCard(me)}
     <div class="ptabs" role="tablist">
-      <button role="tab" aria-selected="${P.tab === 'tasks'}" data-act="phTab" data-v="tasks">${TV('오늘 할 일')} ${todo.length ? `(${todo.length})` : ''}</button>
+      <button role="tab" aria-selected="${P.tab === 'tasks'}" data-act="phTab" data-v="tasks">${TV('오늘 할 일')} ${nTodo ? `(${nTodo})` : ''}${ckAsks(me).length ? ' <span class="rdot" aria-label="새 요청"></span>' : ''}</button>
       <button role="tab" aria-selected="${P.tab === 'notices'}" data-act="phTab" data-v="notices">${TV('공지')} ${unread ? '<span class="rdot" aria-label="안 읽음"></span>' : ''}</button>
       ${cfg().shift.on ? `<button role="tab" aria-selected="${P.tab === 'sched'}" data-act="phTab" data-v="sched">${LV('📅 근무표', '📅 Lịch')} ${shPeerFor(me).length ? '<span class="rdot" aria-label="새 요청"></span>' : ''}</button>` : ''}
       <button role="tab" aria-selected="${P.tab === 'msg'}" data-act="phTab" data-v="msg">${LV('💬 사장님', '💬 Chủ quán')} ${msgUnreadStaff(me.id) || msgOpenTasks(me.id).length ? '<span class="rdot" aria-label="새 메시지"></span>' : ''}</button>
@@ -4687,7 +4743,7 @@ function phoneView(){
     ${P.tab === 'msg' ? staffChatPanel(me) : P.tab === 'sched' && cfg().shift.on ? `<div class="shpanel">${shStaffPanel(me)}</div>` : P.tab === 'tasks'
       ? (todo.length ? todo.map(t => { const x = trStatus(t, me, ds), [cls] = TR_STATUS[x.s], n = t.minPhotos || 1, sent = x.r?.sentAt ? fmtT(x.r.sentAt) : '';
           return `<button class="pcard" data-act="phOpen" data-id="${esc(t.id)}"><div class="ttop"><b>${taskTitle(t)}</b><span class="chip ${cls}">${TV(lab[x.s])}</span></div><div class="sub">${BI(esc(`${t.due ? `${t.due}까지 · ` : ''}사진 ${n}장 이상${sent ? ` · ${sent} 보냄` : ''}`), esc(`${t.due ? `trước ${t.due} · ` : ''}ít nhất ${n} ảnh${sent ? ` · đã gửi ${sent}` : ''}`))}</div>${x.s === 'redo' && x.r.ownerNote ? `<div class="quote red">${ownerNoteHtml(x.r)}</div>` : ''}</button>`; }).join('')
-        : `<div class="empty"><b>${T('오늘 할 일이 없어요')}</b>${T('사장님이 사진 보고 업무를 보내면 여기에 떠요.')}</div>`)
+        : ckPanel ? '' : `<div class="empty"><b>${T('오늘 할 일이 없어요')}</b>${T('사장님이 사진 보고 업무를 보내면 여기에 떠요.')}</div>`)
       : (mine.length ? mine.map(t => `<button class="pcard" data-act="phOpen" data-id="${esc(t.id)}"><div class="ttop"><b>${taskTitle(t)}</b>${isRead(t, me) ? '' : '<span class="rdot" aria-label="안 읽음"></span>'}<span class="chip ${t.kind === 'task' ? 'blue' : 'faint'}">${TV(t.kind === 'task' ? '사진 보고' : '공지')}</span></div>${t.body || t.bodyVi ? `<div class="sub">${esc(short(isVi() && t.bodyVi ? t.bodyVi : t.body))}</div>` : ''}</button>`).join('')
         : `<div class="empty"><b>${T('공지가 없어요')}</b></div>`)}
   </div>`;
@@ -4862,7 +4918,7 @@ const TRACT = {
   },
   pushOn(){ return pushOn(); },
   pushTest(){ return pushTestSend(S.phone.staffId); },
-  phSwitch(){ const pid = store.get('pushId'); if (pid){ S.db?.doc('push_subs/' + pid).delete().catch(() => {}); store.del('pushId'); }   // 다른 사람으로 바꾸면 이 휴대폰 알림도 끊음 (v46)
+  phSwitch(){ S.ck.form = null; ckClearShots(); const pid = store.get('pushId'); if (pid){ S.db?.doc('push_subs/' + pid).delete().catch(() => {}); store.del('pushId'); }   // 다른 사람으로 바꾸면 이 휴대폰 알림도 끊음 (v46)
     clearShots(); Object.assign(S.phone, { staffId:null, pickId:null, open:null, pin:'', err:'', step:'' }); store.del('phoneStaff'); S.editing = null; resetKiosk(); render(true); },
   phTab(d){ S.phone.tab = d.v; if (d.v === 'msg' && S.phone.staffId) msgMarkRead(S.phone.staffId, 'owner'); render(true); if (d.v === 'msg') setTimeout(() => { const t = $('#mthread'); if (t) t.scrollTop = t.scrollHeight; }, 30); },
   phOpen(d){
@@ -5956,6 +6012,495 @@ function seasonFx(theme){
   }).join('');
   document.body.appendChild(el);
 }
+
+/* ===================== 오픈·점심 체크리스트 (v63) =====================
+   세 구역(A·B·C)을 직원 3명이 나눠 맡고, 할 일마다 '사진 찍어 보내기' → 사장님이 한 화면에서 모아 보고 확인. 계산은 check-core.js (CheckCore)
+   저장 (tc_docs)
+     checklists/{opening|lunch}   기본 분장 · checklists/rotation 청소 순번 { plans:[{ from, start, order[3], on }] }   (직원 휴대폰 공용 계정은 읽기만: supabase/006_checklists.sql)
+     months/{YYYY-MM}/check_days/{목록}_{날짜}          그날 처음 누를 때의 분장 사본 + checkedAt(사장님 점검). 이미 있으면 안 덮음(create)
+     months/{YYYY-MM}/check_items/{목록}_{날짜}_{일}    완료 { doneBy, doneAt, photo, round, okRound, redoRound, ownerNote }
+     months/{YYYY-MM}/check_swaps/{id}                  바꾸기 { kind:swap|all|give|claim|owner, from, to, give[], take[], createdAt, okAt|noAt|cancelAt }
+   지금 담당 = 그날 분장 사본 + 수락된 바꾸기를 okAt 순서로 적용 (저장하지 않고 늘 계산) */
+const CK_PHOTO_DAYS = 30;   // 체크리스트 사진 보관 (하루 최대 57장이라 업무 보고 사진보다 짧게)
+const ckCore = () => (typeof window !== 'undefined' && window.CheckCore) || (typeof CheckCore !== 'undefined' ? CheckCore : null);
+Object.assign(S, { trSub:'', ck:{ lists:[], rot:null, ready:false, days:{}, items:{}, swaps:{}, got:{}, subs:{}, form:null, fold:{}, others:{}, busy:{}, shots:{}, date:'', filter:'all', edit:null, rotForm:null, setOpen:false, delAsk:'', view:null } });
+const ckNow = () => ckCore().kstDay(Date.now());   // 한국시간 오늘
+const ckKey = (checkId, ds, itemId) => `${checkId}_${ds}${itemId ? '_' + itemId : ''}`;
+const ckRef = (ds, kind, id) => S.db.collection(`months/${ymOf(ds)}/${kind}`).doc(id);
+const ckList = id => S.ck.lists.find(l => l.id === id);
+const ckVia = () => S.mode === 'phone' ? 'phone' : S.mode === 'owner' ? 'owner' : 'tablet';
+const ckLoaded = ds => S.ck.ready && (S.ck.got[ymOf(ds)] || 0) >= 3;
+
+// ----- 불러오기 -----
+function needCK(ym){
+  if (!S.db || S.ck.subs[ym]) return;
+  S.ck.subs[ym] = true;
+  for (const [kind, box] of [['check_days', 'days'], ['check_items', 'items'], ['check_swaps', 'swaps']]){
+    let first = true;
+    const got = () => { if (first){ first = false; S.ck.got[ym] = (S.ck.got[ym] || 0) + 1; } scheduleRender(); };
+    S.ck[box][ym] = S.ck[box][ym] || new Map();
+    S.db.collection(`months/${ym}/${kind}`).onSnapshot(s => { S.ck[box][ym] = new Map(s.docs.map(d => [d.id, { id:d.id, ...d.data() }])); got(); }, e => console.warn(kind, ym, e));
+  }
+}
+function bootChecks(db){
+  if (!ckCore()) return;
+  db.collection('checklists').onSnapshot(s => {
+    const all = s.docs.map(d => ({ id:d.id, ...d.data() }));
+    S.ck.rot = all.find(x => x.id === 'rotation') || null;
+    S.ck.lists = all.filter(x => x.id !== 'rotation' && Array.isArray(x.items)).sort((a, b) => (a.sort || 9) - (b.sort || 9) || (a.id < b.id ? -1 : 1));
+    S.ck.ready = true; scheduleRender();
+  }, e => console.warn('checklists', e));
+  needCK(ymOf(ckNow()));
+}
+
+// ----- 계산 -----
+// 그날 나온 사람인지: 휴무 처리면 아님, 근무표(근무 바꾸기 반영)에 있거나 이미 출근했으면 나온 것
+function ckHere(sid, ds){
+  const st = sid && staffById(sid); if (!st || st.active === false) return false;
+  const p = getPunch(sid, ds); if (p?.kind === 'leave') return false;
+  return !!(p && p.in) || !!schedFor(st, ds, p);
+}
+// 한 목록의 하루 상태. 아직 아무도 시작 안 했으면 지금 기본 분장으로 미리 보여 주고(started:false), 지난 날은 사본이 있을 때만
+function ckState(checkId, ds){
+  const C = ckCore(); if (!C) return null;
+  const ym = ymOf(ds), list = ckList(checkId), saved = S.ck.days[ym]?.get(ckKey(checkId, ds));
+  const day = saved && saved.items ? saved : (ds >= ckNow() && C.appliesOn(list, ds) ? C.makeDay(list, S.ck.rot, ds) : null);
+  if (!day || !day.items.length) return null;
+  const dones = {}, box = S.ck.items[ym];
+  for (const i of day.items){ const d = box?.get(ckKey(checkId, ds, i.id)); if (d && d.doneBy) dones[i.id] = d; }
+  const swaps = [...(S.ck.swaps[ym]?.values() || [])].filter(r => r.checkId === checkId && r.date === ds);
+  const R = C.replay(day, swaps, dones), st = { checkId, ds, day, started: day === saved, dones, swaps, ...R };
+  st.done = i => C.isDone(dones[i.id]); st.redo = i => C.isRedo(dones[i.id]); st.ok = i => C.isOk(dones[i.id], day);
+  st.free = i => !st.done(i) && !ckHere(R.holder[i.id], ds);
+  st.total = day.items.length; st.n = day.items.filter(st.done).length;
+  st.wait = day.items.filter(i => st.done(i) && !st.ok(i)).length;
+  st.pending = ds === ckNow() ? swaps.filter(r => C.statusOf(r) === 'peer' && !C.whyNot(r, R.holder, dones)) : [];   // 아직 살아 있는 요청 (그사이 끝났거나 담당이 달라진 것은 빠짐)
+  st.locked = new Set(st.pending.flatMap(r => [...(r.give || []), ...(r.take || [])]));
+  return st;
+}
+const ckDayStates = ds => { const ids = new Set(S.ck.lists.map(l => l.id)); for (const d of S.ck.days[ymOf(ds)]?.values() || []) if (d.date === ds) ids.add(d.checkId); return [...ids].map(id => ckState(id, ds)).filter(Boolean); };
+const ckMine = (st, sid) => st.day.items.filter(i => st.done(i) ? st.dones[i.id].doneBy === sid : st.holder[i.id] === sid && !st.free(i));
+const ckLeft = me => me && ckCore() && ckLoaded(ckNow()) ? ckDayStates(ckNow()).reduce((n, st) => n + ckMine(st, me.id).filter(i => !st.done(i)).length, 0) : 0;
+const ckAsks = me => me && ckCore() && ckLoaded(ckNow()) ? ckDayStates(ckNow()).flatMap(st => st.pending.filter(r => r.to === me.id).map(r => ({ st, r }))) : [];
+const ckWaitLists = () => ckCore() && ckLoaded(ckNow()) ? ckDayStates(ckNow()).filter(st => st.wait) : [];
+const ckName = d => BI(esc(d.name), esc(d.nameVi || d.name));
+const ckMin = n => LV(`${n}분`, `${n} phút`);
+const ckRole = (day, key) => { const r = day.roles.find(x => x.key === key); return r ? LV(esc(r.label), esc(r.labelVi || r.label)) : ''; };
+const ckItem = (st, id) => st.day.items.find(i => i.id === id);
+const CK_WHY = { done:'그사이 끝난 일이 있어요', moved:'그사이 담당이 바뀌었어요', gone:'목록에 없는 일이에요', dup:'같은 일이 두 번 들어 있어요', late:'날짜가 지났어요' };
+const CK_KIND = { swap:['🔄', '하나씩 바꾸기'], all:['🔁', '통째로 바꾸기'], give:['🙏', '부탁하기'], claim:['🙋', '담당 없는 일을 가져감'], owner:['👤', '사장님이 배정'] };
+
+// ----- 직원 화면 (휴대폰 '오늘 할 일' 위쪽 · 태블릿 이름→번호 뒤) -----
+function ckRow(st, i, me){
+  const d = st.dones[i.id], key = ckKey(st.checkId, st.ds, i.id), busy = S.ck.busy[key], shot = S.ck.shots[key], data = `data-ck="${esc(st.checkId)}" data-id="${esc(i.id)}"`;
+  const title = `<span class="cktxt">${taskTitle(i)}</span>`;
+  if (st.done(i)) return `<div class="ckrow done">${d.photo ? trImg(d.photo, i.title, 'ckthumb') : '<i class="ckbox on">✓</i>'}${title}
+    <span class="ckside"><small>${fmtT(d.doneAt)}</small>${st.ok(i) ? `<small class="ckok">${TV('사장님 확인')}</small>` : `<button class="btn sm" data-act="ckUndo" ${data} ${busy ? 'disabled' : ''}>${TV('되돌리기')}</button>`}</span></div>`;
+  const redo = st.redo(i) ? `<div class="quote red ckredo"><b>${T('다시 해 주세요')}</b>${d.ownerNote ? `<div>${ownerNoteHtml(d)}</div>` : ''}</div>` : '';
+  const tag = `<small>${i.rule ? '' : ckMin(i.min)}${st.locked.has(i.id) ? ' ⏳' : ''}</small>`;
+  let row;
+  if (busy) row = `<div class="ckrow busy"><i class="ckbox">…</i>${title}<span class="ckside"><small>${TV('보내는 중…')}</small></span></div>`;
+  else if (shot) row = `<div class="ckrow fail"><img class="ckthumb" src="${shot.url}" alt="">${title}<span class="ckside"><button class="btn pri sm" data-act="ckResend" ${data}>${TV('다시 보내기')}</button></span></div>`;
+  else if (i.photo) row = `<button class="ckrow undone" data-act="ckCam" ${data}><i class="ckbox cam" aria-hidden="true">📷</i>${title}<span class="ckside">${tag}</span></button>`;
+  else row = `<button class="ckrow undone" data-act="ckDone" ${data}><i class="ckbox"></i>${title}<span class="ckside"><small>${i.rule ? TV('읽고 확인') : ''}</small>${tag}</span></button>`;
+  return redo + row;
+}
+function ckReqText(st, r, me){   // 요청 카드 안: 주는 일 / 받는 일
+  const li = ids => ids.map(id => `<li>${taskTitle(ckItem(st, id) || { title:id })}</li>`).join('');
+  const mineFirst = me && r.from === me.id;
+  const [a, b] = mineFirst ? [r.give, r.take] : [r.take, r.give];
+  const p = ckCore().preview(st.day, st.holder, r), [m0, m1] = mineFirst ? p.from : p.to;
+  return `${a?.length ? `<div class="small"><b>${T('내가 넘기는 일')}</b><ul>${li(a)}</ul></div>` : ''}${b?.length ? `<div class="small"><b>${T('내가 받는 일')}</b><ul>${li(b)}</ul></div>` : ''}
+    <div class="small">⏱ ${T('내 예상 시간 {a} → {b}', { a:ckMin(m0), b:ckMin(m1) })}</div>`;
+}
+function ckSwapForm(st, me){
+  const f = S.ck.form, C = ckCore(), open = i => !st.done(i) && !st.locked.has(i.id);
+  const mine = st.day.items.filter(i => st.holder[i.id] === me.id && !st.done(i)), theirs = f.to ? st.day.items.filter(i => st.holder[i.id] === f.to && !st.done(i)) : [];
+  const holders = new Set(st.day.items.filter(i => !st.done(i)).map(i => st.holder[i.id]));
+  const people = activeStaff().filter(s => s.id !== me.id && ckHere(s.id, st.ds) && (f.kind === 'give' || holders.has(s.id)));
+  const pick = (list, side) => list.map(i => `<button class="ckpick ${f[side].includes(i.id) ? 'on' : ''}" data-act="ckPick" data-v="${side}" data-id="${esc(i.id)}" aria-pressed="${f[side].includes(i.id)}" ${open(i) ? '' : 'disabled'}><i class="ckbox ${f[side].includes(i.id) ? 'on' : ''}">${f[side].includes(i.id) ? '✓' : ''}</i><span class="cktxt">${taskTitle(i)}</span><small>${open(i) ? ckMin(i.min) : '⏳'}</small></button>`).join('') || `<p class="small muted">${T('남은 일이 없어요')}</p>`;
+  const r = ckDraft(st, me);
+  const pv = f.to && (r.give.length || r.take.length) ? C.preview(st.day, st.holder, r) : null;
+  const step = (n, t, html) => `<div class="ckstep"><b>${n}. ${t}</b>${html}</div>`;
+  return `<div class="ckform"><div class="ckkinds" role="group">${['swap', 'all', 'give'].map(k => `<button class="btn ${f.kind === k ? 'pri' : ''}" data-act="ckKind" data-v="${k}" aria-pressed="${f.kind === k}">${CK_KIND[k][0]} ${T(CK_KIND[k][1])}</button>`).join('')}</div>
+    <p class="hint">${T(f.kind === 'all' ? '두 사람이 아직 안 한 일을 모두 맞바꿔요. 오늘 하루만이에요.' : f.kind === 'give' ? '내 일만 넘겨요. 오늘 하루만이에요.' : '내 일과 상대 일을 골라서 바꿔요. 오늘 하루만이에요.')}</p>
+    ${step(1, T('누구와 바꿀까요?'), `<div class="row">${people.map(s => `<button class="btn ${f.to === s.id ? 'pri' : ''}" data-act="ckTo" data-id="${esc(s.id)}">${esc(s.name)}</button>`).join('') || `<p class="small muted">${T('지금 바꿀 수 있는 사람이 없어요')}</p>`}</div>`)}
+    ${f.kind !== 'all' ? step(2, T('내가 넘길 일'), pick(mine, 'give')) : ''}
+    ${f.kind === 'swap' && f.to ? step(3, BI(`${esc(shName(f.to))}님에게서 받을 일`, `Việc nhận từ ${esc(shName(f.to))}`), pick(theirs, 'take')) : ''}
+    ${pv ? `<div class="ckpv">⏱ ${T('바꾼 뒤 예상 시간')}<div><b>${esc(me.name)}</b> ${ckMin(pv.from[0])} → <b>${ckMin(pv.from[1])}</b></div><div><b>${esc(shName(f.to))}</b> ${ckMin(pv.to[0])} → <b>${ckMin(pv.to[1])}</b></div></div>` : ''}
+    <div class="row"><button class="btn pri big" data-act="ckSend" ${S.ck.busy.send ? 'disabled' : ''}>${T('요청 보내기')}</button><button class="btn big" data-act="ckFormClose">${T('닫기')}</button></div></div>`;
+}
+function ckDraft(st, me){   // 입력 중인 요청 → { from, to, give, take }
+  const f = S.ck.form, left = sid => st.day.items.filter(i => st.holder[i.id] === sid && !st.done(i)).map(i => i.id);
+  return { from:me.id, to:f.to, give: f.kind === 'all' ? left(me.id) : f.give, take: f.kind === 'all' ? (f.to ? left(f.to) : []) : f.kind === 'swap' ? f.take : [] };
+}
+function ckCard(st, me){
+  const C = ckCore(), mine = ckMine(st, me.id), left = mine.filter(i => !st.done(i)), here = ckHere(me.id, st.ds), all = st.n === st.total;
+  const fold = S.ck.fold[st.checkId] ?? all, free = st.day.items.filter(st.free), mins = left.reduce((t, i) => t + (+i.min || 0), 0);
+  const role = st.day.roles.find(r => st.day.who[r.key] === me.id);
+  const sent = st.pending.filter(r => r.from === me.id);
+  const closed = st.swaps.filter(r => r.from === me.id && ['swap', 'all', 'give'].includes(r.kind) && !sent.includes(r) && C.statusOf(r) !== 'cancel').sort((a, b) => b.createdAt - a.createdAt).slice(0, 2);
+  const people = [...new Set(st.day.items.map(i => st.done(i) ? st.dones[i.id].doneBy : st.free(i) ? '' : st.holder[i.id]))].filter(x => x && x !== me.id);
+  const others = S.ck.others[st.checkId];
+  return `<section class="ckcard ${all ? 'all' : ''}">
+    <button class="ckhead" data-act="ckFold" data-ck="${esc(st.checkId)}" aria-expanded="${!fold}"><b>${all ? BI(`✅ ${esc(st.day.name)} 완료`, `✅ Đã xong: ${esc(st.day.nameVi || st.day.name)}`) : ckName(st.day)}</b><span class="mono">${st.n}/${st.total}</span><i>${fold ? '▾' : '▴'}</i></button>
+    <div class="ckbar"><i style="width:${Math.round(st.n / st.total * 100)}%"></i></div>
+    ${fold ? '' : `
+    ${role ? `<p class="small" style="margin:0"><span class="chip blue">${TV('구역 {k}', { k:role.key })}</span> ${ckRole(st.day, role.key)}</p>` : ''}
+    ${!here && role ? `<div class="quote">${T('오늘은 근무가 없는 날이라 내 일이 다른 직원에게 보여요.')}</div>` : ''}
+    ${mine.length ? `<h4>${T('내 할 일')} <small>${left.length ? LV(`${left.length}개 남음 · 약 ${mins}분`, `còn ${left.length} việc · ~${mins} phút`) : TV('모두 했어요 👏')}</small></h4><div class="ckrows">${mine.map(i => ckRow(st, i, me)).join('')}</div>` : ''}
+    ${free.length ? `<h4>${T('담당 없음')} <small>${LV(`${free.length}개`, `${free.length} việc`)}</small></h4><div class="ckrows">${free.map(i => `<div class="ckrow none"><span class="cktxt">${taskTitle(i)}</span><span class="ckside"><small>${ckMin(i.min)}</small>${here ? `<button class="btn okb sm" data-act="ckClaim" data-ck="${esc(st.checkId)}" data-id="${esc(i.id)}" ${S.ck.busy[ckKey(st.checkId, st.ds, i.id)] ? 'disabled' : ''}>${TV('제가 할게요')}</button>` : ''}</span></div>`).join('')}</div>` : ''}
+    ${sent.map(r => `<div class="shbox"><b>⏳ ${BI(`${esc(shName(r.to))}님의 대답을 기다려요`, `Đang chờ ${esc(shName(r.to))} trả lời`)}</b>${ckReqText(st, r, me)}<div class="row"><button class="btn sm" data-act="ckCancel" data-ck="${esc(st.checkId)}" data-id="${esc(r.id)}">${T('요청 취소')}</button></div></div>`).join('')}
+    ${closed.map(r => { const s = C.statusOf(r), ok = s === 'ok' && st.applied.includes(r.id); return `<p class="small ${ok ? '' : 'muted'}" style="margin:0">${CK_KIND[r.kind][0]} <b>${esc(shName(r.to))}</b> · ${ok ? T('바꿨어요') : s === 'no' && !r.why ? T('거절했어요') : `${T('요청이 닫혔어요')} · ${T(CK_WHY[r.why || st.skipped[r.id] || C.whyNot(r, st.holder, st.dones)] || CK_WHY.moved)}`}</p>`; }).join('')}
+    ${S.ck.form?.checkId === st.checkId ? ckSwapForm(st, me) : `<div class="row">${here && left.length ? `<button class="btn" data-act="ckForm" data-ck="${esc(st.checkId)}">🔄 ${T('일 바꾸기')}</button>` : ''}${people.length ? `<button class="btn" data-act="ckOthers" data-ck="${esc(st.checkId)}" aria-expanded="${!!others}">👥 ${T('다른 사람 보기')}</button>` : ''}</div>`}
+    ${others ? people.map(sid => { const xs = ckMine(st, sid), un = xs.filter(i => !st.done(i)); return `<div class="ckother"><b>${esc(shName(sid))}</b> <span class="mono">${xs.length - un.length}/${xs.length}</span>${un.length ? `<ul>${un.map(i => `<li>${taskTitle(i)}</li>`).join('')}</ul>` : ` ✅`}</div>`; }).join('') : ''}`}
+  </section>`;
+}
+function ckStaffPanel(me){
+  const C = ckCore(); if (!C || !S.ck.lists.some(l => l.active !== false)) return '';
+  const ds = ckNow();
+  if (!ckLoaded(ds)) return `<p class="small muted">${T('체크리스트를 불러오는 중이에요…')}</p>`;
+  const sts = ckDayStates(ds); if (!sts.length) return '';
+  const L = S.ck.lists[0], keys = (L?.roles || []).map(r => r.key), z = d => { const k = C.zoneOf(S.ck.rot, d, keys, me.id); return k ? `<b>${k}</b> ${ckRole(L, k)}` : ''; };
+  const z0 = z(ds), z1 = z(C.addDays(C.monOf(ds), 7));
+  return `<section class="ck">
+    ${ckAsks(me).map(({ st, r }) => `<div class="shbox hot"><b>${CK_KIND[r.kind][0]} ${BI(`${esc(shName(r.from))}님이 일을 바꾸자고 해요`, `${esc(shName(r.from))} muốn đổi việc với bạn`)}</b><span class="small muted">${ckName(st.day)}</span>${ckReqText(st, r, me)}
+      <div class="row"><button class="btn okb big" data-act="ckAns" data-v="yes" data-ck="${esc(st.checkId)}" data-id="${esc(r.id)}">👍 ${T('좋아요')}</button><button class="btn big" data-act="ckAns" data-v="no" data-ck="${esc(st.checkId)}" data-id="${esc(r.id)}">${T('안 할래요')}</button></div></div>`).join('')}
+    ${z0 || z1 ? `<div class="ckzone"><div><small>${TV('이번 주 내 구역')}</small>${z0 || '–'}</div><div><small>${TV('다음 주 내 구역')}</small>${z1 || '–'}</div></div>` : ''}
+    ${sts.map(st => ckCard(st, me)).join('')}
+  </section>`;
+}
+
+// ----- 저장 -----
+async function ckEnsureDay(checkId){   // 오늘 처음 누르는 순간 그날 분장을 사본으로. 다른 기기가 먼저 만들었으면 그것을 씀 (create는 덮어쓰지 않음)
+  const ds = ckNow(), st = ckState(checkId, ds);
+  if (!st || st.started) return st;
+  const doc = { ...ckCore().makeDay(ckList(checkId), S.ck.rot, ds), at:Date.now(), via:ckVia() }, ref = ckRef(ds, 'check_days', ckKey(checkId, ds));
+  await write(() => ref.create ? ref.create(doc) : ref.set(doc));
+  return ckState(checkId, ds);
+}
+const ckLock = async (key, fn) => { if (S.ck.busy[key]) return; S.ck.busy[key] = true; S.kiosk.at = Date.now(); render(true); try { return await fn(); } finally { delete S.ck.busy[key]; S.kiosk.at = Date.now(); render(true); } };
+const ckDropShot = key => { const s = S.ck.shots[key]; if (s){ URL.revokeObjectURL(s.url); delete S.ck.shots[key]; } };
+function ckClearShots(){ Object.keys(S.ck.shots).forEach(ckDropShot); }
+async function ckFinish(checkId, itemId, me){   // 완료 = 사장님께 확인 요청
+  const ds = ckNow(), key = ckKey(checkId, ds, itemId), it0 = ckState(checkId, ds) && ckItem(ckState(checkId, ds), itemId);
+  if (!me || !it0) return;
+  const shot = S.ck.shots[key];
+  if (it0.photo && !shot) return;
+  return ckLock(key, async () => {
+    let photo = '';
+    if (it0.photo){
+      try { photo = await uploadWork(shot.blob, 'c_'); }
+      catch (e){ console.warn('check photo', e); toast('사진을 보내지 못했어요', '인터넷을 확인하고 [다시 보내기]를 눌러 주세요. 찍은 사진은 그대로 있어요.', 'warn'); return; }
+    }
+    const st = await ckEnsureDay(checkId), it = st && ckItem(st, itemId);
+    if (!it){ ckDropShot(key); toast('오늘 목록에서 빠진 일이에요', '', 'warn'); return; }
+    if (st.done(it)){ ckDropShot(key); toast('이미 끝난 일이에요', '', 'warn'); return; }
+    if (st.holder[itemId] !== me.id){ ckDropShot(key); toast('그사이 담당이 바뀌었어요', '', 'warn'); return; }
+    const prev = st.dones[itemId];
+    await write(() => ckRef(ds, 'check_items', key).set({ checkId, date:ds, itemId, doneBy:me.id, doneAt:Date.now(), via:ckVia(), round:(prev?.round || 0) + 1, ...(photo ? { photo } : {}), ...(shot?.old ? { oldPhoto:true } : {}) }));
+    ckDropShot(key);
+    const now = ckState(checkId, ds), left = ckMine(now, me.id).filter(i => !now.done(i)).length;
+    if (!left) toast('내 할 일을 모두 보냈어요 👏', '사장님이 사진을 확인해요.', 'ok');
+    if (!left || prev || now.n === now.total) slackKick();   // 내 몫을 다 했거나, 다시 보냈거나, 전체가 끝났을 때 사장님께 알림
+  });
+}
+async function ckShoot(checkId, itemId, file){
+  const me = shMe(), st = ckState(checkId, ckNow()), it = st && ckItem(st, itemId); if (!me || !it) return;
+  const key = ckKey(checkId, st.ds, itemId);
+  try { ckDropShot(key); S.ck.shots[key] = await toJpeg(file, `${me.name} · ${it.title}`, { max:960, q:.74 }); }
+  catch { toast('사진을 읽지 못했어요', '다시 찍어 주세요.', 'warn'); return; }
+  return ckFinish(checkId, itemId, me);
+}
+const ckSwapId = () => 'k' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+async function ckTake(checkId, itemId, to, kind){   // 담당 없는 일 가져가기(claim) · 사장님 배정(owner)
+  return ckLock(ckKey(checkId, ckNow(), itemId), async () => {
+    const st = await ckEnsureDay(checkId), it = st && ckItem(st, itemId);
+    if (!it || st.done(it) || (kind === 'claim' && !st.free(it)) || st.holder[itemId] === to){ toast(it && st.done(it) ? '이미 끝난 일이에요' : '이미 담당이 있어요', '', 'warn'); return; }
+    const id = ckSwapId(), now = Date.now();
+    await write(() => ckRef(st.ds, 'check_swaps', id).set({ checkId, date:st.ds, kind, from:st.holder[itemId] || '', to, give:[itemId], take:[], createdAt:now, okAt:now, via:ckVia() }));
+    if (ckState(checkId, st.ds)?.holder[itemId] !== to) toast('다른 사람이 먼저 가져갔어요', '', 'warn');
+  });
+}
+
+// ----- 사장님 화면 ('업무 보고' 탭 → 체크리스트) -----
+const trSubNow = () => S.trSub || (S.ck.lists.length ? 'check' : 'photo');
+function trSeg(){
+  if (!ckCore()) return '';
+  const w = ckWaitLists().reduce((n, st) => n + st.wait, 0), p = trWaiting().length, on = trSubNow();
+  return `<div class="seg trseg" role="group" aria-label="업무 보고 나누기"><button data-act="trSub" data-v="check" class="${on === 'check' ? 'on' : ''}">✅ 오픈·점심 체크리스트${w ? ` (${w})` : ''}</button><button data-act="trSub" data-v="photo" class="${on === 'photo' ? 'on' : ''}">📷 사진 보고${p ? ` (${p})` : ''}</button></div>`;
+}
+function ckReminder(){   // 현황 '처리할 일'
+  const w = ckWaitLists(); if (!w.length) return '';
+  return `<div class="alertbar"><span>✅ <b>체크리스트 확인</b> — ${w.map(st => `${esc(st.day.name)} ${st.n}/${st.total} · 확인할 사진 <b>${st.wait}</b>`).join(' / ')}</span><span class="spacer"></span><button class="btn sm pri" data-act="ckGo">한눈에 보기</button></div>`;
+}
+function ckTile(st, i){
+  const d = st.dones[i.id], done = st.done(i), ok = st.ok(i), redo = st.redo(i), cls = ok ? 'ok' : done ? 'wait' : redo ? 'redo' : 'undone';
+  const pic = d?.photo ? `<img data-photo="${esc(d.photo)}"${photoSrcAttr(d.photo)} alt="" loading="lazy" onerror="this.parentNode.classList.add('gone')">` : `<i>${done ? '✓' : i.photo ? '📷' : '☐'}</i>`;
+  const body = `<span class="ckpic">${pic}<em>${ok ? '확인함' : done ? '확인 전' : redo ? '다시 요청' : '아직'}</em></span><b>${esc(i.title)}</b><small>${d ? `${fmtT(d.doneAt)}${d.round > 1 ? ` · ${d.round}번째` : ''}${d.oldPhoto ? ' · 앨범 사진?' : ''}` : `약 ${num(i.min)}분`}</small>`;
+  return d ? `<button class="cktile ${cls}" data-act="ckView" data-ck="${esc(st.checkId)}" data-id="${esc(i.id)}">${body}</button>` : `<div class="cktile ${cls}">${body}</div>`;
+}
+function ckBoard(st){
+  const today = st.ds === ckNow(), f = S.ck.filter, show = i => f === 'wait' ? st.done(i) && !st.ok(i) : f === 'left' ? !st.done(i) : true;
+  const free = i => today ? st.free(i) : !st.done(i) && !st.holder[i.id];
+  const by = new Map(); for (const i of st.day.items){ const k = st.done(i) ? st.dones[i.id].doneBy : free(i) ? '' : st.holder[i.id]; if (!by.has(k)) by.set(k, []); by.get(k).push(i); }
+  const order = [...st.day.roles.map(r => st.day.who[r.key]).filter(Boolean), ...by.keys()].filter((x, n, a) => x && by.has(x) && a.indexOf(x) === n);
+  const zone = sid => st.day.roles.filter(r => st.day.who[r.key] === sid).map(r => `구역 ${r.key} · ${esc(r.label)}`).join(', ');
+  const grp = (sid, head, extra = '') => { const xs = by.get(sid).filter(show); return xs.length ? `<div class="ckgrp"><h4>${head}</h4>${extra}<div class="cktiles">${xs.map(i => ckTile(st, i)).join('')}</div></div>` : ''; };
+  const crew = activeStaff().filter(s => ckHere(s.id, st.ds));
+  return `<section class="panel ckboard"><h3>${st.n === st.total ? `✅ ${esc(st.day.name)} 완료` : esc(st.day.name)} <span class="mono">${st.n}/${st.total}</span><span class="spacer"></span>
+      ${st.wait ? `<button class="btn okb sm" data-act="ckCheck" data-ck="${esc(st.checkId)}">✓ ${st.wait}개 모두 확인했어요</button>` : st.day.checkedAt ? `<span class="chip ok">점검 확인 ${fmtT(st.day.checkedAt)}</span>` : today ? `<button class="btn sm" data-act="ckCheck" data-ck="${esc(st.checkId)}">점검 확인</button>` : ''}</h3>
+    <div class="ckbar"><i style="width:${Math.round(st.n / st.total * 100)}%"></i></div>
+    <div class="ckpeople">${order.map(sid => { const xs = by.get(sid), n = xs.filter(st.done).length; return `<span class="chip ${n === xs.length ? 'ok' : 'amber'}">${esc(shName(sid))} ${n}/${xs.length}</span>`; }).join('')}${by.has('') ? `<span class="chip red">담당 없음 ${by.get('').length}</span>` : ''}</div>
+    ${order.map(sid => grp(sid, `${esc(shName(sid))} <small>${zone(sid)}</small>`)).join('')}
+    ${by.has('') && show(by.get('')[0]) ? `<div class="ckgrp"><h4 style="color:var(--red)">담당 없음 <small>쉬는 직원의 일이에요. 나온 직원이 [제가 할게요]로 가져가거나, 여기서 정해 주세요</small></h4>
+      ${by.get('').map(i => `<div class="ckassign"><span>${esc(i.title)} <small class="muted">약 ${num(i.min)}분</small></span><span class="row">${today ? crew.map(s => `<button class="btn sm" data-act="ckAssign" data-ck="${esc(st.checkId)}" data-id="${esc(i.id)}" data-v="${esc(s.id)}">${esc(s.name)}</button>`).join('') || '<small class="muted">오늘 나온 직원이 없어요</small>' : ''}</span></div>`).join('')}</div>` : ''}
+  </section>`;
+}
+function ckSwapLog(sts){
+  const C = ckCore(), rows = sts.flatMap(st => st.swaps.map(r => ({ st, r }))).sort((a, b) => b.r.createdAt - a.r.createdAt);
+  const names = (st, ids) => (ids || []).map(id => esc(ckItem(st, id)?.title || id)).join(', ');
+  return `<section class="panel"><h3>바꾼 내역 <small>${rows.length}건</small></h3>${rows.map(({ st, r }) => {
+    const s = C.statusOf(r), ok = s === 'ok' && st.applied.includes(r.id), dead = s === 'peer' && !st.pending.includes(r);
+    const lab = ok ? ['ok', '바뀜'] : s === 'ok' ? ['faint', `적용 안 됨 · ${CK_WHY[st.skipped[r.id]] || ''}`] : s === 'no' ? ['faint', r.why ? `닫힘 · ${CK_WHY[r.why] || ''}` : '거절'] : s === 'cancel' ? ['faint', '취소'] : dead ? ['faint', '닫힘'] : ['amber', '대답 기다림'];
+    return `<div class="cklog"><div class="row"><b>${CK_KIND[r.kind][0]} ${CK_KIND[r.kind][1]}</b><span class="chip ${lab[0]}">${lab[1]}</span><span class="spacer"></span><small class="mono">${esc(st.day.name)} · ${fmtT(r.okAt || r.createdAt)}</small></div>
+      <div class="small">${r.kind === 'claim' || r.kind === 'owner' ? `<b>${esc(shName(r.to))}</b> ← ${names(st, r.give)}${r.from ? ` <span class="muted">(원래 ${esc(shName(r.from))})</span>` : ''}` : `<b>${esc(shName(r.from))}</b> → <b>${esc(shName(r.to))}</b>: ${names(st, r.give)}${r.take?.length ? `<br><b>${esc(shName(r.to))}</b> → <b>${esc(shName(r.from))}</b>: ${names(st, r.take)}` : ''}`}</div></div>`; }).join('') || '<p class="small muted" style="margin:0">이날 바꾼 일이 없어요.</p>'}</section>`;
+}
+function ckRotDraft(){   // 입력 중인 순번 → plan (from: 쓰기 시작하는 월요일)
+  const C = ckCore(), f = S.ck.rotForm, mon = C.monOf(ckNow()), start = C.monOf(f.start || mon);
+  let from = f.when === 'now' ? mon : C.addDays(mon, 7); if (start > from) from = start;
+  return { from, start, order:[...f.order], on:!!f.on };
+}
+function ckRotPanel(){
+  const C = ckCore(), L = S.ck.lists[0]; if (!L) return '';
+  const keys = L.roles.map(r => r.key), edit = S.editing === 'ckrot' && S.ck.rotForm, f = S.ck.rotForm, rot = edit ? C.addPlan(S.ck.rot, ckRotDraft()) : S.ck.rot;
+  const mon = C.monOf(ckNow()), weeks = Array.from({ length:6 }, (_, i) => C.addDays(mon, i * 7)), cur = C.planFor(S.ck.rot, ckNow());
+  const table = `<div style="overflow-x:auto"><table class="cktable"><thead><tr><th>주 (월요일)</th>${keys.map(k => `<th>구역 ${k}<small>${esc(L.roles.find(r => r.key === k).label)}</small></th>`).join('')}</tr></thead><tbody>${weeks.map((w, i) => { const who = C.whoOn(rot, w, keys); return `<tr class="${i ? '' : 'today'}"><th>${fmtMD(w)}${i ? '' : ' 이번 주'}</th>${keys.map(k => `<td>${who[k] ? esc(shName(who[k])) : '<span class="muted">–</span>'}</td>`).join('')}</tr>`; }).join('')}</tbody></table></div>`;
+  return `<section class="panel" id="ckRot"><h3>청소 순번 <small>매주 월요일에 한 구역씩 옮겨 가요</small><span class="spacer"></span>${edit ? '' : `<button class="btn sm ${cur ? '' : 'pri'}" data-act="ckRotEdit">${cur ? '순번 바꾸기' : '직원 3명 고르기'}</button>`}</h3>
+    ${!cur && !edit ? '<div class="quote red">아직 직원을 고르지 않아서 모든 일이 ‘담당 없음’으로 보여요. 먼저 직원 3명을 골라 주세요.</div>' : ''}
+    ${edit ? `<div class="ckedit">
+      <div class="row">${[0, 1, 2].map(i => `<label class="f">직원 ${i + 1} <small>1주차 구역 ${keys[i] || ''}</small><select name="ckRot" data-i="${i}"><option value="">고르기</option>${activeStaff().map(s => `<option value="${esc(s.id)}" ${f.order[i] === s.id ? 'selected' : ''}>${esc(s.name)}</option>`).join('')}</select></label>`).join('')}</div>
+      <label class="f">1주차가 시작하는 월요일<input type="date" name="ckRot" id="ckRotStart" value="${esc(f.start)}"></label>
+      <label class="check"><input type="checkbox" name="ckRot" id="ckRotOn" ${f.on ? 'checked' : ''}> 매주 돌리기 <span class="small muted">(끄면 1주차 배정으로 고정)</span></label>
+      <div class="row"><label class="check"><input type="radio" name="ckRot" id="ckRotNext" ${f.when === 'now' ? '' : 'checked'}> 다음 주 월요일부터</label><label class="check"><input type="radio" name="ckRot" id="ckRotNow" ${f.when === 'now' ? 'checked' : ''}> 이번 주부터 <span class="small muted">(오늘 이미 시작한 목록은 내일부터)</span></label></div></div>` : ''}
+    ${table}
+    ${edit ? '<p class="hint">위 표는 저장하면 바뀔 앞으로 6주예요.</p><div class="row"><button class="btn pri" data-act="ckRotSave">저장</button><button class="btn" data-act="ckRotCancel">취소</button></div>' : ''}</section>`;
+}
+function ckEditForm(l){
+  const e = S.ck.edit;
+  return `<div class="ckedit" id="ckEdit"><label class="f">할 일<textarea id="cke-title" rows="2">${esc(e.title)}</textarea></label>
+    <label class="f">베트남어 <small>비워 두면 자동으로 번역해요</small><textarea id="cke-vi" rows="2" lang="vi">${esc(e.titleVi)}</textarea></label>
+    <div class="row"><label class="f">구역<select id="cke-role">${l.roles.map(r => `<option value="${esc(r.key)}" ${e.role === r.key ? 'selected' : ''}>${esc(r.key)} · ${esc(r.label)}</option>`).join('')}</select></label>
+      <label class="f">예상 분<input id="cke-min" type="number" min="0" max="240" value="${esc(e.min)}"></label></div>
+    <label class="check"><input type="checkbox" id="cke-photo" ${e.photo ? 'checked' : ''}> 📷 사진을 찍어야 완료</label>
+    <div class="row"><button class="btn pri" data-act="ckItemSave" ${S.ck.busy.item ? 'disabled' : ''}>${S.ck.busy.item ? '저장하는 중…' : '저장'}</button><button class="btn" data-act="ckItemCancel">취소</button>${e.id ? `<span class="spacer"></span><button class="btn danger" data-act="ckItemDel">${S.ck.delAsk === e.id ? '정말 지울까요? 한 번 더' : '지우기'}</button>` : ''}</div></div>`;
+}
+function ckSetPanel(l){
+  const C = ckCore(), ed = S.editing === 'ckitem' && S.ck.edit?.checkId === l.id ? S.ck.edit : null, seas = l.items.filter(i => i.season), ph = l.items.filter(i => i.photo !== false).length;
+  return `<section class="panel"><h3>${esc(l.name)} 할 일 고치기 <small>켜 둔 일 ${l.items.filter(i => !i.off).length}개</small></h3>
+    <div class="row small" style="margin-bottom:8px"><label class="check"><input type="checkbox" name="ckActive" data-ck="${esc(l.id)}" ${l.active !== false ? 'checked' : ''}> 이 체크리스트 쓰기</label>
+      <span class="muted">요일</span>${WEEK_ORDER.map(d => `<label class="check"><input type="checkbox" name="ckDays" data-ck="${esc(l.id)}" value="${d}" ${!(l.days || []).length || l.days.includes(d) ? 'checked' : ''}> ${DAYS[d]}</label>`).join('')}</div>
+    <div class="row small" style="margin-bottom:8px"><span>📷 사진 받는 일 ${ph}/${l.items.length}</span><button class="btn sm" data-act="ckPhotoAll" data-ck="${esc(l.id)}" data-v="on">모두 사진으로</button><button class="btn sm" data-act="ckPhotoAll" data-ck="${esc(l.id)}" data-v="off">모두 누르기만</button></div>
+    ${seas.length ? `<div class="row small" style="margin-bottom:8px"><b>계절 할 일</b>${seas.map(i => `<label class="check"><input type="checkbox" name="ckOn" data-ck="${esc(l.id)}" value="${esc(i.id)}" ${i.off ? '' : 'checked'}> ${esc(i.title.slice(0, 18))}</label>`).join('')}</div>` : ''}
+    ${l.roles.map(r => { const xs = l.items.filter(i => i.role === r.key).sort(C.byOrder), on = xs.filter(i => !i.off); return `<div class="ckgrp"><h4>구역 ${esc(r.key)} · ${esc(r.label)} <small>${on.length}개 · 약 ${on.reduce((t, i) => t + (+i.min || 0), 0)}분</small></h4>
+      ${xs.map((i, n) => ed && ed.id === i.id ? ckEditForm(l) : `<div class="ckset ${i.off ? 'off' : ''}"><span class="cktxt">${n + 1}. ${esc(i.title)}${i.off ? ' <span class="chip faint">꺼짐</span>' : ''}<small lang="vi">${esc(i.titleVi || '')}</small></span><small class="mono">${num(i.min)}분${i.photo !== false ? ' 📷' : ''}</small>
+        <span class="ckbtns"><button class="btn sm" data-act="ckMove" data-ck="${esc(l.id)}" data-id="${esc(i.id)}" data-v="-1" aria-label="위로" ${n ? '' : 'disabled'}>▲</button><button class="btn sm" data-act="ckMove" data-ck="${esc(l.id)}" data-id="${esc(i.id)}" data-v="1" aria-label="아래로" ${n < xs.length - 1 ? '' : 'disabled'}>▼</button><button class="btn sm" data-act="ckOff" data-ck="${esc(l.id)}" data-id="${esc(i.id)}">${i.off ? '켜기' : '끄기'}</button><button class="btn sm" data-act="ckItemEdit" data-ck="${esc(l.id)}" data-id="${esc(i.id)}">고치기</button></span></div>`).join('')}
+      ${ed && !ed.id && ed.role0 === r.key ? ckEditForm(l) : `<button class="linkbtn" data-act="ckItemNew" data-ck="${esc(l.id)}" data-v="${esc(r.key)}">+ 구역 ${esc(r.key)}에 할 일 추가</button>`}</div>`; }).join('')}</section>`;
+}
+function ckOwnerView(){
+  const C = ckCore();
+  if (!S.ck.ready) return loadingNote();
+  if (!S.ck.lists.length) return `<div class="empty"><b>오픈 준비 38개 · 점심 마감 19개를 넣을까요?</b>누르면 이슈에 적어 주신 할 일이 한국어·베트남어로 들어가요. 넣은 뒤에 고치거나 끌 수 있어요.<br><br><button class="btn pri" data-act="ckSeed" ${S.ck.busy.seed ? 'disabled' : ''}>기본 할 일 57개 넣기</button></div>`;
+  const today = ckNow(), ds = S.ck.date || today; needCK(ymOf(ds)); ensureMonth(ymOf(ds));
+  const sts = ckLoaded(ds) ? ckDayStates(ds) : [], w = sts.reduce((n, st) => n + st.wait, 0);
+  return `<div class="ckowner">
+    ${C.planFor(S.ck.rot, today) || S.editing === 'ckrot' ? '' : ckRotPanel()}
+    <div class="row ckbar0"><input type="date" id="ckDate" value="${ds}" max="${today}" aria-label="날짜 고르기" style="width:auto">${ds !== today ? '<button class="btn sm" data-act="ckToday">오늘</button>' : ''}
+      <div class="seg">${[['all', '전체'], ['wait', `확인 전${w ? ` ${w}` : ''}`], ['left', '아직 안 함']].map(([k, l]) => `<button data-act="ckFilter" data-v="${k}" class="${S.ck.filter === k ? 'on' : ''}">${l}</button>`).join('')}</div></div>
+    ${!ckLoaded(ds) ? loadingNote() : sts.length ? sts.map(ckBoard).join('') : `<div class="empty"><b>${ds === today ? '오늘은 하는 체크리스트가 없어요' : '이날 기록이 없어요'}</b></div>`}
+    ${sts.length ? ckSwapLog(sts) : ''}
+    ${C.planFor(S.ck.rot, today) || S.editing === 'ckrot' ? ckRotPanel() : ''}
+    <div class="row"><button class="btn" data-act="ckSetOpen" aria-expanded="${S.ck.setOpen}">⚙ 할 일 고치기 ${S.ck.setOpen ? '닫기' : '열기'}</button></div>
+    ${S.ck.setOpen ? `<p class="hint">고친 내용은 아직 시작하지 않은 목록부터 바로 적용돼요. 오늘 이미 시작한 목록은 내일부터예요.</p>${S.ck.lists.map(ckSetPanel).join('')}` : ''}
+    <p class="hint">체크리스트 사진은 ${CK_PHOTO_DAYS}일이 지나면 자동으로 지워져요. 누가 언제 했는지는 그대로 남아요.</p>
+  </div>`;
+}
+function ckViewer(){   // 사진 크게 보기: 확인 · 다시 해 주세요 · 앞뒤로 넘기기
+  const v = S.ck.view, m = $('#modal'); if (!v || !m) return;
+  const st = ckState(v.checkId, v.ds), it = st && ckItem(st, v.id), d = it && st.dones[it.id];
+  if (!d){ S.ck.view = null; m.hidden = true; return; }
+  const seq = st.day.items.filter(i => st.dones[i.id]), n = seq.indexOf(it), wait = st.done(it) && !st.ok(it);
+  m.innerHTML = `<div class="box ckview"><div class="row"><b>${esc(it.title)}</b><span class="spacer"></span><small class="mono">${n + 1}/${seq.length}</small></div>
+    ${d.photo ? `<img class="big" data-photo="${esc(d.photo)}"${photoSrcAttr(d.photo)} alt="${esc(it.title)} 사진">` : '<p class="muted">사진 없이 누르기만 하는 일이에요.</p>'}
+    <p class="small muted">${esc(shName(d.doneBy))} · ${fmtT(d.doneAt)}${d.round > 1 ? ` · ${d.round}번째` : ''}${d.oldPhoto ? ' · 방금 찍은 사진이 아닐 수 있어요' : ''} ${st.ok(it) ? '· ✅ 확인함' : st.redo(it) ? `· 다시 요청함${d.ownerNote ? ` “${esc(d.ownerNote)}”` : ''}` : ''}</p>
+    ${v.note ? `<label class="f">무엇을 다시 해야 하나요? <small>직원 휴대폰에 베트남어로도 보여요 (비워도 돼요)</small><textarea id="ckNote" rows="2"></textarea></label><div class="row"><button class="btn danger" data-act="ckRedo" ${S.ck.busy.redo ? 'disabled' : ''}>다시 해 달라고 보내기</button><button class="btn" data-act="ckNoteNo">취소</button></div>`
+    : `<div class="row">${wait ? '<button class="btn okb big" data-act="ckOk">확인했어요</button>' : ''}${st.done(it) && v.ds === ckNow() ? '<button class="btn big" data-act="ckNoteAsk">다시 해 주세요</button>' : ''}</div>`}
+    <div class="row ckmove"><button class="btn" data-act="ckStep" data-v="-1" ${n > 0 ? '' : 'disabled'}>← 이전</button><button class="btn" data-act="ckStep" data-v="1" ${n < seq.length - 1 ? '' : 'disabled'}>다음 →</button><span class="spacer"></span><button class="btn" data-act="ckViewClose">닫기</button></div></div>`;
+  m.hidden = false;
+}
+async function ckPutList(l, patch){ const { id, ...rest } = { ...l, ...patch }; await write(() => S.db.doc('checklists/' + id).set(rest)); }
+const ckItemsPatch = (l, id, patch) => ({ items: l.items.map(i => i.id === id ? { ...i, ...patch } : i) });
+const ckStartedNote = checkId => ckState(checkId, ckNow())?.started ? '오늘 목록은 이미 시작해서 내일부터 적용돼요.' : '오늘 목록부터 바로 적용돼요.';
+
+const CKACT = {
+  // 직원
+  ckOpen(){ S.ck.form = null; S.kiosk.step = 'check'; S.kiosk.at = Date.now(); render(true); scrollTo(0, 0); },
+  ckBack(){ S.ck.form = null; S.kiosk.step = 'action'; S.kiosk.at = Date.now(); render(true); },
+  ckFold(d){ const st = ckState(d.ck, ckNow()); S.ck.fold[d.ck] = !(S.ck.fold[d.ck] ?? (st && st.n === st.total)); render(true); },
+  ckOthers(d){ S.ck.others[d.ck] = !S.ck.others[d.ck]; render(true); },
+  // 카메라 입력칸은 화면(#view) 밖에 하나만 둠: 찍는 동안 다른 직원 때문에 화면이 다시 그려져도 사진을 잃지 않게
+  ckCam(d){ const inp = $('#ckCam'); if (!inp || !shMe()) return; S.ck.camFor = { ck:d.ck, id:d.id, sid:shMe().id }; inp.value = ''; inp.click(); },
+  ckDone(d){ return ckFinish(d.ck, d.id, shMe()); },
+  ckResend(d){ return ckFinish(d.ck, d.id, shMe()); },
+  async ckUndo(d){
+    const me = shMe(), ds = ckNow(), st = ckState(d.ck, ds), it = st && ckItem(st, d.id);
+    if (!me || !it || !st.done(it) || st.ok(it) || st.dones[it.id].doneBy !== me.id) return;
+    return ckLock(ckKey(d.ck, ds, d.id), async () => { await write(() => ckRef(ds, 'check_items', ckKey(d.ck, ds, d.id)).delete()); toast('되돌렸어요', '다시 할 일로 돌아왔어요', 'ok'); });
+  },
+  ckClaim(d){ const me = shMe(); if (!me || !ckHere(me.id, ckNow())) return; return ckTake(d.ck, d.id, me.id, 'claim'); },
+  ckForm(d){ S.ck.form = { checkId:d.ck, kind:'swap', to:'', give:[], take:[] }; render(true); },
+  ckFormClose(){ S.ck.form = null; render(true); },
+  ckKind(d){ const f = S.ck.form; if (!f) return; Object.assign(f, { kind:d.v, take:[] }); render(true); },
+  ckTo(d){ const f = S.ck.form; if (!f) return; if (f.to !== d.id) Object.assign(f, { to:d.id, take:[] }); render(true); },
+  ckPick(d){ const f = S.ck.form; if (!f || !['give', 'take'].includes(d.v)) return; f[d.v] = f[d.v].includes(d.id) ? f[d.v].filter(x => x !== d.id) : [...f[d.v], d.id]; render(true); },
+  async ckSend(){
+    const me = shMe(), f = S.ck.form; if (!me || !f || !S.db) return;
+    const say = t => toast(t, '', 'warn');
+    if (!f.to) return say('바꿀 사람을 골라 주세요');
+    return ckLock('send', async () => {
+      const st = await ckEnsureDay(f.checkId); if (!st) return;
+      const r = ckDraft(st, me);
+      if (f.kind === 'all' ? !r.give.length || !r.take.length : !r.give.length) return say(f.kind === 'all' ? '두 사람 모두 남은 일이 있어야 해요' : '넘길 일을 골라 주세요');
+      if (f.kind === 'swap' && !r.take.length) return say('받을 일을 골라 주세요');
+      if ([...r.give, ...r.take].some(id => st.locked.has(id))) return say('이미 요청을 기다리는 일이 있어요');
+      const why = ckCore().whyNot(r, st.holder, st.dones);
+      if (why){ f.give = []; f.take = []; return say(CK_WHY[why]); }
+      await write(() => ckRef(st.ds, 'check_swaps', ckSwapId()).set({ checkId:f.checkId, date:st.ds, kind:f.kind, ...r, createdAt:Date.now(), via:ckVia() }));
+      S.ck.form = null; toast('요청을 보냈어요', '상대가 [좋아요]를 누르면 바뀌어요.', 'ok');
+    });
+  },
+  async ckAns(d){   // 수락하는 순간 다시 확인 → 문서 한 번 쓰기
+    const me = shMe(), C = ckCore(), st = ckState(d.ck, ckNow()), r = st?.swaps.find(x => x.id === d.id);
+    if (!me || !r || r.to !== me.id || C.statusOf(r) !== 'peer') return;
+    return ckLock('ans', async () => {
+      const ref = ckRef(st.ds, 'check_swaps', r.id), now = Date.now();
+      if (d.v !== 'yes'){ await write(() => ref.update({ noAt:now })); toast('거절했어요', '', 'info'); return; }
+      const why = C.whyNot(r, st.holder, st.dones);
+      if (why){ await write(() => ref.update({ noAt:now, why })); toast('바꿀 수 없어서 요청을 닫았어요', CK_WHY[why], 'warn'); return; }
+      await write(() => ref.update({ okAt:now }));
+      const after = ckState(d.ck, st.ds);
+      if (after && !after.applied.includes(r.id)) toast('바꿀 수 없어서 요청을 닫았어요', CK_WHY[after.skipped[r.id]] || CK_WHY.moved, 'warn');
+      else toast('바꿨어요', '오늘 하루만 바뀌어요.', 'ok');
+    });
+  },
+  async ckCancel(d){
+    const me = shMe(), st = ckState(d.ck, ckNow()), r = st?.swaps.find(x => x.id === d.id); if (!me || !r || r.from !== me.id || ckCore().statusOf(r) !== 'peer') return;
+    await write(() => ckRef(st.ds, 'check_swaps', r.id).update({ cancelAt:Date.now() })); toast('요청을 취소했어요', '', 'ok'); render(true);
+  },
+  // 사장님
+  trSub(d){ S.trSub = d.v; S.editing = null; render(true); },
+  ckGo(){ S.tab = 'tasks'; S.trSub = 'check'; S.ck.date = ''; S.ck.filter = 'all'; S.editing = null; store.set('tab', 'tasks'); render(true); scrollTo(0, 0); },
+  ckToday(){ S.ck.date = ''; render(true); },
+  ckFilter(d){ S.ck.filter = d.v; render(true); },
+  async ckSeed(){ if (S.ck.lists.length) return; return ckLock('seed', async () => { for (const l of ckCore().seed()) await ckPutList(l, {}); toast('할 일 57개를 넣었어요', '이제 직원 3명을 골라 주세요.', 'ok'); }); },
+  ckAssign(d){ return ckTake(d.ck, d.id, d.v, 'owner'); },
+  async ckCheck(d){
+    const ds = S.ck.date || ckNow(); let st = ckState(d.ck, ds); if (!st) return;
+    if (!st.started) st = await ckEnsureDay(d.ck);
+    await write(() => ckRef(ds, 'check_days', ckKey(d.ck, ds)).update({ checkedAt:Date.now() })); toast('점검을 확인했어요', st.day.name, 'ok'); render(true);
+  },
+  ckView(d){ S.ck.view = { checkId:d.ck, ds:S.ck.date || ckNow(), id:d.id, note:false }; ckViewer(); },
+  ckViewClose(){ S.ck.view = null; $('#modal').hidden = true; },
+  ckStep(d){ const v = S.ck.view, st = v && ckState(v.checkId, v.ds); if (!st) return; const seq = st.day.items.filter(i => st.dones[i.id]), n = seq.findIndex(i => i.id === v.id) + (+d.v); if (seq[n]) Object.assign(v, { id:seq[n].id, note:false }); ckViewer(); },
+  async ckOk(){
+    const v = S.ck.view, st = v && ckState(v.checkId, v.ds), dn = st?.dones[v.id]; if (!dn) return;
+    await write(() => ckRef(v.ds, 'check_items', ckKey(v.checkId, v.ds, v.id)).update({ okRound: dn.round || 1, checkedAt:Date.now() }));
+    const now = ckState(v.checkId, v.ds), seq = now.day.items, at = seq.findIndex(i => i.id === v.id), nx = [...seq.slice(at + 1), ...seq.slice(0, at)].find(i => now.done(i) && !now.ok(i));   // 다음 확인할 사진으로
+    if (nx){ v.id = nx.id; ckViewer(); } else { CKACT.ckViewClose(); toast('받은 사진을 모두 확인했어요', '', 'ok'); }
+    render(true);
+  },
+  ckNoteAsk(){ if (S.ck.view){ S.ck.view.note = true; ckViewer(); $('#ckNote')?.focus?.(); } },
+  ckNoteNo(){ if (S.ck.view){ S.ck.view.note = false; ckViewer(); } },
+  async ckRedo(){
+    const v = S.ck.view, dn = v && ckState(v.checkId, v.ds)?.dones[v.id]; if (!dn || S.ck.busy.redo) return;
+    const note = ($('#ckNote')?.value || '').trim();
+    S.ck.busy.redo = true;
+    try {
+      const vi = note ? await tryTranslate([note], 'vi') : null;
+      await write(() => ckRef(v.ds, 'check_items', ckKey(v.checkId, v.ds, v.id)).update({ redoRound: dn.round || 1, ownerNote:note, ownerNoteVi: vi ? vi[0] : '', checkedAt:Date.now() }));
+      toast('다시 해 달라고 보냈어요', '직원 화면의 그 할 일이 빨간색으로 돌아와요.', 'ok');
+      CKACT.ckViewClose();
+    } finally { S.ck.busy.redo = false; render(true); }
+  },
+  ckRotEdit(){
+    const C = ckCore(), cur = C.plansOf(S.ck.rot).slice(-1)[0];
+    S.ck.rotForm = cur ? { order:[...cur.order], start:cur.start || cur.from, on:cur.on !== false, when:'next' } : { order:['', '', ''], start:C.monOf(ckNow()), on:true, when:'now' };
+    S.editing = 'ckrot'; render(true); $('#ckRot')?.scrollIntoView?.({ block:'start' });
+  },
+  ckRotCancel(){ S.ck.rotForm = null; S.editing = null; render(true); },
+  async ckRotSave(){
+    const f = S.ck.rotForm; if (!f) return;
+    if (f.order.some(x => !x) || new Set(f.order).size !== 3){ toast('서로 다른 직원 3명을 골라 주세요', '', 'warn'); return; }
+    const plan = ckRotDraft(), { id, ...rot } = ckCore().addPlan(S.ck.rot, plan);
+    await write(() => S.db.doc('checklists/rotation').set(rot));
+    S.ck.rotForm = null; S.editing = null; toast('청소 순번을 저장했어요', `${fmtMD(plan.from)} 월요일 주부터 적용돼요.`, 'ok'); render(true);
+  },
+  ckSetOpen(){ S.ck.setOpen = !S.ck.setOpen; S.editing = null; render(true); },
+  ckItemNew(d){ S.ck.edit = { checkId:d.ck, id:'', title:'', titleVi:'', role:d.v, role0:d.v, min:5, photo:true }; S.editing = 'ckitem'; render(true); $('#cke-title')?.focus?.(); },
+  ckItemEdit(d){ const i = ckList(d.ck)?.items.find(x => x.id === d.id); if (!i) return; S.ck.delAsk = ''; S.ck.edit = { checkId:d.ck, id:i.id, title:i.title, titleVi:i.titleVi || '', role:i.role, min:i.min, photo:i.photo !== false }; S.editing = 'ckitem'; render(true); $('#cke-title')?.focus?.(); },
+  ckItemCancel(){ S.ck.edit = null; S.editing = null; render(true); },
+  async ckItemSave(){
+    const e = S.ck.edit; if (!e || S.ck.busy.item) return;
+    Object.assign(e, { title:$('#cke-title').value.trim(), titleVi:$('#cke-vi').value.trim(), role:$('#cke-role').value || e.role, min:Math.max(0, Math.min(240, Math.round(+$('#cke-min').value || 0))), photo:!!$('#cke-photo').checked });
+    if (!e.title){ toast('할 일을 적어 주세요', '', 'warn'); return; }
+    S.ck.busy.item = true; render(true);
+    try {
+      let trFail = false;
+      if (!e.titleVi){ const tr = await tryTranslate([e.title], 'vi'); if (tr) e.titleVi = tr[0]; else trFail = true; }
+      const l = ckList(e.checkId), old = l.items.find(i => i.id === e.id), last = Math.max(0, ...l.items.filter(i => i.role === e.role).map(i => +i.order || 0)) + 1;
+      const patch = { title:e.title, titleVi:e.titleVi, role:e.role, min:e.min, photo:e.photo };
+      await ckPutList(l, old ? ckItemsPatch(l, e.id, { ...patch, order: old.role === e.role ? old.order : last }) : { items:[...l.items, { id:'X' + Date.now().toString(36).toUpperCase(), area:'', areaVi:'', ...patch, order:last, off:false }] });
+      S.ck.edit = null; S.editing = null;
+      toast(old ? '할 일을 고쳤어요' : '할 일을 추가했어요', trFail ? '자동 번역을 못 했어요. 베트남어 칸을 나중에 채워 주세요.' : ckStartedNote(e.checkId), trFail ? 'warn' : 'ok');
+    } finally { S.ck.busy.item = false; render(true); }
+  },
+  async ckItemDel(){
+    const e = S.ck.edit, l = e && ckList(e.checkId); if (!l || !e.id) return;
+    if (S.ck.delAsk !== e.id){ S.ck.delAsk = e.id; render(true); return; }
+    await ckPutList(l, { items:l.items.filter(i => i.id !== e.id) });
+    Object.assign(S.ck, { edit:null, delAsk:'' }); S.editing = null; toast('할 일을 지웠어요', '지난 기록은 그대로 남아요.', 'ok'); render(true);
+  },
+  async ckMove(d){
+    const l = ckList(d.ck), it = l?.items.find(i => i.id === d.id); if (!it) return;
+    const xs = l.items.filter(i => i.role === it.role).sort(ckCore().byOrder), a = xs.indexOf(it), b = a + (+d.v); if (!xs[b]) return;
+    xs.splice(b, 0, xs.splice(a, 1)[0]); const pos = new Map(xs.map((i, n) => [i.id, n + 1]));
+    await ckPutList(l, { items:l.items.map(i => pos.has(i.id) ? { ...i, order:pos.get(i.id) } : i) }); render(true);
+  },
+  async ckOff(d){ const l = ckList(d.ck), i = l?.items.find(x => x.id === d.id); if (!i) return; await ckPutList(l, ckItemsPatch(l, i.id, { off:!i.off })); toast(i.off ? '할 일을 켰어요' : '할 일을 껐어요', ckStartedNote(l.id), 'ok'); render(true); },
+  async ckPhotoAll(d){ const l = ckList(d.ck); if (!l) return; await ckPutList(l, { items:l.items.map(i => ({ ...i, photo: d.v === 'on' && !i.rule })) }); toast(d.v === 'on' ? '모두 사진을 찍어 보내게 했어요' : '모두 누르기만 하게 했어요', ckStartedNote(l.id), 'ok'); render(true); },
+};
+document.addEventListener('change', async e => {
+  const el = e.target;
+  if (el.id === 'ckCam' && el.files?.[0]){ const c = S.ck.camFor; S.ck.camFor = null; if (c && shMe()?.id === c.sid) return ckShoot(c.ck, c.id, el.files[0]); return; }
+  if (el.id === 'ckDate'){ S.ck.date = el.value && el.value < ckNow() ? el.value : ''; render(true); return; }
+  if (el.name === 'ckRot' && S.ck.rotForm){
+    const f = S.ck.rotForm;
+    if (el.dataset?.i !== undefined && el.dataset.i !== '') f.order[+el.dataset.i] = el.value;
+    if (el.id === 'ckRotStart') f.start = ckCore().monOf(el.value || ckNow());   // 어느 날을 골라도 그 주 월요일로
+    if (el.id === 'ckRotOn') f.on = !!el.checked;
+    if (el.id === 'ckRotNext' || el.id === 'ckRotNow') f.when = el.id === 'ckRotNow' ? 'now' : 'next';
+    render(true); return;
+  }
+  const l = ['ckActive', 'ckDays', 'ckOn'].includes(el.name) ? ckList(el.dataset.ck) : null; if (!l) return;
+  if (el.name === 'ckActive') await ckPutList(l, { active:!!el.checked });
+  if (el.name === 'ckOn') await ckPutList(l, ckItemsPatch(l, el.value, { off:!el.checked }));
+  if (el.name === 'ckDays'){
+    const cur = (l.days || []).length ? l.days : [0, 1, 2, 3, 4, 5, 6], next = el.checked ? [...new Set([...cur, +el.value])] : cur.filter(x => x !== +el.value);
+    if (!next.length){ toast('요일을 하나는 골라 주세요', '쉬게 하려면 [이 체크리스트 쓰기]를 꺼 주세요.', 'warn'); render(true); return; }
+    await ckPutList(l, { days: next.length === 7 ? [] : next.sort() });
+  }
+  toast('저장했어요', ckStartedNote(l.id), 'ok'); render(true);
+});
 
 /* ===================== 근무표 · 근무 바꾸기 · 휴무 신청 (v47) ===================== */
 // 직원들이 근무를 자기들끼리 바꾸고 누가 언제 쉬는지 모르는 문제 → 한 주 근무표를 모두가 보고, 바꾸기·휴무는 앱으로 요청해서 사장님이 승인
@@ -7178,7 +7723,7 @@ const ACT = {
   },
   async clearSamples(){ if (!S.confirmClear){ S.confirmClear = true; render(true); setTimeout(() => { S.confirmClear = false; scheduleRender(); }, 5000); return; } S.confirmClear = false; await clearSamples(); }
 };
-Object.assign(ACT, CACT, RACT, BACT, GACT, TRACT, ABACT, AWACT, RCACT, OTACT, THACT, INSTALLACT, SHACT, MSGACT, BOARD_ACT, SHEETACT, IVACT, TABACT, {
+Object.assign(ACT, CACT, RACT, BACT, GACT, TRACT, CKACT, ABACT, AWACT, RCACT, OTACT, THACT, INSTALLACT, SHACT, MSGACT, BOARD_ACT, SHEETACT, IVACT, TABACT, {
   ntfToggle(){ S.ntfOpen = !S.ntfOpen; render(true); },   // v49: 현황 맨 아래 ‘알림 설정’ 접기·펼치기
   opushOn(){ return opushOn(); },
   opushTest(){ return pushTestSend('owner'); },
@@ -7420,11 +7965,11 @@ function tick1(){
   if ((S.mode === 'kiosk' || S.mode === 'phone') && k.step !== 'list' && !k.busy){
     const idle = now - (k.at || now), st = staffById(k.staffId);
     if (k.step === 'done' && k.didIn && idle > 2500 && kNextStep(st)){ k.step = kNextStep(st); k.at = now; render(true); }   // 출근 도장 → 새 공지·오늘 할 일
-    else if ((k.step === 'done' && idle > 6000) || idle > (k.step === 'contract' ? 300000 : k.step === 'prenotice' || k.step === 'sched' || k.step === 'schedview' || k.step === 'msg' ? 180000 : ['lwarn', 'notices', 'remind', 'outwarn', 'ot', 'otreq', 'thanks', 'phonereq'].includes(k.step) ? 120000 : 30000)){ resetKiosk(); render(true); }
+    else if ((k.step === 'done' && idle > 6000) || idle > (k.step === 'contract' ? 300000 : k.step === 'prenotice' || k.step === 'sched' || k.step === 'schedview' || k.step === 'msg' || k.step === 'check' ? 180000 : ['lwarn', 'notices', 'remind', 'outwarn', 'ot', 'otreq', 'thanks', 'phonereq'].includes(k.step) ? 120000 : 30000)){ resetKiosk(); render(true); }
   }
   if (todayStr() !== lastDay){
     lastDay = todayStr(); S.notified = new Set(); S.mailed = new Set();
-    const ym = ymOf(lastDay); needMonth(ym); needTR(ym);
+    const ym = ymOf(lastDay); needMonth(ym); needTR(ym); if (ckCore()){ needCK(ymOf(ckNow())); S.ck.form = null; ckClearShots(); }
     const kd = $('#kdate'); if (kd) kd.textContent = fmtDateLong(lastDay);
     scheduleRender();
   }
@@ -7504,6 +8049,7 @@ async function boot(){
   db.doc('status/mail').onSnapshot(s => { S.mailStatus = s.exists ? s.data() : null; if (S.mode === 'owner') scheduleRender(); }, e => console.warn('mail', e));
   needMonth(ymOf(todayStr()));
   bootTasks(db);
+  bootChecks(db);   // 오픈·점심 체크리스트 (v63)
   setTimeout(cleanWorkPhotos, 5000);
 }
 boot();

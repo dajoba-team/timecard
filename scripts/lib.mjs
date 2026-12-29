@@ -126,7 +126,13 @@ export const backupToDocs = backup => {
     for (const r of list || []) add(`months/${ym}/task_reports`, r.id, body(r));
   }
   // 추가근무 요청·승인(v27), 이달의 우수직원·칭찬·축하 반응(v24~26) — 예전 백업에는 없음
-  for (const c of ["ot", "awards", "praise", "award_reacts", "badges", "thanks"]) for (const r of ex[c] || []) add(c, r.id, body(r));   // 배지·고마워요 (v32)
+  for (const c of ["ot", "awards", "praise", "award_reacts", "badges", "thanks", "checklists"]) for (const r of ex[c] || []) add(c, r.id, body(r));   // 배지·고마워요 (v32)
+
+  // 오픈·점심 체크리스트 (v63): 달별 분장 사본·완료·바꾸기
+  for (const kind of ["check_days", "check_items", "check_swaps"]) for (const [ym, list] of Object.entries(ex[kind] || {})) {
+    if (!/^\d{4}-\d{2}$/.test(ym)) { problems.push("잘못된 달: " + ym); continue; }
+    for (const r of list || []) add(`months/${ym}/${kind}`, r.id, body(r));
+  }
 
   // 중복 검사
   const seen = new Set();
