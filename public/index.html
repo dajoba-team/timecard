@@ -6258,10 +6258,10 @@ function ckColor(sid){   // 사람마다 같은 색: 순번 3명은 파랑·초�
 }
 const ckWhoOf = (st, i) => st.done(i) ? st.dones[i.id].doneBy : (st.ds === ckNow() ? st.free(i) : !st.holder[i.id]) ? '' : st.holder[i.id];   // 이 줄의 사람 ('' = 담당 없음)
 const ckHasPic = (st, i) => !!st.dones[i.id]?.photo;
-// 사진 버튼: 있으면 작은 사진과 [사진 보기], 부탁했으면 [기다리는 중], 아니면 [사진 없음]. 누르면 늘 같은 창
+// 사진 버튼: 있으면 작은 사진과 [사진 보기], 부탁했으면 [기다리는 중], 아니면 [안 받는 일]. 누르면 늘 같은 창
 function ckPicBtn(st, i){
   const d = st.dones[i.id], pic = ckHasPic(st, i), cls = pic ? (st.ok(i) ? 'ok' : st.redo(i) ? 'redo' : 'new') : i.photo ? 'ask' : 'no';
-  const lab = pic ? (st.redo(i) ? BI('다시 요청함', 'Yêu cầu lại') : BI('사진 보기', 'Xem ảnh')) : i.photo ? BI('기다리는 중', 'Đang chờ ảnh') : BI('사진 없음', 'Không có ảnh');
+  const lab = pic ? (st.redo(i) ? BI('다시 요청함', 'Yêu cầu lại') : BI('사진 보기', 'Xem ảnh')) : i.photo ? BI('기다리는 중', 'Đang chờ ảnh') : BI('안 받는 일', 'Không cần ảnh');
   return `<button class="ckpb ${cls}" data-act="ckView" data-ck="${esc(st.checkId)}" data-id="${esc(i.id)}">${pic ? `<span class="ckpbi"><img data-photo="${esc(d.photo)}"${photoSrcAttr(d.photo)} alt="" loading="lazy" onerror="this.parentNode.classList.add('gone')"></span>` : `<span class="ckpbi">${i.photo ? '⏳' : '–'}</span>`}<span>${lab}</span></button>`;
 }
 function ckWhoCell(st, i, live){
@@ -6384,7 +6384,7 @@ function ckViewerDraw(){   // 사진 버튼을 누르면 뜨는 창: 사진이 �
   const d = st.dones[it.id], pic = ckHasPic(st, it), today = v.ds === ckNow(), seq = ckPicSeq(v.ds), n = seq.findIndex(x => x.ck === v.checkId && x.id === it.id), wait = st.done(it) && !st.ok(it), sid = ckWhoOf(st, it), name = sid ? `<span class="ckwho ${ckColor(sid)}">${esc(shName(sid))}</span>` : `<span class="ckwho p0">${T('담당 없음')}</span>`;
   const state = st.done(it) ? BI(`✓ 했어요 · ${fmtT(d.doneAt)}`, `✓ Đã làm · ${fmtT(d.doneAt)}`) : BI('아직 안 했어요', 'Chưa làm');
   m.innerHTML = `<div class="box ckview"><div class="row"><b class="cktxt">${taskTitle(it)}</b>${pic ? `<small class="mono">${n + 1}/${seq.length}</small>` : ''}</div>
-    ${pic ? `<img class="big" data-photo="${esc(d.photo)}"${photoSrcAttr(d.photo)} alt="${esc(it.title)} 사진">` : `<div class="cknopic"><span aria-hidden="true">${it.photo ? '⏳' : '📷'}</span><b>${it.photo ? BI('사진을 부탁했어요. 아직 안 왔어요', 'Đã yêu cầu ảnh, chưa nhận được') : BI('이 일은 사진이 없어요', 'Việc này không có ảnh')}</b></div>`}
+    ${pic ? `<img class="big" data-photo="${esc(d.photo)}"${photoSrcAttr(d.photo)} alt="${esc(it.title)} 사진">` : `<div class="cknopic"><span aria-hidden="true">${it.photo ? '⏳' : '📷'}</span><b>${it.photo ? BI('사진을 부탁했어요. 아직 안 왔어요', 'Đã yêu cầu ảnh, chưa nhận được') : BI('오늘은 사진을 안 받는 일이에요', 'Hôm nay việc này không cần ảnh')}</b></div>`}
     <p class="small">${name} ${pic ? fmtT(d.doneAt) : state}${pic && d.round > 1 ? ` · ${d.round}번째` : ''}${pic && d.oldPhoto ? ' · 방금 찍은 사진이 아닐 수 있어요' : ''} ${pic && st.ok(it) ? '· ✅ Đã duyệt · 확인함' : pic && st.redo(it) ? `· Yêu cầu làm lại · 다시 요청함${d.ownerNote ? ` “${esc(d.ownerNote)}”` : ''}` : ''}</p>
     ${v.note ? `<label class="f">무엇을 다시 해야 하나요? <small>직원 휴대폰에 베트남어로도 보여요 (비워도 돼요)</small><textarea id="ckNote" rows="2"></textarea></label><div class="row"><button class="btn danger" data-act="ckRedo" ${S.ck.busy.redo ? 'disabled' : ''}>다시 해 달라고 보내기</button><button class="btn" data-act="ckNoteNo">취소</button></div>`
     : pic ? `<div class="row">${wait ? '<button class="btn okb big" data-act="ckOk">' + BI('확인했어요', 'Duyệt') + '</button>' : ''}${st.done(it) && today ? '<button class="btn big" data-act="ckNoteAsk">' + T('다시 해 주세요') + '</button>' : ''}</div>`
