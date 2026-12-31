@@ -39,7 +39,7 @@
 | `tasks/{taskId}` | 업무 지시·공지 (아래 표, v19) |
 | `task_reads/{taskId}_{staffId}` | 공지 읽음 `{ taskId, staffId, at, where('tablet'/'phone') }` |
 | `months/{YYYY-MM}/task_reports/{taskId}_{staffId}_{YYYY-MM-DD}` | 업무 사진 보고 (아래 표, 직원·업무·날짜당 1개) |
-| `checklists/{opening\|lunch}` | 오픈·점심 체크리스트 기본 분장 (v63) `{ name, nameVi, sort, active, days:[요일], roles:[{ key, label, labelVi }], items:[{ id, role, order, min, title, titleVi, photo, off, season?, rule? }] }`. `days` 빈 배열 = 매일. 목록을 더 만들 수 있는 모양 (마감 체크리스트 등) |
+| `checklists/{opening\|lunch\|evening}` | 오픈·점심 체크리스트 기본 분장 (v63) `{ name, nameVi, sort, active, days:[요일], plan, roles:[{ key, label, labelVi, fixed?, sid? }], items:[{ id, role, order, min, title, titleVi, photo, off, season?, rule? }] }`. `days` 빈 배열 = 매일. `plan` 분장 판(2 = 직원들이 정한 분장, 없으면 화면에 [반영하기]), `fixed`·`sid`는 순번과 상관없이 맡는 사람(저녁). 목록을 더 만들 수 있는 모양 (마감 체크리스트 등) |
 | `checklists/rotation` | 청소 순번 `{ plans:[{ from:월요일, start:1주차 월요일, order:[직원 id 3], on }] }`. 아래 설명 |
 | `months/{YYYY-MM}/check_days/{목록}_{날짜}` | 그날 분장 사본 (그날 처음 누를 때 `create` = 이미 있으면 안 덮음) + `checkedAt`(사장님 '모두 확인') |
 | `months/{YYYY-MM}/check_items/{목록}_{날짜}_{할 일}` | 완료 `{ checkId, date, itemId, doneBy, doneAt, via, photo?, oldPhoto?, round, okRound?, redoRound?, ownerNote?, ownerNoteVi?, checkedAt? }`. 되돌리기 = 삭제 표시 |

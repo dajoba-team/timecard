@@ -3929,7 +3929,7 @@ async function readAllPunches(onStep, kind = 'punches'){   // kind: 'punches' �
   for (let i = 0; i < months.length; i++){
     const ym = months[i];
     onStep?.(i + 1, months.length);
-    const snap = await S.db.collection(`months/${ym}/${kind}`).limit(kind === 'check_items' ? 5000 : 1000).get();   // 체크리스트 완료는 하루 최대 57건
+    const snap = await S.db.collection(`months/${ym}/${kind}`).limit(kind === 'check_items' ? 5000 : 1000).get();   // 체크리스트 완료는 하루 최대 73건
     if (snap.docs.length) out[ym] = snap.docs.map(d => ({ id:d.id, ...d.data() }));
   }
   return out;
@@ -6018,12 +6018,13 @@ function seasonFx(theme){
 /* ===================== 오픈·점심 체크리스트 (v63) =====================
    세 구역(A·B·C)을 직원 3명이 나눠 맡고, 할 일마다 '사진 찍어 보내기' → 사장님이 한 화면에서 모아 보고 확인. 계산은 check-core.js (CheckCore)
    저장 (tc_docs)
-     checklists/{opening|lunch}   기본 분장 · checklists/rotation 청소 순번 { plans:[{ from, start, order[3], on }] }   (직원 휴대폰 공용 계정은 읽기만: supabase/006_checklists.sql)
+     checklists/{opening|lunch|evening}   기본 분장 (evening은 한 사람: roles[0].fixed·sid) · checklists/rotation 청소 순번 { plans:[{ from, start, order[3], on }] }   (직원 휴대폰 공용 계정은 읽기만: supabase/006_checklists.sql)
      months/{YYYY-MM}/check_days/{목록}_{날짜}          그날 처음 누를 때의 분장 사본 + checkedAt(사장님 점검). 이미 있으면 안 덮음(create)
      months/{YYYY-MM}/check_items/{목록}_{날짜}_{일}    완료 { doneBy, doneAt, photo, round, okRound, redoRound, ownerNote }
      months/{YYYY-MM}/check_swaps/{id}                  바꾸기 { kind:swap|all|give|claim|owner, from, to, give[], take[], createdAt, okAt|noAt|cancelAt }
    지금 담당 = 그날 분장 사본 + 수락된 바꾸기를 okAt 순서로 적용 (저장하지 않고 늘 계산) */
-const CK_PHOTO_DAYS = 30;   // 체크리스트 사진 보관 (하루 최대 57장이라 업무 보고 사진보다 짧게)
+const CK_WEEK1 = '2026-12-28';   // 직원들이 정한 순번 표의 1주차 월요일 (순번을 처음 고를 때 기본값)
+const CK_PHOTO_DAYS = 30;   // 체크리스트 사진 보관 (하루 최대 73장이라 업무 보고 사진보다 짧게)
 const ckCore = () => (typeof window !== 'undefined' && window.CheckCore) || (typeof CheckCore !== 'undefined' ? CheckCore : null);
 Object.assign(S, { trSub:'', ck:{ lists:[], rot:null, ready:false, days:{}, items:{}, swaps:{}, got:{}, subs:{}, form:null, fold:{}, others:{}, busy:{}, shots:{}, date:'', filter:'all', edit:null, rotForm:null, setOpen:false, delAsk:'', view:null } });
 const ckNow = () => ckCore().kstDay(Date.now());   // 한국시간 오늘
@@ -6088,6 +6089,7 @@ const ckWaitLists = () => ckCore() && ckLoaded(ckNow()) ? ckDayStates(ckNow()).f
 const ckName = d => BI(esc(d.name), esc(d.nameVi || d.name));
 const ckMin = n => LV(`${n}분`, `${n} phút`);
 const ckRole = (day, key) => { const r = day.roles.find(x => x.key === key); return r ? LV(esc(r.label), esc(r.labelVi || r.label)) : ''; };
+const ckZone = r => r.fixed ? BI(`${esc(r.label)} 담당`, `Phụ trách: ${esc(r.labelVi || r.label)}`) : BI(`구역 ${esc(r.key)} · ${esc(r.label)}`, `Khu ${esc(r.key)} · ${esc(r.labelVi || r.label)}`);
 const ckItem = (st, id) => st.day.items.find(i => i.id === id);
 const CK_WHY = { done:'그사이 끝난 일이 있어요', moved:'그사이 담당이 바뀌었어요', gone:'목록에 없는 일이에요', dup:'같은 일이 두 번 들어 있어요', late:'날짜가 지났어요' };
 const CK_KIND = { swap:['🔄', '하나씩 바꾸기'], all:['🔁', '통째로 바꾸기'], give:['🙏', '부탁하기'], claim:['🙋', '담당 없는 일을 가져감'], owner:['👤', '사장님이 배정'] };
@@ -6148,7 +6150,7 @@ function ckCard(st, me){
     <button class="ckhead" data-act="ckFold" data-ck="${esc(st.checkId)}" aria-expanded="${!fold}"><b>${all ? BI(`✅ ${esc(st.day.name)} 완료`, `✅ Đã xong: ${esc(st.day.nameVi || st.day.name)}`) : ckName(st.day)}</b><span class="mono">${st.n}/${st.total}</span><i>${fold ? '▾' : '▴'}</i></button>
     <div class="ckbar"><i style="width:${Math.round(st.n / st.total * 100)}%"></i></div>
     ${fold ? '' : `
-    ${role ? `<p class="small" style="margin:0"><span class="chip blue">${TV('구역 {k}', { k:role.key })}</span> ${ckRole(st.day, role.key)}</p>` : ''}
+    ${role ? `<p class="small" style="margin:0">${role.fixed ? `<span class="chip blue">${ckZone(role)}</span>` : `<span class="chip blue">${TV('구역 {k}', { k:role.key })}</span> ${ckRole(st.day, role.key)}`}</p>` : ''}
     ${!here && role ? `<div class="quote">${T('오늘은 근무가 없는 날이라 내 일이 다른 직원에게 보여요.')}</div>` : ''}
     ${mine.length ? `<h4>${T('내 할 일')} <small>${left.length ? LV(`${left.length}개 남음 · 약 ${mins}분`, `còn ${left.length} việc · ~${mins} phút`) : TV('모두 했어요 👏')}</small></h4><div class="ckrows">${mine.map(i => ckRow(st, i, me)).join('')}</div>` : ''}
     ${free.length ? `<h4>${T('담당 없음')} <small>${LV(`${free.length}개`, `${free.length} việc`)}</small></h4><div class="ckrows">${free.map(i => `<div class="ckrow none"><span class="cktxt">${taskTitle(i)}</span><span class="ckside"><small>${ckMin(i.min)}</small>${here ? `<button class="btn okb sm" data-act="ckClaim" data-ck="${esc(st.checkId)}" data-id="${esc(i.id)}" ${S.ck.busy[ckKey(st.checkId, st.ds, i.id)] ? 'disabled' : ''}>${TV('제가 할게요')}</button>` : ''}</span></div>`).join('')}</div>` : ''}
@@ -6248,7 +6250,7 @@ function ckBoard(st){
   const free = i => today ? st.free(i) : !st.done(i) && !st.holder[i.id];
   const by = new Map(); for (const i of st.day.items){ const k = st.done(i) ? st.dones[i.id].doneBy : free(i) ? '' : st.holder[i.id]; if (!by.has(k)) by.set(k, []); by.get(k).push(i); }
   const order = [...st.day.roles.map(r => st.day.who[r.key]).filter(Boolean), ...by.keys()].filter((x, n, a) => x && by.has(x) && a.indexOf(x) === n);
-  const zone = sid => st.day.roles.filter(r => st.day.who[r.key] === sid).map(r => BI(`구역 ${r.key} · ${esc(r.label)}`, `Khu ${r.key} · ${esc(r.labelVi || r.label)}`)).join('');
+  const zone = sid => st.day.roles.filter(r => st.day.who[r.key] === sid).map(ckZone).join('');
   const grp = (sid, head, extra = '') => { const xs = by.get(sid).filter(show); return xs.length ? `<div class="ckgrp"><h4>${head}</h4>${extra}<div class="cktiles">${xs.map(i => ckTile(st, i)).join('')}</div></div>` : ''; };
   const crew = activeStaff().filter(s => ckHere(s.id, st.ds));
   return `<section class="panel ckboard"><h3><span>${st.n === st.total ? BI(`✅ ${esc(st.day.name)} 완료`, `✅ Đã xong: ${esc(st.day.nameVi || st.day.name)}`) : ckName(st.day)}</span> <span class="mono">${st.n}/${st.total}</span><span class="spacer"></span>
@@ -6256,7 +6258,7 @@ function ckBoard(st){
     <div class="ckbar"><i style="width:${Math.round(st.n / st.total * 100)}%"></i></div>
     <div class="ckpeople">${order.map(sid => { const xs = by.get(sid), n = xs.filter(st.done).length; return `<span class="chip ${n === xs.length ? 'ok' : 'amber'}">${esc(shName(sid))} ${n}/${xs.length}</span>`; }).join('')}${by.has('') ? `<span class="chip red">${BI(`담당 없음 ${by.get('').length}`, `Chưa giao ${by.get('').length}`)}</span>` : ''}</div>
     ${order.map(sid => grp(sid, `${esc(shName(sid))} <small>${zone(sid)}</small>`)).join('')}
-    ${by.has('') && show(by.get('')[0]) ? `<div class="ckgrp"><h4 style="color:var(--red)">${T('담당 없음')} <small>${Object.values(st.day.who).some(Boolean) ? BI('쉬는 직원의 일이에요. 나온 직원이 [제가 할게요]로 가져가거나, 여기서 정해 주세요', 'Việc của người nghỉ. Nhân viên đi làm bấm [Để tôi làm], hoặc chủ quán chọn người ở đây') : BI('아직 담당 직원 3명을 고르지 않았어요. 청소 순번에서 고르면 자동으로 나눠져요', 'Chưa chọn 3 nhân viên phụ trách. Chọn ở mục Lượt vệ sinh thì việc sẽ tự chia')}</small></h4>
+    ${by.has('') && show(by.get('')[0]) ? `<div class="ckgrp"><h4 style="color:var(--red)">${T('담당 없음')} <small>${Object.values(st.day.who).some(Boolean) ? BI('쉬는 직원의 일이에요. 나온 직원이 [제가 할게요]로 가져가거나, 여기서 정해 주세요', 'Việc của người nghỉ. Nhân viên đi làm bấm [Để tôi làm], hoặc chủ quán chọn người ở đây') : st.day.roles.some(r => r.fixed) ? BI('아직 담당을 고르지 않았어요. 청소 순번 칸에서 담당을 골라 주세요', 'Chưa chọn người phụ trách. Hãy chọn ở mục Lượt vệ sinh') : BI('아직 담당 직원 3명을 고르지 않았어요. 청소 순번에서 고르면 자동으로 나눠져요', 'Chưa chọn 3 nhân viên phụ trách. Chọn ở mục Lượt vệ sinh thì việc sẽ tự chia')}</small></h4>
       ${by.get('').map(i => `<div class="ckassign"><span>${taskTitle(i)}<small class="muted">~${num(i.min)} phút · ${num(i.min)}분</small></span><span class="row">${today ? crew.map(s => `<button class="btn sm" data-act="ckAssign" data-ck="${esc(st.checkId)}" data-id="${esc(i.id)}" data-v="${esc(s.id)}">${esc(s.name)}</button>`).join('') || `<small class="muted">${BI('오늘 나온 직원이 없어요', 'Hôm nay chưa có nhân viên đi làm')}</small>` : ''}</span></div>`).join('')}</div>` : ''}
   </section>`;
 }
@@ -6287,6 +6289,7 @@ function ckRotPanel(){
       <label class="check"><input type="checkbox" name="ckRot" id="ckRotOn" ${f.on ? 'checked' : ''}> 매주 돌리기 <span class="small muted">(끄면 1주차 배정으로 고정)</span></label>
       <div class="row"><label class="check"><input type="radio" name="ckRot" id="ckRotNext" ${f.when === 'now' ? '' : 'checked'}> 다음 주 월요일부터</label><label class="check"><input type="radio" name="ckRot" id="ckRotNow" ${f.when === 'now' ? 'checked' : ''}> 이번 주부터 <span class="small muted">(오늘 이미 시작한 목록은 내일부터)</span></label></div></div>` : ''}
     ${table}
+    ${edit ? '' : S.ck.lists.flatMap(l => l.roles.filter(r => r.fixed).map(r => `<label class="f ckfixed">${ckZone(r)}<select name="ckFixed" data-ck="${esc(l.id)}" data-k="${esc(r.key)}"><option value="">고르기 (순번과 상관없이 한 사람)</option>${activeStaff().map(s => `<option value="${esc(s.id)}" ${r.sid === s.id ? 'selected' : ''}>${esc(s.name)}</option>`).join('')}</select></label>`)).join('')}
     ${edit ? '<p class="hint">위 표는 저장하면 바뀔 앞으로 6주예요.</p><div class="row"><button class="btn pri" data-act="ckRotSave">저장</button><button class="btn" data-act="ckRotCancel">취소</button></div>' : ''}</section>`;
 }
 function ckEditForm(l){
@@ -6305,19 +6308,30 @@ function ckSetPanel(l){
       <span class="muted">요일</span>${WEEK_ORDER.map(d => `<label class="check"><input type="checkbox" name="ckDays" data-ck="${esc(l.id)}" value="${d}" ${!(l.days || []).length || l.days.includes(d) ? 'checked' : ''}> ${DAYS[d]}</label>`).join('')}</div>
     <div class="row small" style="margin-bottom:8px"><span>📷 사진 받는 일 ${ph}/${l.items.length}</span><button class="btn sm" data-act="ckPhotoAll" data-ck="${esc(l.id)}" data-v="on">모두 사진으로</button><button class="btn sm" data-act="ckPhotoAll" data-ck="${esc(l.id)}" data-v="off">모두 누르기만</button></div>
     ${seas.length ? `<div class="row small" style="margin-bottom:8px"><b>계절 할 일</b>${seas.map(i => `<label class="check"><input type="checkbox" name="ckOn" data-ck="${esc(l.id)}" value="${esc(i.id)}" ${i.off ? '' : 'checked'}> <span>${taskTitle(i)}</span></label>`).join('')}</div>` : ''}
-    ${l.roles.map(r => { const xs = l.items.filter(i => i.role === r.key).sort(C.byOrder), on = xs.filter(i => !i.off); return `<div class="ckgrp"><h4>${BI(`구역 ${esc(r.key)} · ${esc(r.label)}`, `Khu ${esc(r.key)} · ${esc(r.labelVi || r.label)}`)} <small>${on.length}개 · 약 ${on.reduce((t, i) => t + (+i.min || 0), 0)}분</small></h4>
+    ${l.roles.map(r => { const xs = l.items.filter(i => i.role === r.key).sort(C.byOrder), on = xs.filter(i => !i.off); return `<div class="ckgrp"><h4>${ckZone(r)} <small>${on.length}개 · 약 ${on.reduce((t, i) => t + (+i.min || 0), 0)}분</small></h4>
       ${xs.map((i, n) => ed && ed.id === i.id ? ckEditForm(l) : `<div class="ckset ${i.off ? 'off' : ''}"><span class="cktxt">${n + 1}. ${taskTitle(i)}${i.off ? ' <span class="chip faint">Tắt · 꺼짐</span>' : ''}</span><small class="mono">${num(i.min)}분${i.photo !== false ? ' 📷' : ''}</small>
         <span class="ckbtns"><button class="btn sm" data-act="ckMove" data-ck="${esc(l.id)}" data-id="${esc(i.id)}" data-v="-1" aria-label="위로" ${n ? '' : 'disabled'}>▲</button><button class="btn sm" data-act="ckMove" data-ck="${esc(l.id)}" data-id="${esc(i.id)}" data-v="1" aria-label="아래로" ${n < xs.length - 1 ? '' : 'disabled'}>▼</button><button class="btn sm" data-act="ckOff" data-ck="${esc(l.id)}" data-id="${esc(i.id)}">${i.off ? '켜기' : '끄기'}</button><button class="btn sm" data-act="ckItemEdit" data-ck="${esc(l.id)}" data-id="${esc(i.id)}">고치기</button></span></div>`).join('')}
-      ${ed && !ed.id && ed.role0 === r.key ? ckEditForm(l) : `<button class="linkbtn" data-act="ckItemNew" data-ck="${esc(l.id)}" data-v="${esc(r.key)}">+ 구역 ${esc(r.key)}에 할 일 추가</button>`}</div>`; }).join('')}</section>`;
+      ${ed && !ed.id && ed.role0 === r.key ? ckEditForm(l) : `<button class="linkbtn" data-act="ckItemNew" data-ck="${esc(l.id)}" data-v="${esc(r.key)}">+ ${r.fixed ? '' : `구역 ${esc(r.key)}에 `}할 일 추가</button>`}</div>`; }).join('')}</section>`;
+}
+function ckPlanPanel(){   // 직원들이 정한 분장으로 맞추기 (v63.2): 무엇이 바뀌는지 먼저 보여 주고, 누르면 반영
+  const C = ckCore(), u = C.upgrade(S.ck.lists); if (!u) return '';
+  const by = l => l.items.filter(i => u.added.some(a => a.id === i.id)), names = xs => xs.map(i => `<li>${taskTitle(i)}</li>`).join('');
+  return `<section class="panel" id="ckPlan"><h3><span>${BI('직원들이 정한 분장으로 맞추기', 'Áp dụng phân công do nhân viên chọn')}</span></h3>
+    <p style="margin:0 0 8px">담당 구역이 바뀌는 일 <b>${u.moved.length}개</b>, 새로 들어오는 일 <b>${u.added.length}개</b>예요. 지워지는 일은 없고, 직접 고치신 글·예상 분·사진·끄기 설정은 그대로예요.</p>
+    ${u.lists.map(l => { const xs = by(l); return xs.length ? `<details class="small"><summary><b>${esc(l.name)}</b> 새로 들어오는 일 ${xs.length}개</summary><ul>${names(xs)}</ul></details>` : ''; }).join('')}
+    ${u.moved.length ? `<details class="small"><summary><b>담당 구역이 바뀌는 일</b> ${u.moved.length}개</summary><ul>${u.moved.map(i => `<li>${taskTitle(i)} → 구역 ${esc(i.role)}</li>`).join('')}</ul></details>` : ''}
+    ${u.own.length ? `<p class="small" style="margin:8px 0 0">직접 추가하신 할 일 ${u.own.length}개는 지금 구역(${[...new Set(u.own.map(i => esc(i.role)))].join('·')})에 그대로 있어요. 구역 담당이 바뀌니 반영한 뒤 한 번 봐 주세요.</p>` : ''}
+    <div class="row" style="margin-top:10px"><button class="btn pri" data-act="ckPlanUse" ${S.ck.busy.plan ? 'disabled' : ''}>반영하기</button><small class="muted">오늘 이미 시작한 목록은 내일부터 바뀌어요</small></div></section>`;
 }
 const ckOwnerView = () => inBoth(ckOwnerHtml);
 function ckOwnerHtml(){
   const C = ckCore();
   if (!S.ck.ready) return loadingNote();
-  if (!S.ck.lists.length) return `<div class="empty"><b>오픈 준비 38개 · 점심 마감 19개를 넣을까요?</b>누르면 이슈에 적어 주신 할 일이 한국어·베트남어로 들어가요. 넣은 뒤에 고치거나 끌 수 있어요.<br><br><button class="btn pri" data-act="ckSeed" ${S.ck.busy.seed ? 'disabled' : ''}>기본 할 일 57개 넣기</button></div>`;
+  if (!S.ck.lists.length) return `<div class="empty"><b>${C.seed().map(l => `${l.name} ${l.items.length}개`).join(' · ')}를 넣을까요?</b>누르면 정해 주신 할 일이 한국어·베트남어로 들어가요. 넣은 뒤에 고치거나 끌 수 있어요.<br><br><button class="btn pri" data-act="ckSeed" ${S.ck.busy.seed ? 'disabled' : ''}>기본 할 일 ${C.seed().reduce((n, l) => n + l.items.length, 0)}개 넣기</button></div>`;
   const today = ckNow(), ds = S.ck.date || today; needCK(ymOf(ds)); ensureMonth(ymOf(ds));
   const sts = ckLoaded(ds) ? ckDayStates(ds) : [], w = sts.reduce((n, st) => n + st.wait, 0);
   return `<div class="ckowner">
+    ${ckPlanPanel()}
     ${C.planFor(S.ck.rot, today) || S.editing === 'ckrot' ? '' : ckRotPanel()}
     <div class="row ckbar0"><input type="date" id="ckDate" value="${ds}" max="${today}" aria-label="날짜 고르기" style="width:auto">${ds !== today ? '<button class="btn sm" data-act="ckToday">오늘</button>' : ''}
       <div class="seg">${[['all', BI('전체', 'Tất cả')], ['wait', BI(`확인 전${w ? ` ${w}` : ''}`, `Chờ duyệt${w ? ` ${w}` : ''}`)], ['left', BI('아직 안 함', 'Chưa làm')]].map(([k, l]) => `<button data-act="ckFilter" data-v="${k}" class="${S.ck.filter === k ? 'on' : ''}">${l}</button>`).join('')}</div></div>
@@ -6407,7 +6421,8 @@ const CKACT = {
   ckGo(){ S.tab = 'tasks'; S.trSub = 'check'; S.ck.date = ''; S.ck.filter = 'all'; S.editing = null; store.set('tab', 'tasks'); render(true); scrollTo(0, 0); },
   ckToday(){ S.ck.date = ''; render(true); },
   ckFilter(d){ S.ck.filter = d.v; render(true); },
-  async ckSeed(){ if (S.ck.lists.length) return; return ckLock('seed', async () => { for (const l of ckCore().seed()) await ckPutList(l, {}); toast('할 일 57개를 넣었어요', '이제 직원 3명을 골라 주세요.', 'ok'); }); },
+  async ckSeed(){ if (S.ck.lists.length) return; return ckLock('seed', async () => { for (const l of ckCore().seed()) await ckPutList(l, {}); toast(`할 일 ${ckCore().seed().reduce((n, l) => n + l.items.length, 0)}개를 넣었어요`, '이제 직원 3명을 골라 주세요.', 'ok'); }); },
+  async ckPlanUse(){ return ckLock('plan', async () => { const u = ckCore().upgrade(S.ck.lists); if (!u) return; for (const l of u.lists) await ckPutList(l, {}); toast('직원들이 정한 분장으로 맞췄어요', ckCore().planFor(S.ck.rot, ckNow()) ? '저녁 준비 담당도 골라 주세요.' : '이제 직원 3명과 저녁 준비 담당을 골라 주세요.', 'ok'); }); },
   ckAssign(d){ return ckTake(d.ck, d.id, d.v, 'owner'); },
   async ckCheck(d){
     const ds = S.ck.date || ckNow(); let st = ckState(d.ck, ds); if (!st) return;
@@ -6439,7 +6454,7 @@ const CKACT = {
   },
   ckRotEdit(){
     const C = ckCore(), cur = C.plansOf(S.ck.rot).slice(-1)[0];
-    S.ck.rotForm = cur ? { order:[...cur.order], start:cur.start || cur.from, on:cur.on !== false, when:'next' } : { order:['', '', ''], start:C.monOf(ckNow()), on:true, when:'now' };
+    S.ck.rotForm = cur ? { order:[...cur.order], start:cur.start || cur.from, on:cur.on !== false, when:'next' } : { order:['', '', ''], start:CK_WEEK1 <= ckNow() ? CK_WEEK1 : C.monOf(ckNow()), on:true, when:'now' };
     S.editing = 'ckrot'; render(true); $('#ckRot')?.scrollIntoView?.({ block:'start' });
   },
   ckRotCancel(){ S.ck.rotForm = null; S.editing = null; render(true); },
@@ -6495,6 +6510,11 @@ document.addEventListener('change', async e => {
     if (el.id === 'ckRotOn') f.on = !!el.checked;
     if (el.id === 'ckRotNext' || el.id === 'ckRotNow') f.when = el.id === 'ckRotNow' ? 'now' : 'next';
     render(true); return;
+  }
+  if (el.name === 'ckFixed'){
+    const l = ckList(el.dataset.ck); if (!l) return;
+    await ckPutList(l, { roles:l.roles.map(r => r.key === el.dataset.k ? { ...r, sid:el.value } : r) });
+    toast(el.value ? `${l.name} 담당: ${shName(el.value)}` : `${l.name} 담당을 비웠어요`, ckStartedNote(l.id), 'ok'); render(true); return;
   }
   const l = ['ckActive', 'ckDays', 'ckOn'].includes(el.name) ? ckList(el.dataset.ck) : null; if (!l) return;
   if (el.name === 'ckActive') await ckPutList(l, { active:!!el.checked });
