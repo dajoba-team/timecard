@@ -4,7 +4,7 @@ const C = require('../public/check-core.js');
 const same = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8').replace(/\r\n/g, '\n');
 assert.strictEqual(same('public/check-core.js'), same('supabase/functions/tc-notyet-check/check-core.js'), '화면과 슬랙 서버가 같은 계산 파일 (고치면 둘 다 복사)');
 
-const [O, L, E] = C.seed(), K = ['A', 'B', 'C'], P = { A:'담당A', B:'담당B', C:'담당C' };
+const [O, L, E] = C.seed().map(l => ({ ...l, rand:true })), K = ['A', 'B', 'C'], P = { A:'담당A', B:'담당B', C:'담당C' };
 const sorted = a => [...a].sort();
 // ----- 할 일 73개 (v63.2: 직원들이 정한 분장) -----
 const cnt = l => K.map(k => l.items.filter(i => i.role === k).length);
@@ -88,6 +88,15 @@ assert.deepStrictEqual(picked(C.makeDay(must, rot, ds)), ['O01'], '매일 꼭 �
 // 다시 뽑기: 보낸 사진·콕 집어 부탁한 사진은 그대로, 사람마다 2장 그대로
 const p0 = picked(day), sentId = p0.find(id => h0[id] === P.A), askId = day.items.find(i => h0[i.id] === P.B && !i.photo).id, dayA = { ...day, items:day.items.map(i => i.id === askId ? { ...i, photo:true, ask:true } : i) }, dn = { [sentId]:done(P.A, '10:00', { photo:'c_1' }) };
 for (let n = 0; n < 20; n++){ const items = C.reroll(dayA, O, h0, dn, 'x' + n), w = byWho({ items }, h0); assert.ok(items.find(i => i.id === sentId).photo && items.find(i => i.id === askId).photo); assert.deepStrictEqual(w, { [P.A]:2, [P.B]:3, [P.C]:2 }, '다시 뽑아도 사람마다 그대로'); assert.ok(!items.some(i => i.photo && p0.includes(i.id) && i.id !== sentId), '지금과 다른 일로'); }
+// ----- 랜덤 뽑기 · 청소 순번 끄기 (v66) -----
+{ const F = { ...O, rand:false }, d0 = C.makeDay(F, rot, ds); assert.deepStrictEqual([picked(d0).length, C.perOf(C.seed()[0]), C.perOf({ per:3 }), C.perOf({ rand:true, per:3 })], [0, 0, 0, 3], '처음에는 랜덤 꺼짐 (전에 고른 장수가 있어도)');
+  assert.deepStrictEqual(picked(C.makeDay(setI(F, 'O01', { must:true }), rot, ds)), ['O01'], '꺼도 매일 꼭 받는 일은 받음');
+  const off = C.syncDay(dayA, F, rot, dn); assert.deepStrictEqual(sorted(picked(off)), sorted([sentId, askId]), '끄면 이미 온 사진과 요청한 것만 남음'); assert.strictEqual(C.syncDay({ ...dayA, ...off }, F, rot, dn), null, '한 번 맞추면 끝');
+  assert.deepStrictEqual(sorted(picked({ items:C.reroll(dayA, F, h0, dn, 'x') })), sorted([sentId, askId]));
+  const wk = (r, d) => { const w = C.whoOn(r, d, K); return K.map(k => w[k]).join(); }, now = '2026-12-23', past = '2026-12-16', nxt = '2026-12-30', far = '2027-01-13';   // 2주차 수요일에 끔
+  const stop = C.setTurn(rot, now, false); assert.deepStrictEqual([past, now, nxt, far].map(d => wk(stop, d)), [wk(rot, past), wk(rot, now), wk(rot, now), wk(rot, now)], '끄면 지금 담당 그대로 고정, 지난 주 표는 그대로'); assert.notStrictEqual(wk(rot, past), wk(rot, now));
+  const go = C.setTurn(stop, nxt, true); assert.strictEqual(wk(go, nxt), wk(rot, now), '다시 켜도 이번 주는 그대로'); assert.strictEqual(wk(go, '2027-01-04'), wk(rot, nxt), '다음 월요일부터 한 구역씩'); assert.strictEqual(wk(go, past), wk(rot, past));
+  const plan2 = C.addPlan(rot, { from:'2026-12-28', start:'2026-12-14', order:[P.C, P.B, P.A], on:true }), s2 = C.setTurn(plan2, now, false); assert.deepStrictEqual([wk(s2, now), wk(s2, nxt), wk(s2, far)], [wk(plan2, now), wk(plan2, nxt), wk(plan2, nxt)], '예약해 둔 새 순번은 그대로 시작하고 고정'); assert.strictEqual(C.setTurn(null, now, false), null); }
 // ----- 표 순서 · 구분 · 계속 맡긴 사람 · 오늘만 -----
 assert.deepStrictEqual(day.items.slice(0, 5).map(i => i.id), ['O31', 'O28', 'O29', 'O30', 'O40'], '직원들이 만든 엑셀의 줄 순서'); assert.deepStrictEqual(day.items.slice(-3).map(i => i.id), ['O36', 'O38', 'O37'], '화장실은 맨 나중');
 for (const l of [O, L, E]) for (const i of C.makeDay(l, rot, ds).items) assert.ok(i.area && i.areaVi, i.id + ' 구분');

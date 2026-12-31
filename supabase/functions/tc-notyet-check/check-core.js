@@ -37,6 +37,14 @@
   // 새 배정 넣기: 그 월요일부터 새 것만. 그 전 주는 그대로
   const addPlan = (rot, plan) => ({ ...(rot || {}), plans: [...plansOf(rot).filter(p => p.from < plan.from), plan] });
 
+  // 매주 돌리기 켜기·끄기 (v66): 이번 주 담당은 그대로 두고, 끄면 그대로 고정 · 켜면 다음 월요일부터 한 구역씩. 지난 주와 예약해 둔 새 배정도 그대로
+  function setTurn(rot, ds, on) {
+    const m = monOf(ds), cur = planFor(rot, ds); if (!cur) return null;
+    const at = (p, from) => ({ from, start: from, order: p.order.map((_, i) => p.order[mod(i - weekIdx(p, from), p.order.length)]), on });
+    const all = plansOf(rot);
+    return { ...rot, plans: [...all.filter(p => p.from < m), at(cur, m), ...all.filter(p => p.from > m).map(p => at(p, p.from))] };
+  }
+
   // 목록의 그날 담당: 고정 담당(role.fixed, 저녁 준비)은 고른 사람 그대로, 나머지는 순번대로
   function whoFor(list, rot, ds) {
     const roles = (list && list.roles) || [], w = whoOn(rot, ds, roles.filter(r => !r.fixed).map(r => r.key));
@@ -52,7 +60,8 @@
   const areaOf = i => (i.area ? [i.area, i.areaVi || i.area] : AREAS[AREA_ID[i.id]] || ["", ""]);
   // 사진 방식: must 매일 사진 / pick 랜덤 후보 / none 안 받음
   const shotMode = i => (i.rule || i.photo === false ? "none" : i.must ? "must" : "pick");
-  const PER = 2, perOf = list => (list && list.per != null ? +list.per : PER);   // 한 사람이 한 목록에서 보내는 랜덤 사진 수 (99 = 모두)
+  // 랜덤 사진 (v66: 사장님이 켰을 때만. 꺼져 있으면 사진은 '매일 꼭'과 그때그때 요청한 일만). 켜면 한 사람이 한 목록에서 보내는 수 (99 = 모두)
+  const PER = 2, perOf = list => (!list || !list.rand ? 0 : list.per != null ? +list.per : PER);
   function hash(str) { let h = 2166136261; for (let n = 0; n < str.length; n++) { h ^= str.charCodeAt(n); h = Math.imul(h, 16777619); } h ^= h >>> 15; h = Math.imul(h, 2246822507); h ^= h >>> 13; h = Math.imul(h, 3266489909); return (h ^ (h >>> 16)) >>> 0; }
   // 랜덤이지만 날짜·목록으로 정해져서 어느 휴대폰에서 봐도 같은 일이 뽑힘. rows: [{ id, who }] → 뽑힌 id
   function pickIds(rows, need, salt) {
@@ -77,7 +86,8 @@
   // 이미 시작한 오늘 목록을 지금 설정에 맞추기: 끝낸 일은 지우지 않고, 부탁해 둔 사진은 그대로. 달라진 것이 없으면 null
   function syncDay(day, list, rot, dones) {
     const want = makeDay(list, rot, day.date), old = new Map(day.items.map(i => [i.id, i])), mode = new Map((list.items || []).map(i => [i.id, shotMode(i)]));
-    const items = want.items.map(w => { const o = old.get(w.id), m = mode.get(w.id); return { ...w, photo: m === "must" || !!(o && o.ask) || (m === "pick" && !!o && o.photo !== false), ...(o && o.ask ? { ask: true } : {}) }; });   // ask: 사장님이 콕 집어 부탁한 사진
+    const sent = id => { const d = dones && dones[id]; return !!d && (!!d.photo || isRedo(d)); }, rand = perOf(list) > 0;   // 랜덤을 끄면 아직 안 보낸 랜덤 사진은 안 받음
+    const items = want.items.map(w => { const o = old.get(w.id), m = mode.get(w.id); return { ...w, photo: m === "must" || !!(o && o.ask) || (m === "pick" && !!o && o.photo !== false && (rand || sent(w.id))), ...(o && o.ask ? { ask: true } : {}) }; });   // ask: 사장님이 콕 집어 부탁한 사진
     const ids = new Set(items.map(i => i.id)), keep = day.items.filter(i => !ids.has(i.id) && dones && dones[i.id]);
     items.push(...keep);
     const roles = [...want.roles, ...(day.roles || []).filter(r => !want.roles.some(w => w.key === r.key) && keep.some(i => i.role === r.key))], who = { ...want.who };
@@ -284,7 +294,7 @@
     return out.length ? { lists: out, added, moved, own: ownAll } : null;
   }
 
-  const api = { kstDay, addDays, weekday, monOf, plansOf, planFor, weekIdx, whoOn, whoFor, zoneOf, addPlan, byOrder, bySheet, noOf, areaOf, AREAS, shotMode, perOf, appliesOn, makeDay, syncDay, reroll, shareOut, isRedo, isDone, isOk, statusOf, moves, whyNot, replay, minsOf, preview, seed, upgrade };
+  const api = { kstDay, addDays, weekday, monOf, plansOf, planFor, weekIdx, whoOn, whoFor, zoneOf, addPlan, setTurn, byOrder, bySheet, noOf, areaOf, AREAS, shotMode, perOf, appliesOn, makeDay, syncDay, reroll, shareOut, isRedo, isDone, isOk, statusOf, moves, whyNot, replay, minsOf, preview, seed, upgrade };
   globalThis.CheckCore = api;
   if (typeof module === "object" && module && module.exports) module.exports = api;
 })();

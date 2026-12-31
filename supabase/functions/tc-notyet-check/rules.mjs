@@ -155,7 +155,7 @@ export function checkEvents({ CC, days = {}, items = {}, swaps = {}, now, window
     for (const i of day.items) { const d = dones[i.id]; if (done(i) && (d.round || 1) > 1 && fresh(+d.doneAt)) out.push({ kind: "redo", day, item: i, sid: d.doneBy, t: +d.doneAt, key: `ckr_${base}_${i.id}_${d.round}` }); }
     if (n === day.items.length) {
       const t = Math.max(...day.items.map(i => +dones[i.id].doneAt || 0)), last = day.items.find(i => +dones[i.id].doneAt === t);
-      if (fresh(t) && !(dones[last.id].round > 1)) out.push({ kind: "all", day, n, total: day.items.length, t, key: `ckall_${base}` });
+      if (fresh(t) && !(dones[last.id].round > 1)) out.push({ kind: "all", day, n, photos: day.items.filter(i => dones[i.id].photo).length, total: day.items.length, t, key: `ckall_${base}` });
       continue;   // 마지막 사람의 '내 몫 끝'은 전체 완료 알림 하나로
     }
     // 이미 한 번 전체가 끝났다가 '다시 해 주세요'로 되돌아온 경우: 사람별 알림은 보내지 않음 (전체 완료를 벌써 알렸음)
@@ -174,9 +174,9 @@ export function checkMessage(storeName, events, { staff = [] } = {}) {
   const nm = id => staff.find(s => s.id === id)?.name || "직원";
   const line = e => e.kind === "all" ? `✅ ${e.day.name} 완료 (${e.n}/${e.total}) · ${fmtT(e.t)}`
     : e.kind === "redo" ? `🔁 ${nm(e.sid)}: ‘${e.item.title}’ 다시 보냄 · ${fmtT(e.t)}`
-    : `${nm(e.sid)}: ${e.day.name} 맡은 일 ${e.mine}개 완료 · 사진 ${e.photos}장 · ${fmtT(e.t)} (전체 ${e.n}/${e.total})`;
+    : `${nm(e.sid)}: ${e.day.name} 맡은 일 ${e.mine}개 완료${e.photos ? ` · 사진 ${e.photos}장` : ""} · ${fmtT(e.t)} (전체 ${e.n}/${e.total})`;
   const head = events.length > 1 ? `체크리스트 확인 요청 ${events.length}건` : events[0].kind === "all" ? `${events[0].day.name} 완료` : `${nm(events[0].sid)} 체크리스트 확인 요청`;
-  return [`*[${storeName || "우리 가게"}] ${head}*`, ...events.map(e => `• ${line(e)}`), "", "사장님 화면 → 업무 보고 → 체크리스트에서 사진을 한눈에 보고 확인해 주세요."].join("\n");
+  return [`*[${storeName || "우리 가게"}] ${head}*`, ...events.map(e => `• ${line(e)}`), "", events.some(e => e.photos || e.kind === "redo") ? "사장님 화면 → 업무 보고 → 체크리스트에서 사진을 한눈에 보고 확인해 주세요." : "사장님 화면 → 업무 보고 → 체크리스트에서 볼 수 있어요."].join("\n");
 }
 // 마감 지남: 오늘 해당하는 사진 보고 업무 중 마감 시각이 지났는데 보고 안 한 직원이 있는 것 (업무·날짜당 한 번)
 // '다시 요청'을 받고 아직 안 보낸 직원도 포함. 마감 뒤에 만든 업무는 알리지 않음
