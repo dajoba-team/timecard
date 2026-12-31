@@ -835,6 +835,11 @@ body{font-size:15px;letter-spacing:-.005em;-webkit-font-smoothing:antialiased}
 .ksched b{display:block;font-size:19px}
 .ksched small{display:block;font-size:13px;opacity:.92}
 .ksched .kosub{color:inherit;opacity:.85}
+.ksched{position:relative}
+.kprog{position:absolute;top:-13px;right:10px;border:2px solid var(--stamp);padding:1px 10px;border-radius:999px;background:#fff;color:var(--stamp);font-style:normal;font-size:12px;font-weight:700;white-space:nowrap}
+.knext.kask{color:var(--red);font-weight:700}
+.shwhy{display:grid;gap:8px;font-size:14px}.shwhy>div{display:flex;flex-wrap:wrap;gap:8px}.shwhy .btn{min-height:46px;font-size:15px}
+.shimp{margin-top:8px;padding:10px 12px;border-radius:10px;background:var(--soft);font-size:14px;line-height:1.55}.shimp.amber{background:var(--amber-soft)}.shimp.red{background:var(--red-soft)}
 .klayout .pinboard{margin:0;max-width:none;gap:10px}
 .knext{grid-column:1/3;font-size:12px;color:var(--muted);margin-top:3px}
 .knext b{font-size:12px!important;font-weight:700!important;color:var(--ink)}
@@ -2500,12 +2505,12 @@ function kioskView(){
     const names = groups.map(([g, xs]) => { const x = SH_GROUPS.find(y => y[0] === g);
       return `<section class="kgroup">${one ? '' : `<h3 class="kgh">${LV(x[2], x[3])} <small>${xs.length}</small></h3>`}<div class="kgrid">${xs.map(card).join('')}</div></section>`; }).join('');
     return `<div class="klayout"><div class="ktop">${clock}<div class="ktopmid"><p class="khint">${hint}</p>${teamBanner()}</div>
-      ${cfg().shift.on ? `<button class="ksched" data-act="shBoard"><i aria-hidden="true">🔄</i><span><b>${BI('근무 바꾸기', 'Đổi ca')}</b><small>${BI('오늘·내일 누가 일하지?', 'Hôm nay, mai ai làm nhỉ?')}</small></span></button>` : ''}</div>
+      ${cfg().shift.on ? `<button class="ksched" data-act="shBoard"><i aria-hidden="true">🔄</i><span><b>${BI('근무 바꾸기', 'Đổi ca')}</b><small>${BI('오늘·내일 누가 일하지?', 'Hôm nay, mai ai làm nhỉ?')}</small>${shProgText()}</span></button>` : ''}</div>
       ${pinBoard()}<section class="kmain">${names}</section></div>`;   // 근무표는 번호 없이 누구나 (v47), 단추는 맨 위 (v68)
   }
-  if (k.step === 'schedview') return `<div class="kpanel wide shpanel">${k.want ? `<h2>${k.want === 'leave' ? BI('🌴 누가 쉬고 싶어요?', '🌴 Ai muốn xin nghỉ?') : BI('🔄 누가 바꾸고 싶어요?', '🔄 Ai muốn đổi ca?')}</h2><p class="hint" style="margin:0">${BI('<b>내 이름</b>을 누르고 번호를 넣으면 내 근무가 나와요', 'Bấm <b>tên mình</b> rồi nhập mã số để xem ca của mình')}</p>
-      ${byGroup(activeStaff()).map(([g, xs]) => `<div class="shwho"><h4>${shGroupLabel(g)}</h4><div>${xs.map(st => `<button class="btn" data-act="kPick" data-id="${esc(st.id)}">${esc(st.name)}</button>`).join('')}</div></div>`).join('')}<button class="linkbtn" data-act="shWant" data-v="">${BI('← 돌아가기', '← Quay lại')}</button>`
-    : `<div class="shwant"><button class="btn pri" data-act="shWant" data-v="swap">${BI('🔄 근무 바꾸고 싶어요', '🔄 Tôi muốn đổi ca')}</button><button class="btn okb" data-act="shWant" data-v="leave">${BI('🌴 쉬고 싶어요', '🌴 Tôi muốn xin nghỉ')}</button></div>
+  if (k.step === 'schedview') return `<div class="kpanel wide shpanel">${k.want ? `<h2>${k.want === 'answer' ? BI('🙋 누가 답할까요?', '🙋 Ai trả lời?') : k.want === 'leave' ? BI('🌴 누가 쉬고 싶어요?', '🌴 Ai muốn xin nghỉ?') : BI('🔄 누가 바꾸고 싶어요?', '🔄 Ai muốn đổi ca?')}</h2><p class="hint" style="margin:0">${BI('<b>내 이름</b>을 누르고 번호를 넣으면 내 근무가 나와요', 'Bấm <b>tên mình</b> rồi nhập mã số để xem ca của mình')}</p>
+      ${byGroup(activeStaff().filter(x => k.want !== 'answer' || shPeerFor(x).length)).map(([g, xs]) => `<div class="shwho"><h4>${shGroupLabel(g)}</h4><div>${xs.map(st => `<button class="btn" data-act="kPick" data-id="${esc(st.id)}">${esc(st.name)}</button>`).join('')}</div></div>`).join('')}<button class="linkbtn" data-act="shWant" data-v="">${BI('← 돌아가기', '← Quay lại')}</button>`
+    : `<div class="shwant"><button class="btn pri" data-act="shWant" data-v="swap">${BI('🔄 근무 바꾸고 싶어요', '🔄 Tôi muốn đổi ca')}</button><button class="btn okb" data-act="shWant" data-v="leave">${BI('🌴 쉬고 싶어요', '🌴 Tôi muốn xin nghỉ')}</button></div>${shLiveBox()}
       <h2>${BI('👀 오늘·내일 누가 일하지?', '👀 Hôm nay, mai ai làm nhỉ?')}</h2>${shCalendar(null)}<button class="linkbtn" data-act="kCancel">${T('처음으로')}</button>`}</div>`;   // 바꾸기·쉬기가 먼저, 근무표는 그 밑에 (v70)
   const st = staffById(k.staffId);
   if (!st){ resetKiosk(); return kioskView(); }
@@ -5164,7 +5169,9 @@ function openNews(h){ try { history.replaceState?.(null, '', location.pathname +
 function goNews(){
   if (!newsId || S.mode !== 'phone' || !S.ready.tasks || !S.phone.staffId) return;
   const id = newsId, t = taskById(id), P = S.phone; newsId = '';
+  const shift = id === 'shift';   // 근무 요청 알림 → 근무표 탭 (v72)
   if (P.shots.length || P.busy || S.kiosk.step !== 'list') return;   // 사진을 찍거나 출퇴근하는 중이면 방해하지 않음
+  if (shift){ P.tab = 'sched'; P.open = null; S.shForm = null; S.editing = null; render(true); return scrollTo(0, 0); }
   P.tab = t && t.kind === 'notice' ? 'notices' : 'tasks';
   if (t) return ACT.phOpen({ id });
   P.open = null; S.editing = null; render(true);
@@ -6866,7 +6873,41 @@ const scText = sc => sc ? `${sc.start}–${sc.end}` : '';
 const weekMon = ds => addDays(ds, -((parseDate(ds).getDay() + 6) % 7));
 const shPending = () => S.shreqs.filter(r => r.status === 'peer' || r.status === 'owner');
 const shMe = () => staffById(S.mode === 'phone' ? S.phone.staffId : S.kiosk.staffId);
-const shPeerFor = me => me ? S.shreqs.filter(r => r.status === 'peer' && r.to === me.id) : [];
+// 부탁받은 근무: 나를 고른 것 + '그날 쉬는 사람 모두에게'(all) 물은 것 중 아직 아무도 안 맡고 내가 거절하지 않은 것 (v72)
+const shFree = (st, ds) => { const d = shDay(st, ds); return !d.sc && d.kind !== 'leave' && isEmployed(st, ds); };
+const shPeerFor = me => me ? S.shreqs.filter(r => r.status === 'peer' && (r.to === me.id || (r.all && !r.to && r.date >= todayStr() && (r.toAll || []).includes(me.id) && !(r.noBy || []).includes(me.id) && shFree(me, r.date)))) : [];
+// 쉬는·바꾸는 이유 단추 (v72): 눌러서 고르고, 더 쓸 말만 적음. reason(한국어)은 사장님 슬랙에도 그대로 나감
+const SH_WHY = { sick:['🏥', '병원·아파요', 'Đi khám · ốm'], family:['👪', '가족 행사', 'Việc gia đình'], home:['✈️', '고향 방문', 'Về quê'], school:['🎓', '학교·비자', 'Việc học · visa'], me:['🙂', '개인 사정', 'Việc riêng'] };
+const shWhy = r => { const w = SH_WHY[r.why], n = r.whyNote ? ` — ${r.whyNote}` : ''; return w ? [w[1] + n, w[2] + n] : [r.reason || '', r.reason || '']; };
+const shLive = () => S.shreqs.filter(r => ['peer', 'owner'].includes(r.status) && r.date >= todayStr()).sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : a.createdAt - b.createdAt);
+function shProgText(){   // 첫 화면 단추: 진행 중인 요청 (5번)
+  const xs = shLive(), p = xs.filter(r => r.status === 'peer').length, o = xs.length - p;
+  return xs.length ? `<em class="kprog">⏳ ${isVi() ? `Đang chờ ${xs.length}` : [p && `수락 기다림 ${p}건`, o && `승인 기다림 ${o}건`].filter(Boolean).join(' · ')}</em>` : '';
+}
+function shLiveBox(){   // [근무 바꾸기]를 누르면: 지금 진행 중인 요청. 휴무는 이름·이유를 보이지 않고 건수만
+  const xs = shLive(), sw = xs.filter(r => r.type === 'swap'), lv = xs.length - sw.length; if (!xs.length) return '';
+  const can = activeStaff().some(st => shPeerFor(st).length);
+  return `<div class="shbox hot"><b>${BI('⏳ 지금 진행 중인 요청', '⏳ Yêu cầu đang chờ')}</b>${sw.map(r => { const [k, v] = shReqText({ ...r, reason:'', why:'' }), [sk, sv, cls] = SH_STATUS[r.status]; return `<div class="shreq"><div>${BI(k, v)} <span class="chip ${cls}">${LV(sk, sv)}</span></div></div>`; }).join('')}
+    ${lv ? `<div class="shreq">${BI(`🌴 휴무 신청 ${lv}건 · 사장님 승인 기다림`, `🌴 ${lv} đơn xin nghỉ · chờ chủ quán duyệt`)}</div>` : ''}
+    ${can ? `<button class="btn okb" data-act="shWant" data-v="answer">${BI('🙋 부탁받은 근무에 답하기', '🙋 Trả lời yêu cầu đổi ca')}</button>` : ''}</div>`;
+}
+// 사장님 승인 카드: 승인하면 그날 인원이 어떻게 되는지 (4번)
+function shImpact(r){
+  if (!['owner', 'post'].includes(r.status) || r.date < todayStr()) return '';
+  const day = (ds, outId, inId) => { ensureMonth(ymOf(ds));
+    const on = activeStaff().filter(x => { const d = shDay(x, ds); return d.sc && d.kind !== 'leave'; }), o = staffById(outId), i = inId ? staffById(inId) : null;
+    const without = (xs, y) => xs.filter(x => x.id !== y?.id), plus = (xs, y) => y ? [...without(xs, y), y] : xs;
+    const was = r.status === 'post' ? plus(without(on, i), o) : on, will = r.status === 'post' ? on : plus(without(on, o), i);
+    const cnt = (xs, g) => xs.filter(x => posGroup(x) === g).length, og = o ? posGroup(o) : 'o', name = g => { const x = SH_GROUPS.find(y => y[0] === g); return `${x[1]} ${x[2]}`; };
+    const gs = SH_GROUPS.map(x => x[0]).filter(g => g === og || cnt(was, g) !== cnt(will, g)), left = will.filter(x => posGroup(x) === og), low = cnt(will, og) < cnt(was, og) ? cnt(will, og) : 99;
+    const also = S.shreqs.filter(x => x.id !== r.id && x.status === 'owner' && x.type === 'leave' && x.date === ds);
+    const warn = [low === 0 && `🚨 ${name(og)}에 아무도 없게 돼요`, low === 1 && `⚠️ ${name(og)}에 1명만 남아요`, i && posGroup(i) !== og && `⚠️ ${name(og)} 자리를 ${name(posGroup(i))} 직원이 대신해요`, also.length && `⚠️ 같은 날 휴무 신청이 ${also.length}건 더 있어요 (${esc(also.map(x => shName(x.from)).join(', '))})`].filter(Boolean);
+    return `<div class="shimp ${low === 0 ? 'red' : warn.length ? 'amber' : ''}"><b>${dLabel(ds)[0]} ${r.status === 'post' ? '바뀐 인원' : '승인하면'}</b> ${gs.map(g => cnt(was, g) === cnt(will, g) ? `${name(g)} <b>${cnt(will, g)}명 그대로</b>` : `${name(g)} ${cnt(was, g)}명 → <b>${cnt(will, g)}명</b>`).join(' · ')} · 전체 ${was.length === will.length ? `${will.length}명 그대로` : `${was.length}명 → ${will.length}명`}
+      ${left.length ? `<div class="small">그날 ${name(og)}: ${left.map(x => { const d = shDay(x, ds); return `${esc(x.name)}${d.sc ? ` ${scText(d.sc)}` : ''}`; }).join(', ')}</div>` : ''}${warn.map(w => `<div><b>${w}</b></div>`).join('')}</div>`; };
+  return day(r.date, r.from, r.type === 'swap' ? r.to : '') + (r.back ? day(r.back, r.to, r.from) : '');
+}
+let shWait = ms => new Promise(ok => setTimeout(ok, ms));
+const shFresh = async id => { const x = await S.db.doc('shift_reqs/' + id).get(); return x && x.exists ? { id, ...x.data() } : null; };
 const shName = id => staffById(id)?.name || '직원';
 function shDay(st, ds){   // 그날 근무 상태: work / swapin(바꿔서 일함) / swapout(바꿔서 쉼) / leave(휴무 처리) / off
   const p = getPunch(st.id, ds), sc = schedFor(st, ds, p), ov = S.shifts.get(`${st.id}_${ds}`);
@@ -6932,6 +6973,7 @@ const shWorks = s => !!s.sc && s.kind !== 'leave';
 const shNextOf = st => { const today = todayStr(); ensureMonth(ymOf(addDays(today, 13))); return shMyDays(st, addDays(today, 1), 13)[0]; };
 function shNextText(st){   // 태블릿 이름 카드: 다음 근무 (근무표를 안 열어도 보이게)
   if (!cfg().shift.on) return '';
+  const ask = shPeerFor(st).length; if (ask) return `<span class="knext kask">${isVi() ? `🙋 Nhờ đổi ca ${ask}` : `🙋 근무 부탁 ${ask}건`}</span>`;   // 답을 기다리는 부탁이 먼저 (v72)
   const n = shNextOf(st); if (!n) return '';
   const tm = n.ds === addDays(todayStr(), 1), [k, v] = dLabel(n.ds);
   return `<span class="knext">${TV('다음')} <b>${tm ? TV('내일') : isVi() ? v : k} ${n.sc.start}</b></span>`;
@@ -6945,7 +6987,7 @@ function shStrip(me){   // 앞으로 7일 내 근무 한 줄 → 누르면 근�
 function shMineView(me){   // 내 근무 2주: 날마다 한 줄, 바꾸고 싶은 날에서 바로 신청
   const today = todayStr(), C = cfg().shift, days = Array.from({ length:14 }, (_, i) => addDays(today, i)), pend = shPending().concat(S.shreqs.filter(x => x.status === 'post')); ensureMonth(ymOf(days[13]));
   const nx = shMyDays(me, today, 14).find(x => !(x.ds === today && getPunch(me.id, today)?.out));
-  const want = S.mode === 'kiosk' ? S.kiosk.want : '';
+  const want = S.mode === 'kiosk' && S.kiosk.want !== 'answer' ? S.kiosk.want : '';
   const row = ds => { const s = shDay(me, ds), on = shWorks(s), wait = pend.some(x => (x.from === me.id || x.to === me.id) && (x.date === ds || x.back === ds) && x.status !== 'post'), started = ds === today && getPunch(me.id, today)?.in;
     const can = !on || wait || !C.on || started ? [] : [ds > today && ['swap', BI('🔄 다른 사람과 바꾸기', '🔄 Đổi ca với người khác')], C.post && shPostOk(ds) && ['post', BI('⚡ 급하게 바꾸고 보고', '⚡ Đổi gấp, báo sau')], ds >= addDays(today, C.leaveDays) && ['leave', BI('🌴 이날 쉬고 싶어요', '🌴 Xin nghỉ ngày này')]].filter(x => x && (!want || (x[0] === 'leave') === (want === 'leave'))), open = S.shPick === ds && can.length;
     return `<li class="${on ? 'on' : ''} ${ds === today ? 'today' : ''}"><div class="shr"><span class="shrd"><b>${shWhen(ds)}</b><small>${fmtMD(ds)}</small></span><span class="shrt">${on ? `${s.kind === 'swapin' ? '🔄 ' : ''}${scText(s.sc)}` : s.kind === 'leave' ? `🌴 ${LV('휴무', 'Nghỉ phép')}` : `${s.kind === 'swapout' ? '🔄 ' : ''}${LV('쉬는 날', 'Ngày nghỉ')}`}</span>${wait ? `<span class="chip amber">⏳ ${LV('요청 중', 'Đang chờ')}</span>` : can.length === 1 && want ? `<button class="btn sm pri" data-act="shNew" data-v="${can[0][0]}" data-ds="${ds}">${want === 'leave' ? LV('🌴 쉬고 싶어요', '🌴 Xin nghỉ') : LV('🔄 바꾸기', '🔄 Đổi ca')}</button>` : can.length ? `<button class="btn sm ${want ? 'pri' : ''}" data-act="shPick" data-v="${ds}" aria-expanded="${!!open}">${want ? LV('🔄 바꾸기', '🔄 Đổi ca') : LV('바꾸기·쉬기', 'Đổi · Nghỉ')} ${open ? '▴' : '▾'}</button>` : ''}</div>
@@ -6982,11 +7024,13 @@ function shWeekNav(){
   return `<div class="nav"><button data-act="shWeek" data-v="-1" aria-label="지난주">‹</button><b>${fmtMD(mon)} – ${fmtMD(sun)}</b><button data-act="shWeek" data-v="1" aria-label="다음 주">›</button>${mon !== weekMon(todayStr()) ? `<button class="btn sm" data-act="shWeek" data-v="0">${LV('이번 주', 'Tuần này')}</button>` : ''}</div>`;
 }
 function shReqText(r){   // [한국어, 베트남어]
-  const [dk, dv] = dLabel(r.date), b = r.back ? dLabel(r.back) : null, f = esc(r.fromName || shName(r.from)), t = esc(r.toName || shName(r.to));
-  if (r.type === 'leave') return [`🌴 <b>${f}</b> 휴무 신청 · ${dk} ${scText(r.fromSc)}${r.reason ? ` · 사유: ${esc(r.reason)}` : ''}`, `🌴 <b>${f}</b> xin nghỉ · ${dv} ${scText(r.fromSc)}${r.reason ? ` · Lý do: ${esc(r.reason)}` : ''}`];
+  const [dk, dv] = dLabel(r.date), b = r.back ? dLabel(r.back) : null, f = esc(r.fromName || shName(r.from)), t = esc(r.toName || shName(r.to)), [wk, wv] = shWhy(r).map(esc);
+  if (r.type === 'leave') return [`🌴 <b>${f}</b> 휴무 신청 · ${dk} ${scText(r.fromSc)}${wk ? ` · 사유: ${wk}` : ''}`, `🌴 <b>${f}</b> xin nghỉ · ${dv} ${scText(r.fromSc)}${wv ? ` · Lý do: ${wv}` : ''}`];
   const post = r.mode === 'post' ? ['⚡ <b>먼저 바꾸고 보고</b> · ', '⚡ <b>Đổi trước, báo sau</b> · '] : ['', ''];
-  return [`${post[0]}🔄 <b>${f}</b> → <b>${t}</b> · ${dk} ${scText(r.fromSc)} 근무를 ${t}님이 대신${b ? ` · 대신 ${b[0]} ${scText(r.backSc)}은 ${f}님이 근무 (맞바꾸기)` : ''}${r.reason ? ` · ${esc(r.reason)}` : ''}`,
-    `${post[1]}🔄 <b>${f}</b> → <b>${t}</b> · ${t} làm thay ca ${dv} ${scText(r.fromSc)}${b ? ` · đổi lại ${f} làm ca ${b[1]} ${scText(r.backSc)}` : ''}${r.reason ? ` · ${esc(r.reason)}` : ''}`];
+  if (r.all && !r.to){ const n = (r.toAll || []).length, no = (r.noBy || []).length;
+    return [`${post[0]}🙋 <b>${f}</b> · ${dk} ${scText(r.fromSc)} 근무를 <b>대신할 사람을 찾아요</b> · ${n}명에게 물음${no ? ` (${no}명 어려움)` : ''}${wk ? ` · ${wk}` : ''}`, `${post[1]}🙋 <b>${f}</b> · <b>tìm người làm thay</b> ca ${dv} ${scText(r.fromSc)} · đã hỏi ${n} người${no ? ` (${no} không được)` : ''}${wv ? ` · ${wv}` : ''}`]; }
+  return [`${post[0]}🔄 <b>${f}</b> → <b>${t}</b> · ${dk} ${scText(r.fromSc)} 근무를 ${t}님이 대신${b ? ` · 대신 ${b[0]} ${scText(r.backSc)}은 ${f}님이 근무 (맞바꾸기)` : ''}${wk ? ` · ${wk}` : ''}`,
+    `${post[1]}🔄 <b>${f}</b> → <b>${t}</b> · ${t} làm thay ca ${dv} ${scText(r.fromSc)}${b ? ` · đổi lại ${f} làm ca ${b[1]} ${scText(r.backSc)}` : ''}${wv ? ` · ${wv}` : ''}`];
 }
 function shReqCard(r, ctx, me){   // ctx: owner / staff
   const [k, v] = shReqText(r), [sk, sv, cls] = SH_STATUS[r.status] || SH_STATUS.cancel;
@@ -6996,10 +7040,10 @@ function shReqCard(r, ctx, me){   // ctx: owner / staff
     else if (r.status === 'post') btns = `<button class="btn sm okb" data-act="shOwner" data-id="${esc(r.id)}" data-v="seen">확인했어요</button><button class="btn sm" data-act="shUndo" data-id="${esc(r.id)}">되돌리기</button>`;
     else if (r.status === 'ok') btns = `<button class="btn sm" data-act="shUndo" data-id="${esc(r.id)}">되돌리기</button>`;
   } else if (me){
-    if (r.status === 'peer' && r.to === me.id) btns = `${r.mode === 'post' ? `<span class="small">${BI('⚡ 수락하면 바로 근무표가 바뀌고 사장님께 자동으로 보고돼요.', '⚡ Đồng ý là lịch đổi ngay và tự báo cho chủ quán.')}</span>` : ''}<button class="btn okb" data-act="shPeer" data-id="${esc(r.id)}" data-v="yes">${BI('수락', 'Đồng ý')}</button><button class="btn" data-act="shPeer" data-id="${esc(r.id)}" data-v="no">${BI('거절', 'Từ chối')}</button>`;
+    if (r.status === 'peer' && r.from !== me.id && (r.to === me.id || (r.all && !r.to))) btns = `${r.mode === 'post' ? `<span class="small">${BI('⚡ 수락하면 바로 근무표가 바뀌고 사장님께 자동으로 보고돼요.', '⚡ Đồng ý là lịch đổi ngay và tự báo cho chủ quán.')}</span>` : ''}<button class="btn okb" data-act="shPeer" data-id="${esc(r.id)}" data-v="yes">${r.all ? BI('제가 할게요', 'Tôi làm được') : BI('수락', 'Đồng ý')}</button><button class="btn" data-act="shPeer" data-id="${esc(r.id)}" data-v="no">${r.all ? BI('이번엔 어려워요', 'Lần này không được') : BI('거절', 'Từ chối')}</button>`;
     else if ((r.status === 'peer' || r.status === 'owner') && r.from === me.id) btns = `<button class="linkbtn" data-act="shCancel" data-id="${esc(r.id)}">${BI('요청 취소', 'Hủy yêu cầu')}</button>`;
   }
-  return `<div class="shreq"><div>${ctx === 'owner' ? k : BI(k, v)} <span class="chip ${cls}">${ctx === 'owner' ? sk : LV(sk, sv)}</span>${r.ownerNote ? `<div class="small muted">💬 ${esc(r.ownerNote)}</div>` : ''}</div>${btns ? `<div class="row">${btns}</div>` : ''}</div>`;
+  return `<div class="shreq"><div>${ctx === 'owner' ? k : BI(k, v)} <span class="chip ${cls}">${ctx === 'owner' ? sk : LV(sk, sv)}</span>${r.ownerNote ? `<div class="small muted">💬 ${esc(r.ownerNote)}</div>` : ''}${ctx === 'owner' ? shImpact(r) : ''}</div>${btns ? `<div class="row">${btns}</div>` : ''}</div>`;
 }
 function shFormView(me){
   const f = S.shForm; if (!f) return '';
@@ -7010,9 +7054,12 @@ function shFormView(me){
   let more = '';
   if (f.type === 'swap' && f.date){
     const peers = activeStaff().filter(s => s.id !== me.id && !shDay(s, f.date).sc && shDay(s, f.date).kind !== 'leave' && isEmployed(s, f.date));
-    more += `<label>${BI('누가 대신 일해 줄까요? (그날 쉬는 사람)', 'Ai làm thay? (người nghỉ hôm đó)')}<select id="shTo">${opt('', LV('직원 고르기', 'Chọn người'), !f.to)}${peers.map(s => opt(s.id, esc(s.name) + (s.position ? ` · ${esc(s.position)}` : ''), f.to === s.id)).join('')}</select></label>`;
+    const near = peers.filter(s => posGroup(s) === posGroup(me)), some = near.length > 1 && near.length < peers.length, g = SH_GROUPS.find(x => x[0] === posGroup(me));
+    if (!f.to && peers.length > 1) f.to = some ? '*g' : '*';   // 처음엔 모두에게 묻기 (v72). 한 명만 고를 수도 있음
+    more += `<label>${BI('누가 대신 일해 줄까요? (그날 쉬는 사람)', 'Ai làm thay? (người nghỉ hôm đó)')}<select id="shTo">${opt('', LV('직원 고르기', 'Chọn người'), !f.to)}${some ? opt('*g', `🙋 ${LV(`그날 쉬는 ${g[2]} 직원 모두에게 묻기 (${near.length}명)`, `Hỏi tất cả ${g[3]} nghỉ hôm đó (${near.length})`)}`, f.to === '*g') : ''}${peers.length > 1 ? opt('*', `🙋 ${LV(`그날 쉬는 직원 모두에게 묻기 (${peers.length}명)`, `Hỏi tất cả người nghỉ hôm đó (${peers.length})`)}`, f.to === '*') : ''}${peers.map(s => opt(s.id, esc(s.name) + (s.position ? ` · ${esc(s.position)}` : ''), f.to === s.id)).join('')}</select></label>`;
     if (!peers.length) more += `<p class="err">${BI('그날 쉬는 직원이 없어요.', 'Hôm đó không có ai nghỉ.')}</p>`;
-    if (f.to){
+    if (f.to[0] === '*') more += `<p class="hint">${BI('🙋 먼저 [제가 할게요]를 누른 사람으로 정해져요.', '🙋 Ai bấm [Tôi làm được] trước sẽ làm ca này.')}</p>`;
+    else if (f.to){
       const to = staffById(f.to), backs = to ? shMyDays(to, addDays(today, 1)).filter(x => !shDay(me, x.ds).sc && shDay(me, x.ds).kind !== 'leave' && x.ds !== f.date) : [];
       more += `<label>${BI('대신 내가 그 사람 근무를 해 줄까요? (맞바꾸기, 선택)', 'Đổi lại: tôi làm ca của họ? (không bắt buộc)')}<select id="shBack">${opt('', LV('안 함 (대신 근무만)', 'Không (chỉ làm thay)'), !f.back)}${backs.map(x => opt(x.ds, `${LV(...dLabel(x.ds))} ${scText(x.sc)}`, f.back === x.ds)).join('')}</select></label>`;
     }
@@ -7024,7 +7071,8 @@ function shFormView(me){
       : post ? `<p class="hint">${BI(`오늘(출근 전)부터 <b>${C.postDays}일 안</b>의 근무만 돼요. 상대가 수락하면 <b>바로</b> 근무표가 바뀌고, 사장님께는 슬랙으로 자동 보고돼요. 이유를 꼭 적어 주세요.`, `Chỉ ca từ hôm nay (trước giờ vào) trong <b>${C.postDays} ngày</b>. Đồng nghiệp đồng ý là đổi <b>ngay</b>, tự báo chủ quán. Hãy ghi lý do.`)}</p>`
       : `<p class="hint">${BI(`급한 근무(${C.postDays}일 안)는 [⚡ 급하게 바꾸고 보고]를 써요.`, `Ca gấp (trong ${C.postDays} ngày) hãy dùng [⚡ Đổi gấp, báo sau].`)}</p>`}
     ${more}
-    <label>${f.type === 'leave' || f.mode === 'post' ? BI('사유', 'Lý do') : BI('한마디 (선택)', 'Lời nhắn (không bắt buộc)')}<input id="shReason" value="${esc(f.reason || '')}" placeholder="${f.type === 'leave' ? LV('예: 병원 · 가족 행사', 'VD: đi bệnh viện · việc gia đình') : ''}"></label>
+    <div class="shwhy" role="group"><b>${f.type === 'leave' || post ? BI('왜 쉬거나 바꾸나요?', 'Lý do là gì?') : BI('이유 (선택)', 'Lý do (không bắt buộc)')}</b><div>${Object.entries(SH_WHY).map(([k, w]) => `<button type="button" class="btn ${f.why === k ? 'pri' : ''}" aria-pressed="${f.why === k}" data-act="shWhy" data-v="${k}">${w[0]} ${LV(w[1], w[2])}</button>`).join('')}</div></div>
+    <label>${BI('더 쓸 말 (선택)', 'Viết thêm (không bắt buộc)')}<input id="shReason" value="${esc(f.reason || '')}" placeholder="${isVi() ? 'VD: khám lúc 2 giờ chiều' : '예: 오후 2시 진료예요'}"></label>
     <div class="row"><button class="btn pri" data-act="shSend">${BI('요청 보내기', 'Gửi yêu cầu')}</button><button class="btn" data-act="shFormClose">${BI('취소', 'Hủy')}</button></div>
     <p class="hint">${f.type === 'leave' ? BI('사장님이 승인하면 근무표에 🌴 휴무로 바뀌어요.', 'Chủ quán duyệt xong, lịch sẽ đổi thành 🌴 nghỉ.') : f.mode === 'post' ? BI('⚡ 상대가 수락하면 바로 근무표가 바뀌어요. 사장님께는 슬랙으로 자동 보고되고, 사장님이 되돌릴 수도 있어요.', '⚡ Đồng nghiệp đồng ý là lịch đổi ngay. Chủ quán sẽ được báo tự động và có thể hoàn lại.') : BI('상대 직원이 수락하고 사장님이 승인하면 근무표가 바뀌어요. 그 전까지는 원래 근무 그대로예요.', 'Đồng nghiệp đồng ý và chủ quán duyệt xong thì lịch mới đổi. Trước đó vẫn giữ ca cũ.')}</p></div>`;
 }
@@ -7092,13 +7140,18 @@ async function shApply(r){   // 사장님 승인 → 근무표 반영. 그사이
   for (const [sid, ds, sc, w] of docs) await write(() => S.db.doc(`shifts/${sid}_${ds}`).set({ staffId:sid, date:ds, sc, kind:'swap', reqId:r.id, with:w, at:now }));
   return '';
 }
+const shKick = () => msgKick();   // 직원 휴대폰·사장님 슬랙으로 바로 (슬랙을 꺼 둬도 직원 알림은 감)
+function shAskNote(doc){   // 보낸 뒤 안내: 부탁받은 직원이 휴대폰 알림을 켜 뒀는지
+  const [on, no] = pushStaff((doc.all ? doc.toAll : [doc.to]).map(staffById).filter(Boolean));
+  return !on.length ? '상대가 휴대폰 알림을 안 켜서 말로도 알려 주세요 · Hãy báo trực tiếp, họ chưa bật thông báo' : `🔔 ${on.length}명에게 휴대폰 알림${no.length ? ` · ${no.length}명은 알림을 안 켰어요` : ''} · Đã báo ${on.length} người`;
+}
 const SHACT = {
   shOpen(){ S.shForm = null; S.kiosk.want = ''; S.shView = ''; S.shPick = S.shDay = S.shFrom = ''; S.shWeek = weekMon(todayStr()); if (S.mode === 'phone' && S.kiosk.step === 'list'){ S.phone.tab = 'sched'; } else { S.kiosk.step = 'sched'; S.kiosk.at = Date.now(); } render(true); scrollTo(0, 0); },
   shBoard(){ S.shForm = null; S.shSel = ''; S.shView = ''; S.shPick = S.shDay = S.shFrom = ''; S.shMonth = ymOf(todayStr()); S.shWeek = weekMon(todayStr()); Object.assign(S.kiosk, { step:'schedview', staffId:null, want:'', at:Date.now() }); render(true); scrollTo(0, 0); },   // 태블릿 첫 화면: 번호 없이 보기만
   shBack(){ S.shForm = null; S.kiosk.step = 'action'; S.kiosk.at = Date.now(); render(true); },
   shWeek(d){ const base = S.shWeek || weekMon(todayStr()); S.shWeek = d.v === '0' ? weekMon(todayStr()) : addDays(base, 7 * (+d.v)); S.kiosk.at = Date.now(); render(true); },
   shMonth(d){ const base = S.shMonth || ymOf(todayStr()); S.shMonth = d.v === '0' ? ymOf(todayStr()) : shiftYM(base, +d.v); S.shSel = ''; S.kiosk.at = Date.now(); render(true); },
-  shWant(d){ S.kiosk.want = ['swap', 'leave'].includes(d.v) ? d.v : ''; S.kiosk.at = Date.now(); render(true); scrollTo(0, 0); },   // 바꾸기·쉬기 → 이름 → 번호 → 내 근무 (v70)
+  shWant(d){ S.kiosk.want = ['swap', 'leave', 'answer'].includes(d.v) ? d.v : ''; S.kiosk.at = Date.now(); render(true); scrollTo(0, 0); },   // 바꾸기·쉬기 → 이름 → 번호 → 내 근무 (v70)
   shDayPick(d){ S.shDay = d.v; S.kiosk.at = Date.now(); render(true); },
   shFrom(d){ S.shFrom = d.v === '0' ? '' : addDays(S.shFrom || todayStr(), +d.v); S.shDay = ''; S.kiosk.at = Date.now(); render(true); },
   shPick(d){ S.shPick = S.shPick === d.v ? '' : d.v; S.kiosk.at = Date.now(); render(true); },
@@ -7112,6 +7165,7 @@ const SHACT = {
     S.kiosk.at = Date.now(); render(true); setTimeout(() => $('.shform')?.scrollIntoView?.({ block:'start', behavior:'smooth' }), 50);
   },
   shFormClose(){ S.shForm = null; render(true); },
+  shWhy(d){ const f = S.shForm; if (!f) return; f.reason = $('#shReason')?.value ?? f.reason; f.why = f.why === d.v ? '' : d.v; S.kiosk.at = Date.now(); render(true); },
   async shSend(){
     const me = shMe(), f = S.shForm; if (!me || !f || !S.db) return;
     f.reason = ($('#shReason')?.value ?? f.reason ?? '').trim();
@@ -7120,31 +7174,50 @@ const SHACT = {
     const ms = shDay(me, f.date);
     if (!ms.sc || ms.kind === 'leave') return say('그날은 내 근무가 없어요', 'Hôm đó bạn không có ca');
     if (S.shreqs.some(r => r.from === me.id && r.date === f.date && ['peer', 'owner'].includes(r.status))) return say('그날 요청이 이미 있어요', 'Đã có yêu cầu cho ngày này');
-    const doc = { type:f.type, from:me.id, fromName:me.name, date:f.date, fromSc:ms.sc, reason:f.reason, createdAt:Date.now(), via:S.mode === 'phone' ? 'phone' : 'tablet' };
+    const doc = { type:f.type, from:me.id, fromName:me.name, date:f.date, fromSc:ms.sc, reason: SH_WHY[f.why] ? SH_WHY[f.why][1] + (f.reason ? ` — ${f.reason}` : '') : f.reason, ...(SH_WHY[f.why] ? { why:f.why, whyNote:f.reason } : {}), createdAt:Date.now(), via:S.mode === 'phone' ? 'phone' : 'tablet' };
     if (f.type === 'leave'){
       if (f.date < addDays(today, C.leaveDays)) return say(`휴무는 ${C.leaveDays}일 전까지 신청해요`, `Xin nghỉ trước ${C.leaveDays} ngày`);
-      if (!f.reason) return say('사유를 적어 주세요', 'Hãy ghi lý do');
+      if (!doc.reason) return say('이유를 골라 주세요', 'Hãy chọn lý do');
       doc.status = 'owner';
     } else {
-      const to = staffById(f.to);
-      if (!to) return say('대신 일할 직원을 골라 주세요', 'Hãy chọn người làm thay');
-      if (shDay(to, f.date).sc) return say(`${to.name}님은 그날 이미 근무가 있어요`, 'Người này đã có ca hôm đó');
+      const all = f.to === '*' || f.to === '*g', ask = all ? activeStaff().filter(x => x.id !== me.id && shFree(x, f.date) && (f.to === '*' || posGroup(x) === posGroup(me))) : [], to = all ? null : staffById(f.to);
+      if (all && !ask.length) return say('그날 쉬는 직원이 없어요', 'Hôm đó không có ai nghỉ');
+      if (!all && !to) return say('대신 일할 직원을 골라 주세요', 'Hãy chọn người làm thay');
+      if (to && shDay(to, f.date).sc) return say(`${to.name}님은 그날 이미 근무가 있어요`, 'Người này đã có ca hôm đó');
       if (f.date === today && ms.p?.in) return say('오늘은 이미 출근했어요', 'Hôm nay bạn đã vào ca');
       const post = f.mode === 'post';
       if (post && !shPostOk(f.date)) return say(`⚡ 급하게 바꾸기는 ${cfg().shift.postDays}일 안의 근무만 돼요`, 'Chỉ ca gấp trong vài ngày');
-      if (post && !f.reason) return say('급하게 바꾸는 이유를 적어 주세요', 'Hãy ghi lý do gấp');
+      if (post && !doc.reason) return say('급하게 바꾸는 이유를 골라 주세요', 'Hãy chọn lý do gấp');
       if (!post && f.date === today) return say('오늘 근무는 ⚡ 급하게 바꾸고 보고로만 바꿀 수 있어요', 'Ca hôm nay chỉ đổi được theo ⚡ Đổi gấp');
-      Object.assign(doc, { to:to.id, toName:to.name, back:f.back || '', backSc: f.back ? shDay(to, f.back).sc : null, status:'peer', mode: post ? 'post' : 'ask' });
+      Object.assign(doc, all ? { to:'', toName:'', all:true, toAll:ask.map(x => x.id), noBy:[], back:'', backSc:null } : { to:to.id, toName:to.name, back:f.back || '', backSc: f.back ? shDay(to, f.back).sc : null }, { status:'peer', mode: post ? 'post' : 'ask' });
     }
     const id = 'q' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
     await write(() => S.db.doc('shift_reqs/' + id).set(doc));
     S.shForm = null; S.kiosk.at = Date.now();
-    toast(f.type === 'leave' ? '휴무 신청을 보냈어요' : '근무 바꾸기 요청을 보냈어요', f.type === 'leave' ? '사장님이 승인하면 근무표가 바뀌어요 · Chờ chủ quán duyệt' : '상대 직원 수락 → 사장님 승인 · Chờ đồng nghiệp và chủ quán', 'ok');
-    slackKick(); render(true);
+    toast(f.type === 'leave' ? '휴무 신청을 보냈어요' : '근무 바꾸기 요청을 보냈어요', f.type === 'leave' ? '사장님이 승인하면 근무표가 바뀌어요 · Chờ chủ quán duyệt' : shAskNote(doc), 'ok');
+    shKick(); render(true);
   },
   async shPeer(d){
-    const me = shMe(), r = S.shreqs.find(x => x.id === d.id); if (!me || !r || r.to !== me.id || r.status !== 'peer') return;
-    const yes = d.v === 'yes', now = Date.now();
+    const me = shMe(), yes = d.v === 'yes', now = Date.now(); let r = S.shreqs.find(x => x.id === d.id); if (!me || !r || r.status !== 'peer' || S.shBusy) return;
+    if (r.all && !r.to){   // 모두에게 물은 것: 먼저 수락한 사람으로 (v72). 저장 전후로 서버 값을 다시 읽어 확인
+      if (!(r.toAll || []).includes(me.id)) return;
+      const ref = S.db.doc('shift_reqs/' + r.id), late = () => { toast('다른 분이 먼저 맡았어요', '고마워요! · Đã có người nhận trước, cảm ơn bạn', 'info'); render(true); };
+      S.shBusy = true;
+      try {
+        let cur = await shFresh(r.id); if (!cur || cur.status !== 'peer' || (cur.to && cur.to !== me.id)) return late();
+        if (!yes){
+          const noBy = [...new Set([...(cur.noBy || []), me.id])], none = (cur.toAll || []).every(x => noBy.includes(x));
+          await write(() => ref.update(none ? { noBy, status:'no', decidedAt:now, ownerNote:'물어본 직원이 모두 어렵다고 했어요' } : { noBy }));
+          toast('알려 줘서 고마워요', '다른 분을 찾아볼게요 · Cảm ơn bạn đã báo', 'info'); if (none) shKick(); S.kiosk.at = Date.now(); return render(true);
+        }
+        if (!shFree(me, r.date)){ toast('그날은 이미 근무가 있어요', 'Hôm đó bạn đã có ca', 'warn'); return; }
+        await write(() => ref.update({ to:me.id, toName:me.name }));
+        await shWait(700); cur = await shFresh(r.id); if (!cur || cur.status !== 'peer' || cur.to !== me.id) return late();
+        r = cur;
+      } catch (e){ console.warn('shPeer', e); toast('저장하지 못했어요', '인터넷 연결을 확인하고 다시 눌러 주세요 · Hãy thử lại', 'warn'); return; }
+      finally { S.shBusy = false; }
+    }
+    if (r.to !== me.id) return;
     if (yes && r.mode === 'post'){   // ⚡ 먼저 바꾸고 보고: 수락하면 바로 근무표 반영, 사장님께는 슬랙으로 보고
       const err = await shApply(r);
       if (err){ await write(() => S.db.doc('shift_reqs/' + r.id).update({ status:'no', peerAt:now, decidedAt:now, ownerNote:`바꿀 수 없었어요: ${err}` })); toast('바꿀 수 없어요', err, 'warn'); render(true); return; }
@@ -7154,13 +7227,13 @@ const SHACT = {
       await write(() => S.db.doc('shift_reqs/' + r.id).update(yes ? { status:'owner', peerAt:now } : { status:'no', peerAt:now, decidedAt:now, ownerNote:`${me.name}님이 거절했어요` }));
       toast(yes ? '수락했어요' : '거절했어요', yes ? '사장님이 승인하면 근무표가 바뀌어요 · Chờ chủ quán duyệt' : '', yes ? 'ok' : 'info');
     }
-    if (yes) slackKick();   // 사장님 슬랙으로 바로
+    shKick();   // 사장님 슬랙 · 부탁한 직원 휴대폰으로 바로
     S.kiosk.at = Date.now(); render(true);
   },
   async shCancel(d){
     const me = shMe(), r = S.shreqs.find(x => x.id === d.id); if (!me || !r || r.from !== me.id || !['peer', 'owner'].includes(r.status)) return;
     await write(() => S.db.doc('shift_reqs/' + r.id).update({ status:'cancel', decidedAt:Date.now() }));
-    toast('요청을 취소했어요', '', 'ok'); render(true);
+    toast('요청을 취소했어요', '', 'ok'); shKick(); render(true);
   },
   async shOwner(d){
     const r = S.shreqs.find(x => x.id === d.id); if (!r) return;
@@ -7179,14 +7252,14 @@ const SHACT = {
       await write(() => S.db.doc('shift_reqs/' + r.id).update({ status:'no', ownerAt:Date.now(), decidedAt:Date.now(), ownerNote:note }));
       toast('거절했어요', '', 'ok');
     }
-    render(true);
+    shKick(); render(true);   // 직원 휴대폰으로 결과 알림 (v72)
   },
   async shUndo(d){
     const r = S.shreqs.find(x => x.id === d.id); if (!r || !['ok', 'post'].includes(r.status)) return;
     if (r.type === 'leave'){ const p = getPunch(r.from, r.date); if (p?.kind === 'leave' && p.leaveReq === r.id) await write(() => punchRef(r.from, r.date).delete()); }
     else for (const [k, ov] of S.shifts) if (ov.reqId === r.id) await write(() => S.db.doc('shifts/' + k).delete());
-    await write(() => S.db.doc('shift_reqs/' + r.id).update({ status:'cancel', decidedAt:Date.now(), ownerNote:'사장님이 되돌렸어요' }));
-    toast('되돌렸어요', '원래 근무표로 돌아갔어요', 'ok'); render(true);
+    await write(() => S.db.doc('shift_reqs/' + r.id).update({ status:'cancel', decidedAt:Date.now(), undoneAt:Date.now(), ownerNote:'사장님이 되돌렸어요' }));
+    toast('되돌렸어요', '원래 근무표로 돌아갔어요', 'ok'); shKick(); render(true);
   },
 };
 /* ===================== 사장님 ↔ 직원 1:1 메시지 (v48) ===================== */

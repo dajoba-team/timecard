@@ -23,7 +23,7 @@ function apply(p){
   if (c === 'shift_reqs') S.shreqs = Object.entries(docs).filter(([k]) => k.startsWith('shift_reqs/')).map(([k, d]) => ({ id:k.slice(11), ...d }));
   if (c === 'strikes'){ if (docs[p]) S.strikes.set(id, docs[p]); else S.strikes.delete(id); }
 }
-const mk = p => ({ set: async d => { docs[p] = JSON.parse(JSON.stringify(d)); apply(p); }, update: async d => { docs[p] = { ...docs[p], ...JSON.parse(JSON.stringify(d)) }; apply(p); }, delete: async () => { delete docs[p]; apply(p); } });
+const mk = p => ({ get: async () => ({ exists: !!docs[p], data: () => JSON.parse(JSON.stringify(docs[p])) }), set: async d => { docs[p] = JSON.parse(JSON.stringify(d)); apply(p); }, update: async d => { docs[p] = { ...docs[p], ...JSON.parse(JSON.stringify(d)) }; apply(p); }, delete: async () => { delete docs[p]; apply(p); } });
 S.db = { doc: p => mk(p), collection: c => ({ doc: id => mk(c + '/' + id), onSnapshot: () => () => {} }) };
 window.tcStore = { invoke: async () => ({}) };
 const wk = (on, start = '09:00', end = '18:00') => on.map(o => ({ on:o, start, end, brk:60 }));
@@ -145,7 +145,7 @@ const reqs = () => Object.entries(docs).filter(([k]) => k.startsWith('shift_reqs
   ACT.shNew({ v:'leave' }); render(true);
   assert.ok(view.innerHTML.includes('3일 전') && !view.innerHTML.includes('value="2026-12-03"') && view.innerHTML.includes('value="2026-12-04"'), '3일 전부터 고를 수 있음');
   S.shForm.date = '2026-12-04'; el.value = '';
-  await ACT.shSend(); assert.ok(!reqs().some(x => x.type === 'leave') && toasts.some(t => t.includes('사유')), '사유 없으면 안 보냄');
+  await ACT.shSend(); assert.ok(!reqs().some(x => x.type === 'leave') && toasts.some(t => t.includes('이유를 골라')), '이유 없으면 안 보냄');
   el.value = '병원 진료'; await ACT.shSend(); await tick();
   const lv = reqs().find(x => x.type === 'leave');
   assert.ok(lv && lv.status === 'owner' && lv.from === 'c' && lv.reason === '병원 진료', '휴무 신청 = 바로 사장님 승인 기다림');
@@ -211,6 +211,34 @@ const reqs = () => Object.entries(docs).filter(([k]) => k.startsWith('shift_reqs
   ACT.shOpen(); render(true); assert.ok(S.kiosk.step === 'sched' && view.innerHTML.includes('class="shbtns3"'), '근무표 화면 안에 단추 3개');
   ACT.shNew({ v:'swap' }); assert.ok(S.kiosk.step === 'sched' && S.shForm.type === 'swap', '누르면 신청서'); resetKiosk(); S.shForm = null;
   console.log('먼저 바꾸고 보고 통과');
+
+  // ----- 7-2. 모두에게 묻기 · 이유 단추 · 승인하면 인원 · 첫 화면 진행 상황 (v72) -----
+  { shWait = async () => {}; for (const k of Object.keys(docs)) if (/^(shifts|shift_reqs|months)\\//.test(k)){ delete docs[k]; apply(k); } S.shreqs = []; S.shifts.clear(); el.value = '';
+    const D = S.staff.push({ id:'d', name:'담당D', position:'홀', pin:'4444', active:true, hireDate:'2026-01-01', wage:10320, sched: wk([true, false, false, false, false, false, true], '10:00', '19:00') }) && S.staff.at(-1), E = S.staff.push({ id:'e', name:'담당E', position:'주방', pin:'5555', active:true, hireDate:'2026-01-01', wage:10320, sched: wk([true, false, false, false, false, false, true], '10:00', '19:00') }) && S.staff.at(-1);
+    const day = addDays(todayStr(), ((4 - new Date().getDay() + 7) % 7) + 7), H = () => (render(true), view.innerHTML), as = st => { S.mode = 'phone'; S.phone.staffId = st.id; S.phone.tab = 'sched'; resetKiosk(); S.shForm = null; };   // 다음 주 목요일
+    as(A); ACT.shNew({ v:'swap', ds:day }); let x = H();
+    assert.ok(x.includes('value="*g" selected') && x.includes('그날 쉬는 홀 직원 모두에게 묻기 (2명)') && x.includes('그날 쉬는 직원 모두에게 묻기 (3명)') && !x.includes('id="shBack"'), '처음엔 같은 무리 모두에게');
+    S.shForm.to = '*'; ACT.shWhy({ v:'family' }); assert.ok(H().includes('aria-pressed="true" data-act="shWhy" data-v="family"')); el.value = '동생 결혼식'; await ACT.shSend(); el.value = '';
+    let q = reqs().at(-1); assert.deepStrictEqual([q.all, q.to, q.toAll, q.status, q.reason, q.why], [true, '', ['b', 'd', 'e'], 'peer', '가족 행사 — 동생 결혼식', 'family']);
+    assert.ok(H().includes('대신할 사람을 찾아요') && x.length > 0 && view.innerHTML.includes('3명에게 물음') && !view.innerHTML.includes('data-act="shPeer"'), '부탁한 사람에게는 수락 단추 없음');
+    S.lang = 'vi'; assert.ok(H().includes('Việc gia đình — 동생 결혼식') && view.innerHTML.includes('tìm người làm thay')); S.lang = 'ko';
+    S.mode = 'kiosk'; resetKiosk(); assert.ok(H().includes('⏳ 수락 기다림 1건') && (view.innerHTML.match(/🙋 근무 부탁 1건/g) || []).length === 3, '첫 화면 단추·부탁받은 직원 이름 칸');
+    ACT.shBoard(); assert.ok(H().includes('지금 진행 중인 요청') && view.innerHTML.includes('data-v="answer"') && !view.innerHTML.includes('동생 결혼식'), '이유는 태블릿 첫 목록에 안 보임'); ACT.shWant({ v:'answer' });
+    assert.ok(H().includes('data-act="kPick" data-id="b"') && !view.innerHTML.includes('data-act="kPick" data-id="a"'), '부탁받은 사람만'); ACT.kPick({ id:'b' }); for (const n of B.pin) padPress('staff', n); assert.ok(S.kiosk.step === 'sched' && H().includes('제가 할게요'));
+    await ACT.shPeer({ id:q.id, v:'no' }); q = reqs().find(r => r.id === q.id); assert.deepStrictEqual([q.status, q.noBy, shPeerFor(B).length, shPeerFor(D).length], ['peer', ['b'], 0, 1], '한 명이 어려워도 나머지는 계속');
+    as(D); await ACT.shPeer({ id:q.id, v:'yes' }); q = reqs().find(r => r.id === q.id); assert.deepStrictEqual([q.status, q.to, q.toName, shPeerFor(E).length], ['owner', 'd', '담당D', 0], '먼저 수락한 사람으로');
+    // 거의 동시에: 화면은 아직 기다림인데 서버에는 이미 다른 사람이 맡음
+    docs['shift_reqs/race'] = { ...q, id:'race', status:'peer', to:'', toName:'', noBy:[] }; apply('shift_reqs/race'); const stale = S.shreqs; docs['shift_reqs/race'] = { ...docs['shift_reqs/race'], status:'owner', to:'d' }; S.shreqs = stale; as(E);
+    await ACT.shPeer({ id:'race', v:'yes' }); assert.ok(docs['shift_reqs/race'].to === 'd' && toasts.some(t => t.includes('다른 분이 먼저 맡았어요')), '늦은 사람은 못 바꿈'); delete docs['shift_reqs/race'];
+    // 모두 어렵다고 하면 끝
+    docs['shift_reqs/none'] = { ...q, id:'none', status:'peer', to:'', toName:'', toAll:['e'], noBy:[] }; apply('shift_reqs/none'); await ACT.shPeer({ id:'none', v:'no' }); assert.deepStrictEqual([docs['shift_reqs/none'].status, docs['shift_reqs/none'].decidedAt > 0], ['no', true]); delete docs['shift_reqs/none']; apply('shift_reqs/none');
+    // 사장님 승인 카드: 인원
+    S.mode = 'owner'; assert.ok(shImpact(q).includes('홀 <b>1명 그대로</b>') && shImpact(q).includes('전체 2명 그대로'), '대신 근무는 인원 그대로');
+    const L = { id:'lv', type:'leave', from:'a', fromName:'성실', date:day, fromSc:A.sched[4], status:'owner', createdAt:1, reason:'병원·아파요', why:'sick', whyNote:'' }, imp = shImpact(L);
+    assert.ok(imp.includes('홀 1명 → <b>0명</b>') && imp.includes('전체 2명 → 1명') && imp.includes('홀에 아무도 없게 돼요') && imp.includes('shimp red'), '쉬면 비는 자리'); S.shreqs = [...S.shreqs, L, { ...L, id:'lv2', from:'c', fromName:'라마바' }]; assert.ok(shImpact(L).includes('같은 날 휴무 신청이 1건 더 있어요'));
+    assert.ok(schedOwnerView().includes('승인하면') && shImpact({ ...L, status:'ok' }) === '' && shImpact({ ...L, date:'2026-01-01' }) === '');
+    S.mode = 'kiosk'; resetKiosk(); assert.ok(H().includes('승인 기다림 3건')); ACT.shBoard(); assert.ok(H().includes('휴무 신청 2건') && !view.innerHTML.includes('병원·아파요'), '휴무 이유는 태블릿에 안 보임');
+    S.staff.splice(3); S.shreqs = []; for (const k of Object.keys(docs)) if (/^shift(s|_reqs)\\//.test(k)) delete docs[k]; S.shifts.clear(); resetKiosk(); S.mode = 'owner'; console.log('모두에게 묻기·인원·진행 상황 통과'); }
 
   // ----- 8. 설정 · 서버 규칙 -----
   S.tab = 'staff'; S.editing = 'config'; assert.ok(staffView().includes('id="c-shift"') && staffView().includes('id="c-leaveDays"'), '설정'); S.editing = null;

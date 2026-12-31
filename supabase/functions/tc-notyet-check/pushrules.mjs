@@ -118,3 +118,46 @@ export function newsPayload(ev) {
   return { title: NEWS_HEAD[ev.kind][ev.edited ? 1 : 0], body: vi && vi !== ko ? `${vi}\n${ko}` : ko, strong: ev.kind === "task" || ev.kind === "today",
     tag: `tc-news-${ev.id}`, url: `/#news=${ev.kind === "rule" ? "rules" : ev.kind === "today" ? "check" : encodeURIComponent(ev.id)}` };
 }
+
+// ===== 근무 바꾸기·휴무 신청 (v72): 부탁받은 직원 · 부탁한 직원에게 =====
+// 앱 shift_reqs/{id} 를 보고, 최근 1시간 안에 일어난 일만. 같은 일은 직원마다 한 번 (key + 직원)
+//   ask 부탁 받음(모두에게 물은 것은 아직 답 안 한 사람만) · yes 상대가 수락 · done ⚡ 바로 바뀜 · ok 사장님 승인 · no 거절 · undo 되돌림 · cancel 부탁 취소
+const VDAY = ["CN", "T2", "T3", "T4", "T5", "T6", "T7"], KDAY = ["일", "월", "화", "수", "목", "금", "토"];
+const shWhen = (ds, sc) => { const [y, m, d] = String(ds).split("-").map(Number), w = new Date(Date.UTC(y, m - 1, d)).getUTCDay(), t = sc ? ` ${sc.start}–${sc.end}` : ""; return { ko: `${m}/${d}(${KDAY[w]})${t}`, vi: `${VDAY[w]} ${d}/${m}${t}` }; };
+export function shiftPushEvents({ config = {}, reqs = {}, staff = [], now }) {
+  if (config.shift && config.shift.on === false) return [];
+  const out = [], today = kstDate(now), on = new Set(staff.filter(s => s.active !== false).map(s => s.id));
+  const fresh = at => +at > 0 && +at <= now + 60000 && now - at <= NEWS_WINDOW;
+  const add = (kind, id, r, at, sids) => { const to = [...new Set(sids)].filter(s => s && on.has(s)); if (to.length) out.push({ kind, id, r, at: +at, sids: to, key: `ps_${id}_${kind}_${at}` }); };
+  for (const [id, r] of Object.entries(reqs)) {
+    if (!r || !r.from || !r.date) continue;
+    const swap = r.type === "swap";
+    if (r.status === "peer" && r.date >= today && fresh(r.createdAt)) add("ask", id, r, r.createdAt, r.to ? [r.to] : (r.toAll || []).filter(s => !(r.noBy || []).includes(s)));
+    if (r.status === "owner" && swap && fresh(r.peerAt)) add("yes", id, r, r.peerAt, [r.from]);
+    if (r.status === "post" && fresh(r.peerAt)) add("done", id, r, r.peerAt, [r.from]);
+    if (r.status === "ok" && !r.seen && fresh(r.decidedAt)) { add("ok", id, r, r.decidedAt, [r.from]); if (swap) add("okto", id, r, r.decidedAt, [r.to]); }
+    if (r.status === "no" && fresh(r.decidedAt)) { add("no", id, r, r.decidedAt, [r.from]); if (swap && r.ownerAt) add("noto", id, r, r.decidedAt, [r.to]); }
+    if (r.status === "cancel" && r.undoneAt && fresh(r.undoneAt)) add("undo", id, r, r.undoneAt, [r.from, swap && r.to]);
+    else if (r.status === "cancel" && swap && fresh(r.decidedAt)) add("cancel", id, r, r.decidedAt, [r.to]);
+  }
+  return out.sort((a, b) => a.at - b.at);
+}
+export function shiftPushPayload(ev, staff = []) {
+  const r = ev.r, nm = (id, n) => n || (staff.find(s => s.id === id) || {}).name || "직원", f = nm(r.from, r.fromName), t = nm(r.to, r.toName), w = shWhen(r.date, r.fromSc), b = r.back ? shWhen(r.back, r.backSc) : null, leave = r.type === "leave";
+  const post = r.mode === "post", note = r.ownerNote ? ` — ${short(r.ownerNote, 80)}` : "";
+  const X = {
+    ask: [post ? "⚡ Nhờ làm thay gấp · 급한 근무 부탁" : "🙋 Nhờ làm thay · 근무 부탁이 왔어요",
+      `${f} nhờ ${r.all && !r.to ? "ai đó " : "bạn "}làm thay ca ${w.vi}.${b ? ` Đổi lại ${f} làm ca ${b.vi} của bạn.` : ""} Bấm để trả lời!`,
+      `${f}님이 ${w.ko} 근무를 부탁했어요.${b ? ` 대신 ${b.ko} 근무는 ${f}님이 해요.` : ""}${r.all && !r.to ? " 먼저 수락한 사람이 맡아요." : ""} 눌러서 답해 주세요!`],
+    yes: ["👍 Đồng nghiệp đã đồng ý · 상대가 수락했어요", `${t} sẽ làm thay ca ${w.vi}. Đang chờ chủ quán duyệt.`, `${t}님이 ${w.ko} 근무를 대신하기로 했어요. 사장님 승인을 기다려요.`],
+    done: ["✅ Đã đổi ca · 근무가 바뀌었어요", `${t} làm thay ca ${w.vi}. Lịch đã đổi.`, `${t}님이 ${w.ko} 근무를 대신해요. 근무표도 바뀌었어요.`],
+    ok: leave ? ["🌴 Đã duyệt nghỉ · 휴무 승인", `Bạn được nghỉ ${w.vi}.`, `${w.ko} 쉬어도 돼요.`] : ["✅ Đã duyệt đổi ca · 근무 바꾸기 승인", `${t} làm thay ca ${w.vi}.${b ? ` Bạn làm ca ${b.vi}.` : ""}`, `${w.ko} 근무는 ${t}님이 대신해요.${b ? ` 나는 ${b.ko}에 일해요.` : ""}`],
+    okto: ["✅ Đã duyệt đổi ca · 근무 바꾸기 승인", `Bạn làm ca ${w.vi} thay ${f}.${b ? ` Ca ${b.vi} thì ${f} làm.` : ""}`, `${w.ko}에 ${f}님 대신 일해 주세요.${b ? ` ${b.ko} 근무는 ${f}님이 해요.` : ""}`],
+    no: r.ownerAt || leave ? [`❌ ${leave ? "Không duyệt nghỉ · 휴무 신청 거절" : "Không duyệt đổi ca · 근무 바꾸기 거절"}`, `Chủ quán không duyệt ${w.vi}. Lịch giữ nguyên.`, `${w.ko} 요청이 거절됐어요. 원래 근무표 그대로예요.${note}`]
+      : ["😥 Chưa đổi được ca · 근무를 못 바꿨어요", `Chưa có người làm thay ca ${w.vi}. Hãy nhờ người khác hoặc báo chủ quán.`, `${w.ko} 근무를 대신할 사람을 못 찾았어요. 다른 분께 부탁하거나 사장님께 말해 주세요.${note}`],
+    noto: ["❌ Không duyệt đổi ca · 근무 바꾸기 거절", `Bạn không cần làm thay ca ${w.vi}.`, `${w.ko} 근무는 대신하지 않아도 돼요. 원래 근무표 그대로예요.`],
+    undo: ["↩️ Lịch trở lại như cũ · 근무표를 되돌렸어요", `Chủ quán đã trả lịch ${w.vi} về như cũ.`, `사장님이 ${w.ko} 근무를 원래대로 되돌렸어요.`],
+    cancel: ["↩️ Đã hủy nhờ làm thay · 근무 부탁 취소", `${f} đã hủy nhờ ca ${w.vi}.`, `${f}님이 ${w.ko} 근무 부탁을 취소했어요.`],
+  }[ev.kind];
+  return { title: X[0], body: `${X[1]}\n${X[2]}`, strong: ev.kind === "ask" || ev.kind === "undo", tag: `tc-shift-${ev.id}`, url: "/#news=shift" };
+}
