@@ -83,7 +83,7 @@ const reqs = () => Object.entries(docs).filter(([k]) => k.startsWith('shift_reqs
 
   // ----- 2-2. 가게 태블릿 첫 화면: 누구나 번호 없이 근무표 보기 -----
   S.mode = 'kiosk'; resetKiosk(); render(true);
-  assert.ok(view.innerHTML.includes('data-act="shBoard"') && view.innerHTML.includes('class="ksched"') && view.innerHTML.indexOf('ksched') < view.innerHTML.indexOf('class="kname'), '첫 화면에 근무 바꾸기 단추');
+  assert.ok(view.innerHTML.includes('data-act="shBoard"') && view.innerHTML.includes('class="ksched"') && view.innerHTML.indexOf('ksched') < view.innerHTML.indexOf('class="kname'), '첫 화면에 근무 바꾸기 단추'); assert.ok(/class="ksched"[^>]*><i aria-hidden="true"><svg /.test(view.innerHTML), '달력 + 교환 그림');
   ACT.shBoard(); render(true);
   assert.ok(S.kiosk.step === 'schedview' && view.innerHTML.includes('class="shdays"') && !view.innerHTML.includes('data-act="shNew"') && view.innerHTML.indexOf('data-act="shWant" data-v="swap"') < view.innerHTML.indexOf('class="shdays"'), '바꾸기·쉬기 단추가 먼저, 근무표는 그 밑');
   // 근무 바꾸기 → 내 이름 → 번호 → 내 근무에서 날짜 누르기 (v70)

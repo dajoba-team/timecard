@@ -831,7 +831,7 @@ body{font-size:15px;letter-spacing:-.005em;-webkit-font-smoothing:antialiased}
 .ktop .khint{margin:0;text-align:left;font-size:14px}
 .ktop .teamgoal{margin:0;padding:6px 12px;font-size:13px}
 .ksched{display:flex;align-items:center;gap:12px;padding:10px 20px;border:0;border-radius:14px;background:var(--stamp);color:#fff;font:inherit;text-align:left;cursor:pointer}
-.ksched i{font-style:normal;font-size:28px}
+.ksched i{flex:none;display:grid;font-style:normal}
 .ksched b{display:block;font-size:19px}
 .ksched small{display:block;font-size:13px;opacity:.92}
 .ksched .kosub{color:inherit;opacity:.85}
@@ -2509,7 +2509,7 @@ function kioskView(){
     const names = groups.map(([g, xs]) => { const x = SH_GROUPS.find(y => y[0] === g);
       return `<section class="kgroup">${one ? '' : `<h3 class="kgh">${LV(x[2], x[3])} <small>${xs.length}</small></h3>`}<div class="kgrid">${xs.map(card).join('')}</div></section>`; }).join('');
     return `<div class="klayout"><div class="ktop">${clock}<div class="ktopmid"><p class="khint">${hint}</p>${teamBanner()}</div>
-      ${cfg().shift.on ? `<button class="ksched" data-act="shBoard"><i aria-hidden="true">🔄</i><span><b>${BI('근무 바꾸기', 'Đổi ca')}</b><small>${BI('오늘·내일 누가 일하지?', 'Hôm nay, mai ai làm nhỉ?')}</small>${shProgText()}</span></button>` : ''}</div>
+      ${cfg().shift.on ? `<button class="ksched" data-act="shBoard"><i aria-hidden="true">${SH_ICON}</i><span><b>${BI('근무 바꾸기', 'Đổi ca')}</b><small>${BI('오늘·내일 누가 일하지?', 'Hôm nay, mai ai làm nhỉ?')}</small>${shProgText()}</span></button>` : ''}</div>
       ${pinBoard()}<section class="kmain">${names}</section></div>`;   // 근무표는 번호 없이 누구나 (v47), 단추는 맨 위 (v68)
   }
   if (k.step === 'schedview') return `<div class="kpanel wide shpanel">${k.want ? `<h2>${k.want === 'answer' ? BI('🙋 누가 답할까요?', '🙋 Ai trả lời?') : k.want === 'leave' ? BI('🙏 누가 사정이 있어요?', '🙏 Ai có việc cần xin nghỉ?') : BI('🔄 누가 바꾸고 싶어요?', '🔄 Ai muốn đổi ca?')}</h2><p class="hint" style="margin:0">${BI('<b>내 이름</b>을 누르고 번호를 넣으면 내 근무가 나와요', 'Bấm <b>tên mình</b> rồi nhập mã số để xem ca của mình')}</p>
@@ -6870,6 +6870,8 @@ document.addEventListener('change', async e => {
 // 승인된 근무표로 지각·결근·급여·알림이 계산돼요. 승인 전에는 원래 근무표 그대로
 // ⚡ 급할 때(postDays일 안의 근무) 먼저 바꾸고 나중에 보고: 상대 수락 = 바로 반영(post) → 사장님 [확인](ok) 또는 [되돌리기]
 // 사장님 승인 요청·먼저 바꾼 보고는 서버가 슬랙으로 바로 + 처리할 때까지 remindHours마다 다시 알림 (rules.mjs shiftEvents)
+// 첫 화면 [근무 바꾸기] 그림: 달력 + 교환 (v74). 그림 파일 없이 바로 그려서 어떤 크기에서도 또렷함
+const SH_ICON = '<svg viewBox="0 0 48 48" width="46" height="46"><rect x="2" y="6" width="35" height="34" rx="8" fill="#fff"/><path d="M2 17v-3a8 8 0 0 1 8-8h19a8 8 0 0 1 8 8v3z" fill="#FB7C5C"/><path d="M11.5 2.8v6.6M27.5 2.8v6.6" stroke="#fff" stroke-width="3.6" stroke-linecap="round"/><rect x="8" y="22" width="5.6" height="5.6" rx="1.8" fill="#0F766E"/><rect x="16.7" y="22" width="5.6" height="5.6" rx="1.8" fill="#CFE6E2"/><rect x="25.4" y="22" width="5.6" height="5.6" rx="1.8" fill="#CFE6E2"/><rect x="8" y="30.4" width="5.6" height="5.6" rx="1.8" fill="#CFE6E2"/><rect x="16.7" y="30.4" width="5.6" height="5.6" rx="1.8" fill="#CFE6E2"/><rect x="25.4" y="30.4" width="5.6" height="5.6" rx="1.8" fill="#CFE6E2"/><circle cx="34" cy="34" r="14" fill="var(--stamp)"/><circle cx="34" cy="34" r="11.6" fill="#FFC83D"/><path d="M28 30.8h11M36 27.2l3.6 3.6-3.6 3.6M40 37.4H29M32 33.8l-3.6 3.6 3.6 3.6" fill="none" stroke="#134E4A" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const SH_STATUS = { peer:['상대 수락 기다림', 'Chờ đồng nghiệp', 'amber'], owner:['사장님 승인 기다림', 'Chờ chủ quán duyệt', 'amber'], post:['먼저 바꿈 · 사장님 확인 전', 'Đã đổi · chờ chủ quán xem', 'blue'], ok:['승인됨', 'Đã duyệt', 'ok'], no:['거절됨', 'Bị từ chối', 'red'], cancel:['취소됨', 'Đã hủy', 'faint'] };
 const shPostOk = ds => cfg().shift.post && ds <= addDays(todayStr(), Math.max(0, cfg().shift.postDays - 1));   // 먼저 바꾸고 보고할 수 있는 날 (오늘부터 postDays일 안)
 const LV = (ko, vi) => bothLang ? BI(ko, vi) : isVi() ? vi : ko;   // 좁은 칸: 베트남어 화면이면 베트남어만
