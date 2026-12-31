@@ -28,7 +28,7 @@
 | `contracts/{staffId}_v{n}` | 근로계약서 (버전별) |
 | `strikes/{staffId}` | 무단 지각 요약 (v46) `{ count, limit, lates, lastLate, resetOn, ack:{ key, at, level, where } }` — 앱이 출근·지각 지우기 때 적고, 서버가 휴대폰 알림에 씀. ack = 경고 팝업 [확인했어요] |
 | `push_subs/{staffId}_{기기}` | 휴대폰 알림 구독 (v46, v48부터 사장님은 staffId 'owner') `{ staffId, name, sub:{ endpoint, keys }, at, ua }` — 알림을 끈 휴대폰은 서버가 지움 |
-| `shift_reqs/{id}` | 근무 바꾸기·휴무 신청 (v47) `{ type:swap|leave, from, to, date, back, fromSc, backSc, reason, mode:ask|post, status:peer|owner|post|ok|no|cancel, createdAt, peerAt, ownerAt, decidedAt, undoneAt, ownerNote, via, why, whyNote, all, toAll:[직원], noBy:[직원] }` (all = 그날 쉬는 사람 모두에게 물음: 먼저 수락한 사람이 to, 어렵다고 한 사람은 noBy · why = 이유 단추, v72) — post = ⚡ 먼저 바꿔서 이미 반영됨, 사장님 확인 전 |
+| `shift_reqs/{id}` | 근무 바꾸기·휴무 신청 (v47) `{ type:swap|leave, from, to, date, back, fromSc, backSc, reason, mode:ask|post, status:peer|owner|post|ok|no|cancel, createdAt, peerAt, ownerAt, decidedAt, undoneAt, ownerNote, via, why, whyNote, tried:asked|hard|none(쉬는 부탁: 동료에게 먼저 물었는지, v73), all, toAll:[직원], noBy:[직원] }` (all = 그날 쉬는 사람 모두에게 물음: 먼저 수락한 사람이 to, 어렵다고 한 사람은 noBy · why = 이유 단추, v72) — post = ⚡ 먼저 바꿔서 이미 반영됨, 사장님 확인 전 |
 | `shifts/{staffId}_{날짜}` | 사장님이 승인한 근무 바꾸기로 바뀐 그날 근무 (v47) `{ staffId, date, sc|null, kind:'swap', reqId, with }` — 앱·서버 schedFor가 요일별 근무표보다 먼저 봄 |
 | `msgs/{id}` | 사장님 ↔ 직원 1:1 메시지 (v48) `{ sid, from:owner|staff, text, tr(번역), lang:ko|vi, kind:msg|task, at, readAt, ackAt, via }` — task = 📌 업무 지시(직원 확인 ackAt), 90일 지나면 정리 |
 | `reports/{YYYY-MM}` | 세무사 전달 내역 (고친 금액·보낸 기록) |
