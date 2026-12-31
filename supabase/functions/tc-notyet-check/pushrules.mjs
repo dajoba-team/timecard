@@ -142,18 +142,20 @@ export function shiftPushEvents({ config = {}, reqs = {}, staff = [], now }) {
   }
   return out.sort((a, b) => a.at - b.at);
 }
+// 거절 사유 (앱 SH_NO 와 같은 이름)
+const NO_VI = { staff: "Thiếu người làm", busy: "Hôm đó quán đông", also: "Hôm đó đã có người nghỉ", late: "Lần sau hãy báo sớm hơn" };
 export function shiftPushPayload(ev, staff = []) {
   const r = ev.r, nm = (id, n) => n || (staff.find(s => s.id === id) || {}).name || "직원", f = nm(r.from, r.fromName), t = nm(r.to, r.toName), w = shWhen(r.date, r.fromSc), b = r.back ? shWhen(r.back, r.backSc) : null, leave = r.type === "leave";
-  const post = r.mode === "post", note = r.ownerNote ? ` — ${short(r.ownerNote, 80)}` : "";
+  const post = r.mode === "post", note = r.ownerNote ? ` — ${short(r.ownerNote, 80)}` : "", noteVi = NO_VI[r.noWhy] ? ` Lý do: ${NO_VI[r.noWhy]}.` : "", of = r.offer ? shWhen(r.offer, r.fromSc) : null;
   const X = {
     ask: [post ? "⚡ Nhờ làm thay gấp · 급한 근무 부탁" : "🙋 Nhờ làm thay · 근무 부탁이 왔어요",
       `${f} nhờ ${r.all && !r.to ? "ai đó " : "bạn "}làm thay ca ${w.vi}.${b ? ` Đổi lại ${f} làm ca ${b.vi} của bạn.` : ""} Bấm để trả lời!`,
       `${f}님이 ${w.ko} 근무를 부탁했어요.${b ? ` 대신 ${b.ko} 근무는 ${f}님이 해요.` : ""}${r.all && !r.to ? " 먼저 수락한 사람이 맡아요." : ""} 눌러서 답해 주세요!`],
     yes: ["👍 Đồng nghiệp đã đồng ý · 상대가 수락했어요", `${t} sẽ làm thay ca ${w.vi}. Đang chờ chủ quán duyệt.`, `${t}님이 ${w.ko} 근무를 대신하기로 했어요. 사장님 승인을 기다려요.`],
     done: ["✅ Đã đổi ca · 근무가 바뀌었어요", `${t} làm thay ca ${w.vi}. Lịch đã đổi.`, `${t}님이 ${w.ko} 근무를 대신해요. 근무표도 바뀌었어요.`],
-    ok: leave ? ["🌴 Đã duyệt nghỉ · 휴무 승인", `Bạn được nghỉ ${w.vi}.`, `${w.ko} 쉬어도 돼요.`] : ["✅ Đã duyệt đổi ca · 근무 바꾸기 승인", `${t} làm thay ca ${w.vi}.${b ? ` Bạn làm ca ${b.vi}.` : ""}`, `${w.ko} 근무는 ${t}님이 대신해요.${b ? ` 나는 ${b.ko}에 일해요.` : ""}`],
+    ok: leave ? ["🌴 Đã duyệt nghỉ · 휴무 승인", `Bạn được nghỉ ${w.vi}.${of ? ` Làm bù ${of.vi}.` : ""}`, `${w.ko} 쉬어도 돼요.${of ? ` 대신 ${of.ko}에 일해 주세요.` : ""}`] : ["✅ Đã duyệt đổi ca · 근무 바꾸기 승인", `${t} làm thay ca ${w.vi}.${b ? ` Bạn làm ca ${b.vi}.` : ""}`, `${w.ko} 근무는 ${t}님이 대신해요.${b ? ` 나는 ${b.ko}에 일해요.` : ""}`],
     okto: ["✅ Đã duyệt đổi ca · 근무 바꾸기 승인", `Bạn làm ca ${w.vi} thay ${f}.${b ? ` Ca ${b.vi} thì ${f} làm.` : ""}`, `${w.ko}에 ${f}님 대신 일해 주세요.${b ? ` ${b.ko} 근무는 ${f}님이 해요.` : ""}`],
-    no: r.ownerAt || leave ? [`❌ ${leave ? "Không duyệt nghỉ · 휴무 신청 거절" : "Không duyệt đổi ca · 근무 바꾸기 거절"}`, `Chủ quán không duyệt ${w.vi}. Lịch giữ nguyên.`, `${w.ko} 요청이 거절됐어요. 원래 근무표 그대로예요.${note}`]
+    no: r.ownerAt || leave ? [`❌ ${leave ? "Không duyệt nghỉ · 휴무 신청 거절" : "Không duyệt đổi ca · 근무 바꾸기 거절"}`, `Chủ quán không duyệt ${w.vi}. Lịch giữ nguyên.${noteVi}`, `${w.ko} 요청이 거절됐어요. 원래 근무표 그대로예요.${note}`]
       : ["😥 Chưa đổi được ca · 근무를 못 바꿨어요", `Chưa có người làm thay ca ${w.vi}. Hãy nhờ người khác hoặc báo chủ quán.`, `${w.ko} 근무를 대신할 사람을 못 찾았어요. 다른 분께 부탁하거나 사장님께 말해 주세요.${note}`],
     noto: ["❌ Không duyệt đổi ca · 근무 바꾸기 거절", `Bạn không cần làm thay ca ${w.vi}.`, `${w.ko} 근무는 대신하지 않아도 돼요. 원래 근무표 그대로예요.`],
     undo: ["↩️ Lịch trở lại như cũ · 근무표를 되돌렸어요", `Chủ quán đã trả lịch ${w.vi} về như cũ.`, `사장님이 ${w.ko} 근무를 원래대로 되돌렸어요.`],

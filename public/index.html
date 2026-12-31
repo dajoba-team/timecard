@@ -841,7 +841,8 @@ body{font-size:15px;letter-spacing:-.005em;-webkit-font-smoothing:antialiased}
 .shwhy{display:grid;gap:8px;font-size:14px}.shwhy>div{display:flex;flex-wrap:wrap;gap:8px}.shwhy .btn{min-height:46px;font-size:15px}
 .shfirst{display:grid;gap:10px;padding:14px;border-radius:12px;background:var(--soft)}.shfirst p{margin:0;font-size:14px;line-height:1.55}.shfirst .btn{min-height:50px;font-size:16px}
 .shagree{display:flex;align-items:center;gap:12px;width:100%;min-height:52px;padding:10px 14px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:inherit;font:inherit;font-size:15px;text-align:left;cursor:pointer}.shagree i{flex:none;display:grid;place-items:center;width:26px;height:26px;border:2px solid var(--stamp);border-radius:7px;font-style:normal;font-weight:800;color:#fff}.shagree[aria-checked=true] i{background:var(--stamp)}
-.shinfo{margin-top:6px}
+.shinfo{margin-top:6px;line-height:1.6}.shdue{margin-top:6px}.shdue.over{color:var(--red)}.shu{color:var(--red)}.shcount{margin:0;font-size:14px}.shurg{margin:0;padding:12px 14px;border-radius:12px;background:var(--red-soft);font-size:14px;line-height:1.55}
+.shno{display:grid;gap:10px;width:100%;padding:12px;border-radius:12px;background:var(--soft)}.shno small{color:var(--muted)}.shno input{font:inherit;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--card)}.shno>div{display:flex;flex-wrap:wrap;gap:8px}
 .shimp{margin-top:8px;padding:10px 12px;border-radius:10px;background:var(--soft);font-size:14px;line-height:1.55}.shimp.amber{background:var(--amber-soft)}.shimp.red{background:var(--red-soft)}
 .klayout .pinboard{margin:0;max-width:none;gap:10px}
 .knext{grid-column:1/3;font-size:12px;color:var(--muted);margin-top:3px}
@@ -1343,7 +1344,7 @@ const DEFAULT_CONFIG = { storeName:'우리 가게', ownerPin:'0000', masterPin:'
   rules:{ on:true, absentLimit:2, off:[], items:[] },   // off: 끈 기본 줄, items: 사장님이 더한 규정 (v51)
   board:{ notices:true, tasks:true },   // 첫 화면 공지·지시 사항 칸 켜기 (v51)
   push:{ on:true, pre:true, before:60 },
-  shift:{ on:true, leaveDays:3, post:true, postDays:3, remindHours:3 },
+  shift:{ on:true, leaveDays:3, post:true, postDays:3, remindHours:3, replyHours:24 },
   opush:{ on:false, ev:{ notyet:true, in:false, out:false, report:true, due:true, ot:true, shift:true, msg:true, invpay:true }, rep:{ n:-1, every:10, night:true } },   // rep (v50): 안 읽은 직원 메시지 다시 알림 — n 횟수(0 끄기·-1 읽을 때까지), every 분, night 밤 10시~아침 8시 쉼
     // 사장님 휴대폰 알림 (v48): 슬랙과 따로. 출근·퇴근은 많아서 처음엔 끔   // post: 급할 때(postDays일 안) 먼저 바꾸고 보고 허용, remindHours: 처리 안 한 요청·보고 슬랙 다시 알림 간격   // 근무 바꾸기·휴무 신청 (v47): 직원이 요청 → (바꾸기는 상대 수락) → 사장님 승인. 휴무는 leaveDays일 전까지   // 직원 휴대폰 알림 (v46): 지각 경고(1회 약한·한 번 남으면 강한) + 지각 1회 이상인 직원에게 출근 before분 전 알림   // 첫 화면 근무 규정 요약 카드 (v45): 지각 규칙·무단 지각 기준은 lateRule에서, 무단결근 퇴사 기준만 여기   // 새 지각 규칙 (v42): since부터 정해진 출근 시각을 1분이라도 넘으면 지각(봐주는 시간 없음), 무단 지각 limit회 = 퇴사 기준, 한 달 동안 지각 없으면 0회로. since 비우면 예전 방식
   phoneReq:{ on:false, deadline:'' } };   // 직원 휴대폰 연결 필수 (v38): 켜면 기한까지 모든 직원이 휴대폰 연결   // 출퇴근 평가 시작일 (v34): 이 날 전은 시험 기간이라 지각·결근·점수에서 뺌 (일한 시간은 급여에 그대로)   // 팀 목표 (v32): 가게 전체 정시 출근률   // 추가근무 승인제 (v27): 켜면 since 날짜부터 승인된 추가근무만 급여에 넣음
@@ -2417,7 +2418,7 @@ function statusChips(r){
   const m = { done:['정상','ok'], working:['근무 중','blue'], extra:[r.regOff ? '휴무일 근무' : '추가 근무','blue'], absent:['결근','red'], notyet:['미출근','amber'], leave:['휴무 처리',''], noout:['퇴근 누락','amber'], upcoming:['예정','faint'], off: r.regOff ? ['정기 휴무',''] : r.preEval && r.sc ? ['평가 시작 전','faint'] : ['근무 기간 아님','faint'] }[r.status];
   if (r.late) c.push(`<span class="chip red">지각 ${r.late}분</span>`);
   if (r.lateOk) c.push(`<span class="chip faint" title="${esc(r.p?.lateOk?.reason || '사장님이 지운 지각')}">지각 지움 (${r.lateOk}분)</span>`);
-  if (r.ov) c.push(`<span class="chip blue" title="근무 바꾸기 승인">🔄 ${r.ov.sc ? `${esc(shName(r.ov.with))} 대신 근무` : `${esc(shName(r.ov.with))}와 바꿔서 쉼`}</span>`);   // v47
+  if (r.ov) c.push(`<span class="chip blue" title="근무 바꾸기 승인">🔄 ${!r.ov.with ? (r.ov.sc ? '쉰 날 대신 근무' : '다른 날 근무하고 쉼') : r.ov.sc ? `${esc(shName(r.ov.with))} 대신 근무` : `${esc(shName(r.ov.with))}와 바꿔서 쉼`}</span>`);   // v47
   if ((r.status !== 'done' || !r.late) && !(r.ov && r.status === 'off')) c.push(`<span class="chip ${m[1]}">${m[0]}</span>`);
   if (r.early) c.push(`<span class="chip amber">조퇴 ${r.early}분</span>`);
   if (r.ot && r.status === 'done') c.push(`<span class="chip blue">추가 ${fmtHM(r.ot)}${r.otDoc ? ' 승인' : ''}</span>`);
@@ -3373,7 +3374,8 @@ function configForm(){
       <label>⏰ 새 지각 규칙 시작일 <small class="muted">이 날부터 1분이라도 늦으면 지각 · 비우면 안 씀</small><input id="c-lateSince" type="date" value="${esc(c.lateRule.since || '')}"></label>
       <label>무단 지각 퇴사 기준 (회)<input id="c-lateLimit" type="number" min="1" value="${c.lateRule.limit}"></label>
       <label class="check full"><input type="checkbox" id="c-shift" ${c.shift.on ? 'checked' : ''}> 📅 직원이 앱에서 <b>근무 바꾸기·휴무 신청</b> (바꾸기는 상대 직원 수락 → 사장님 승인, 휴무는 사장님 승인)</label>
-      <label>휴무 신청은 며칠 전까지<input id="c-leaveDays" type="number" min="0" value="${c.shift.leaveDays}"></label>
+      <label>휴무 신청은 며칠 전까지<input id="c-leaveDays" type="number" min="0" value="${c.shift.leaveDays}"> <small class="muted">더 촉박하면 ‘🚨 긴급 요청’으로 표시</small></label>
+      <label>근무 요청에 답할 기한 (시간)<input id="c-shReply" type="number" min="1" value="${c.shift.replyHours || 24}"></label>
       <label class="check full"><input type="checkbox" id="c-shPost" ${c.shift.post ? 'checked' : ''}> ⚡ 급할 때는 직원 둘이 합의하면 <b>먼저 바꾸고 나중에 보고</b> (사장님이 확인·되돌리기)</label>
       <label>‘먼저 바꾸기’ 되는 근무 (오늘부터 며칠 안)<input id="c-shPostDays" type="number" min="1" value="${c.shift.postDays}"></label>
       <label>처리 안 한 요청 슬랙 다시 알림 (몇 시간마다)<input id="c-shRemind" type="number" min="1" value="${c.shift.remindHours}"></label>
@@ -6880,7 +6882,26 @@ const shMe = () => staffById(S.mode === 'phone' ? S.phone.staffId : S.kiosk.staf
 const shFree = (st, ds) => { const d = shDay(st, ds); return !d.sc && d.kind !== 'leave' && isEmployed(st, ds); };
 const shPeerFor = me => me ? S.shreqs.filter(r => r.status === 'peer' && (r.to === me.id || (r.all && !r.to && r.date >= todayStr() && (r.toAll || []).includes(me.id) && !(r.noBy || []).includes(me.id) && shFree(me, r.date)))) : [];
 // 쉬는·바꾸는 이유 단추 (v72): 눌러서 고르고, 더 쓸 말만 적음. reason(한국어)은 사장님 슬랙에도 그대로 나감
-const SH_WHY = { sick:['🏥', '병원·아파요', 'Đi khám · ốm'], family:['👪', '가족 행사', 'Việc gia đình'], home:['✈️', '고향 방문', 'Về quê'], school:['🎓', '학교·비자', 'Việc học · visa'], me:['🙂', '개인 사정', 'Việc riêng'] };
+const SH_WHY = { sick:['🏥', '병원·아파요', 'Đi khám · ốm'], family:['👪', '가족 행사', 'Việc gia đình'], home:['✈️', '고향 방문', 'Về quê'], school:['🎓', '학교·비자', 'Việc học · visa'], me:['🙂', '개인 사정', 'Việc riêng'], urgent:['🚨', '긴급 상황', 'Việc khẩn cấp'] };
+// 쉬는 부탁 (v73): leaveDays일보다 촉박하면 '긴급 요청'. 개인 사정·긴급은 어떤 일인지 꼭 적기
+const shUrgent = ds => ds < addDays(todayStr(), cfg().shift.leaveDays);
+const shMustTell = f => f.type === 'leave' && (['me', 'urgent'].includes(f.why) || (!!f.date && shUrgent(f.date)));
+const shDue = r => (r.peerAt || r.createdAt) + (cfg().shift.replyHours || 24) * 3600000;   // 사장님이 답할 기한
+const shDueText = r => { const d = new Date(shDue(r)), [k, v] = dLabel(ymd(d)), t = `${pad(d.getHours())}:${pad(d.getMinutes())}`; return [`${k} ${t}`, `${t} ${v}`]; };
+// 거절 사유 (v73): 감정이 아니라 운영 판단으로 보이게, 직원에게 두 언어로
+const SH_NO = { staff:['인력이 부족해요', 'Thiếu người làm'], busy:['그날 가게가 바빠요', 'Hôm đó quán đông'], also:['그날 이미 쉬는 직원이 있어요', 'Hôm đó đã có người nghỉ'], late:['조금 더 일찍 말해 주세요', 'Lần sau hãy báo sớm hơn'] };
+const shNoText = r => { const w = SH_NO[r.noWhy], n = r.noNote ? ` — ${r.noNote}` : ''; return w ? [w[0] + n, w[1] + n] : [r.ownerNote || '', r.ownerNote || '']; };
+function shMyCount(me){   // 직원 본인에게: 이번 달 휴무 요청 몇 번
+  const ym = ymOf(todayStr()), xs = S.shreqs.filter(x => x.type === 'leave' && x.from === me.id && x.status !== 'cancel' && ymOf(ymd(new Date(x.createdAt))) === ym), u = xs.filter(x => x.urgent).length;
+  return xs.length ? BI(`📋 이번 달 휴무 요청 <b>${xs.length}회</b>${u ? ` (긴급 ${u}회)` : ''}`, `📋 Tháng này đã xin nghỉ <b>${xs.length} lần</b>${u ? ` (gấp ${u})` : ''}`) : BI('📋 이번 달 <b>첫 휴무 요청</b>이에요', '📋 <b>Lần đầu</b> xin nghỉ trong tháng này');
+}
+function shDiligence(st){   // 사장님에게: 지난달 + 이번 달 근무 성실도. 기록을 다 불러온 달만 셈
+  const now = ymOf(todayStr()), yms = [shiftYM(now, -1), now]; yms.forEach(ensureMonth);
+  if (yms.some(ym => !S.monthLoaded[ym])) return '';
+  const first = yms.flatMap(ym => [...(S.months[ym] || new Map()).values()]).filter(p => p.in).map(p => p.date).sort()[0]; if (!first) return '';   // 가게에서 기록을 시작하기 전 날은 결근으로 세지 않음
+  const xs = yms.map(ym => monthSummary(st, ym)), sum = f => xs.reduce((a, o) => a + f(o), 0), l = sum(o => o.lateDays.length), a = sum(o => o.absentDays.filter(ds => ds >= first).length);
+  return `🕐 지난달·이번 달 출근 ${sum(o => o.workDays)}일 · 지각 <b>${l}번</b> · 결근 <b>${a}번</b>`;
+}
 const shWhy = r => { const w = SH_WHY[r.why], n = r.whyNote ? ` — ${r.whyNote}` : ''; return w ? [w[1] + n, w[2] + n] : [r.reason || '', r.reason || '']; };
 const shLive = () => S.shreqs.filter(r => ['peer', 'owner'].includes(r.status) && r.date >= todayStr()).sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : a.createdAt - b.createdAt);
 function shProgText(){   // 첫 화면 단추: 진행 중인 요청 (5번)
@@ -6901,8 +6922,13 @@ const shAsked = (me, ds) => S.shreqs.some(r => r.type === 'swap' && r.from === m
 const SH_TRIED = { asked:'🔄 동료에게 먼저 부탁해 봤어요', hard:'🙋 쉬는 직원이 있었지만 구하기 어렵다고 했어요', none:'그날 대신할 수 있는 직원이 없었어요' };
 function shLeaveInfo(r){
   if (r.type !== 'leave' || r.status !== 'owner') return '';
-  const xs = S.shreqs.filter(x => x.type === 'leave' && x.from === r.from && x.id !== r.id && x.status !== 'cancel' && x.createdAt > r.createdAt - 90 * 864e5 && x.createdAt <= r.createdAt), n = v => xs.filter(x => x.status === v).length;
-  return `<div class="small shinfo">${xs.length ? `📋 최근 석 달 동안 <b>${xs.length + 1}번째</b> 부탁 (승인 ${n('ok')} · 거절 ${n('no')})` : '📋 최근 석 달 동안 <b>첫 부탁</b>이에요'}${SH_TRIED[r.tried] ? ` · ${SH_TRIED[r.tried]}` : ''}</div>`;
+  const xs = S.shreqs.filter(x => x.type === 'leave' && x.from === r.from && x.id !== r.id && x.status !== 'cancel' && x.createdAt > r.createdAt - 90 * 864e5 && x.createdAt <= r.createdAt), n = v => xs.filter(x => x.status === v).length, u = xs.filter(x => x.urgent).length, st = staffById(r.from), dg = st ? shDiligence(st) : '';
+  return `<div class="small shinfo">${xs.length ? `📋 최근 석 달 동안 <b>${xs.length + 1}번째</b> 부탁 (승인 ${n('ok')} · 거절 ${n('no')}${u ? ` · 긴급 ${u}` : ''})` : '📋 최근 석 달 동안 <b>첫 부탁</b>이에요'}${SH_TRIED[r.tried] ? ` · ${SH_TRIED[r.tried]}` : ''}${dg ? `<br>${dg}` : ''}</div>`;
+}
+function shOwnerDue(r){   // 답할 기한 (v73)
+  if (r.status !== 'owner') return '';
+  const left = shDue(r) - Date.now(), h = Math.floor(left / 3600000);
+  return `<div class="small shdue ${left < 0 ? 'over' : ''}">⏰ ${left < 0 ? `<b>답할 기한이 지났어요</b> (${shDueText(r)[0]}까지였어요)` : `<b>${shDueText(r)[0]}까지</b> 답해 주세요 (${h ? `${h}시간` : '1시간도 안'} 남음)`}</div>`;
 }
 function shImpact(r){
   if (!['owner', 'post'].includes(r.status) || r.date < todayStr()) return '';
@@ -6910,13 +6936,13 @@ function shImpact(r){
     const on = activeStaff().filter(x => { const d = shDay(x, ds); return d.sc && d.kind !== 'leave'; }), o = staffById(outId), i = inId ? staffById(inId) : null;
     const without = (xs, y) => xs.filter(x => x.id !== y?.id), plus = (xs, y) => y ? [...without(xs, y), y] : xs;
     const was = r.status === 'post' ? plus(without(on, i), o) : on, will = r.status === 'post' ? on : plus(without(on, o), i);
-    const cnt = (xs, g) => xs.filter(x => posGroup(x) === g).length, og = o ? posGroup(o) : 'o', name = g => { const x = SH_GROUPS.find(y => y[0] === g); return `${x[1]} ${x[2]}`; };
+    const cnt = (xs, g) => xs.filter(x => posGroup(x) === g).length, og = o || i ? posGroup(o || i) : 'o', name = g => { const x = SH_GROUPS.find(y => y[0] === g); return `${x[1]} ${x[2]}`; };
     const gs = SH_GROUPS.map(x => x[0]).filter(g => g === og || cnt(was, g) !== cnt(will, g)), left = will.filter(x => posGroup(x) === og), low = cnt(will, og) < cnt(was, og) ? cnt(will, og) : 99;
     const also = S.shreqs.filter(x => x.id !== r.id && x.status === 'owner' && x.type === 'leave' && x.date === ds);
     const warn = [low === 0 && `🚨 ${name(og)}에 아무도 없게 돼요`, low === 1 && `⚠️ ${name(og)}에 1명만 남아요`, i && posGroup(i) !== og && `⚠️ ${name(og)} 자리를 ${name(posGroup(i))} 직원이 대신해요`, also.length && `⚠️ 같은 날 휴무 신청이 ${also.length}건 더 있어요 (${esc(also.map(x => shName(x.from)).join(', '))})`].filter(Boolean);
     return `<div class="shimp ${low === 0 ? 'red' : warn.length ? 'amber' : ''}"><b>${dLabel(ds)[0]} ${r.status === 'post' ? '바뀐 인원' : '승인하면'}</b> ${gs.map(g => cnt(was, g) === cnt(will, g) ? `${name(g)} <b>${cnt(will, g)}명 그대로</b>` : `${name(g)} ${cnt(was, g)}명 → <b>${cnt(will, g)}명</b>`).join(' · ')} · 전체 ${was.length === will.length ? `${will.length}명 그대로` : `${was.length}명 → ${will.length}명`}
       ${left.length ? `<div class="small">그날 ${name(og)}: ${left.map(x => { const d = shDay(x, ds); return `${esc(x.name)}${d.sc ? ` ${scText(d.sc)}` : ''}`; }).join(', ')}</div>` : ''}${warn.map(w => `<div><b>${w}</b></div>`).join('')}</div>`; };
-  return day(r.date, r.from, r.type === 'swap' ? r.to : '') + (r.back ? day(r.back, r.to, r.from) : '');
+  return day(r.date, r.from, r.type === 'swap' ? r.to : '') + (r.back ? day(r.back, r.to, r.from) : '') + (r.offer ? day(r.offer, '', r.from) : '');
 }
 let shWait = ms => new Promise(ok => setTimeout(ok, ms));
 const shFresh = async id => { const x = await S.db.doc('shift_reqs/' + id).get(); return x && x.exists ? { id, ...x.data() } : null; };
@@ -7001,10 +7027,10 @@ function shMineView(me){   // 내 근무 2주: 날마다 한 줄, 바꾸고 싶�
   const nx = shMyDays(me, today, 14).find(x => !(x.ds === today && getPunch(me.id, today)?.out));
   const want = S.mode === 'kiosk' && S.kiosk.want !== 'answer' ? S.kiosk.want : '';
   const row = ds => { const s = shDay(me, ds), on = shWorks(s), wait = pend.some(x => (x.from === me.id || x.to === me.id) && (x.date === ds || x.back === ds) && x.status !== 'post'), started = ds === today && getPunch(me.id, today)?.in;
-    const can = !on || wait || !C.on || started ? [] : [ds > today && ['swap', BI('🔄 다른 사람과 바꾸기', '🔄 Đổi ca với người khác')], C.post && shPostOk(ds) && ['post', BI('⚡ 급하게 바꾸고 보고', '⚡ Đổi gấp, báo sau')], ds >= addDays(today, C.leaveDays) && ['leave', BI('🙏 이날 사정이 있어요', '🙏 Hôm đó em có việc')]].filter(x => x && (!want || (x[0] === 'leave') === (want === 'leave'))), open = S.shPick === ds && can.length;
-    return `<li class="${on ? 'on' : ''} ${ds === today ? 'today' : ''}"><div class="shr"><span class="shrd"><b>${shWhen(ds)}</b><small>${fmtMD(ds)}</small></span><span class="shrt">${on ? `${s.kind === 'swapin' ? '🔄 ' : ''}${scText(s.sc)}` : s.kind === 'leave' ? `🌴 ${LV('휴무', 'Nghỉ phép')}` : `${s.kind === 'swapout' ? '🔄 ' : ''}${LV('쉬는 날', 'Ngày nghỉ')}`}</span>${wait ? `<span class="chip amber">⏳ ${LV('요청 중', 'Đang chờ')}</span>` : can.length === 1 && want ? `<button class="btn sm pri" data-act="shNew" data-v="${can[0][0]}" data-ds="${ds}">${want === 'leave' ? LV('🙏 사정이 있어요', '🙏 Em có việc') : LV('🔄 바꾸기', '🔄 Đổi ca')}</button>` : can.length ? `<button class="btn sm ${want ? 'pri' : ''}" data-act="shPick" data-v="${ds}" aria-expanded="${!!open}">${want ? LV('🔄 바꾸기', '🔄 Đổi ca') : LV('바꾸기·쉬기', 'Đổi · Nghỉ')} ${open ? '▴' : '▾'}</button>` : ''}</div>
+    const can = !on || wait || !C.on || started ? [] : [ds > today && ['swap', BI('🔄 다른 사람과 바꾸기', '🔄 Đổi ca với người khác')], C.post && shPostOk(ds) && ['post', BI('⚡ 급하게 바꾸고 보고', '⚡ Đổi gấp, báo sau')], ['leave', shUrgent(ds) ? BI('🚨 긴급 요청 (사정이 생겼어요)', '🚨 Xin nghỉ gấp') : BI('🙏 이날 사정이 있어요', '🙏 Hôm đó em có việc')]].filter(x => x && (!want || (x[0] === 'leave') === (want === 'leave'))), open = S.shPick === ds && can.length;
+    return `<li class="${on ? 'on' : ''} ${ds === today ? 'today' : ''}"><div class="shr"><span class="shrd"><b>${shWhen(ds)}</b><small>${fmtMD(ds)}</small></span><span class="shrt">${on ? `${s.kind === 'swapin' ? '🔄 ' : ''}${scText(s.sc)}` : s.kind === 'leave' ? `🌴 ${LV('휴무', 'Nghỉ phép')}` : `${s.kind === 'swapout' ? '🔄 ' : ''}${LV('쉬는 날', 'Ngày nghỉ')}`}</span>${wait ? `<span class="chip amber">⏳ ${LV('요청 중', 'Đang chờ')}</span>` : can.length === 1 && want ? `<button class="btn sm pri" data-act="shNew" data-v="${can[0][0]}" data-ds="${ds}">${want === 'leave' ? (shUrgent(ds) ? LV('🚨 긴급 요청', '🚨 Xin gấp') : LV('🙏 사정이 있어요', '🙏 Em có việc')) : LV('🔄 바꾸기', '🔄 Đổi ca')}</button>` : can.length ? `<button class="btn sm ${want ? 'pri' : ''}" data-act="shPick" data-v="${ds}" aria-expanded="${!!open}">${want ? LV('🔄 바꾸기', '🔄 Đổi ca') : LV('바꾸기·쉬기', 'Đổi · Nghỉ')} ${open ? '▴' : '▾'}</button>` : ''}</div>
       ${open ? `<div class="shrs">${can.map(([v, l]) => `<button class="btn ${v}" data-act="shNew" data-v="${v}" data-ds="${ds}">${l}</button>`).join('')}</div>` : ''}</li>`; };
-  return `${want ? `<p class="shguide">${want === 'leave' ? BI(`🙏 피치 못할 사정이 있는 날을 눌러 주세요 <small>(${C.leaveDays}일 뒤부터 · 급하면 사장님께 바로 연락)</small>`, `🙏 Hãy chọn ngày bạn có việc không thể tránh <small>(từ ${C.leaveDays} ngày sau · gấp thì gọi chủ quán)</small>`) : BI('🔄 바꾸고 싶은 날을 눌러 주세요', '🔄 Hãy chọn ngày muốn đổi')}</p>` : nx ? `<div class="shnext"><small>${LV('다음 근무', 'Ca tới')}</small><b>${shWhen(nx.ds)} · ${LV(...dLabel(nx.ds))}</b><em>${scText(nx.sc)}</em></div>` : `<div class="shnext none">${BI('2주 안에 근무가 없어요', 'Không có ca trong 2 tuần')}</div>`}<ul class="shlist">${days.map(row).join('')}</ul>`;
+  return `${want ? `<p class="shguide">${want === 'leave' ? BI(`🙏 피치 못할 사정이 있는 날을 눌러 주세요 <small>(${C.leaveDays}일 전까지 · 더 촉박하면 🚨 긴급 요청)</small>`, `🙏 Hãy chọn ngày bạn có việc không thể tránh <small>(trước ${C.leaveDays} ngày · gấp hơn là 🚨 xin gấp)</small>`) : BI('🔄 바꾸고 싶은 날을 눌러 주세요', '🔄 Hãy chọn ngày muốn đổi')}</p>` : nx ? `<div class="shnext"><small>${LV('다음 근무', 'Ca tới')}</small><b>${shWhen(nx.ds)} · ${LV(...dLabel(nx.ds))}</b><em>${scText(nx.sc)}</em></div>` : `<div class="shnext none">${BI('2주 안에 근무가 없어요', 'Không có ca trong 2 tuần')}</div>`}<ul class="shlist">${days.map(row).join('')}</ul>`;
 }
 function shDayView(me){   // 날짜별: 날짜 하나를 누르면 그날 일하는 사람이 막대로
   const today = todayStr(), from = S.shFrom || today, days = Array.from({ length:7 }, (_, i) => addDays(from, i)), ds = days.includes(S.shDay) ? S.shDay : from; [days[0], days[6]].forEach(d => ensureMonth(ymOf(d)));
@@ -7037,7 +7063,8 @@ function shWeekNav(){
 }
 function shReqText(r){   // [한국어, 베트남어]
   const [dk, dv] = dLabel(r.date), b = r.back ? dLabel(r.back) : null, f = esc(r.fromName || shName(r.from)), t = esc(r.toName || shName(r.to)), [wk, wv] = shWhy(r).map(esc);
-  if (r.type === 'leave') return [`🌴 <b>${f}</b> 휴무 신청 · ${dk} ${scText(r.fromSc)}${wk ? ` · 사유: ${wk}` : ''}`, `🌴 <b>${f}</b> xin nghỉ · ${dv} ${scText(r.fromSc)}${wv ? ` · Lý do: ${wv}` : ''}`];
+  const of = r.offer ? dLabel(r.offer) : null;
+  if (r.type === 'leave') return [`${r.urgent ? '<b class="shu">🚨 긴급 요청</b> · ' : ''}🌴 <b>${f}</b> 휴무 신청 · ${dk} ${scText(r.fromSc)}${wk ? ` · 사유: ${wk}` : ''}${of ? ` · 🤝 대신 <b>${of[0]}</b>에 근무할 수 있어요` : ''}`, `${r.urgent ? '<b class="shu">🚨 Gấp</b> · ' : ''}🌴 <b>${f}</b> xin nghỉ · ${dv} ${scText(r.fromSc)}${wv ? ` · Lý do: ${wv}` : ''}${of ? ` · 🤝 có thể làm bù <b>${of[1]}</b>` : ''}`];
   const post = r.mode === 'post' ? ['⚡ <b>먼저 바꾸고 보고</b> · ', '⚡ <b>Đổi trước, báo sau</b> · '] : ['', ''];
   if (r.all && !r.to){ const n = (r.toAll || []).length, no = (r.noBy || []).length;
     return [`${post[0]}🙋 <b>${f}</b> · ${dk} ${scText(r.fromSc)} 근무를 <b>대신할 사람을 찾아요</b> · ${n}명에게 물음${no ? ` (${no}명 어려움)` : ''}${wk ? ` · ${wk}` : ''}`, `${post[1]}🙋 <b>${f}</b> · <b>tìm người làm thay</b> ca ${dv} ${scText(r.fromSc)} · đã hỏi ${n} người${no ? ` (${no} không được)` : ''}${wv ? ` · ${wv}` : ''}`]; }
@@ -7048,22 +7075,23 @@ function shReqCard(r, ctx, me){   // ctx: owner / staff
   const [k, v] = shReqText(r), [sk, sv, cls] = SH_STATUS[r.status] || SH_STATUS.cancel;
   let btns = '';
   if (ctx === 'owner'){
-    if (r.status === 'owner') btns = `<input id="shNote_${esc(r.id)}" placeholder="거절할 때 한마디 (선택)" style="flex:1;min-width:140px"><button class="btn sm okb" data-act="shOwner" data-id="${esc(r.id)}" data-v="ok">승인</button><button class="btn sm danger" data-act="shOwner" data-id="${esc(r.id)}" data-v="no">거절</button>`;
+    if (r.status === 'owner') btns = S.shNo === r.id ? `<div class="shno"><b>거절하는 이유를 골라 주세요</b><small>직원에게 한국어·베트남어로 함께 보여요</small><input id="shNote_${esc(r.id)}" placeholder="덧붙일 말 (선택)"><div>${Object.entries(SH_NO).map(([k, w]) => `<button class="btn" data-act="shOwner" data-id="${esc(r.id)}" data-v="no" data-why="${k}">${w[0]}</button>`).join('')}<button class="btn" data-act="shOwner" data-id="${esc(r.id)}" data-v="no" data-why="etc">위에 적은 말로 거절</button></div><button class="linkbtn" data-act="shNoOpen" data-id="">← 돌아가기</button></div>`
+      : `<button class="btn okb" data-act="shOwner" data-id="${esc(r.id)}" data-v="ok">승인</button><button class="btn danger" data-act="shNoOpen" data-id="${esc(r.id)}">거절</button>`;
     else if (r.status === 'post') btns = `<button class="btn sm okb" data-act="shOwner" data-id="${esc(r.id)}" data-v="seen">확인했어요</button><button class="btn sm" data-act="shUndo" data-id="${esc(r.id)}">되돌리기</button>`;
     else if (r.status === 'ok') btns = `<button class="btn sm" data-act="shUndo" data-id="${esc(r.id)}">되돌리기</button>`;
   } else if (me){
     if (r.status === 'peer' && r.from !== me.id && (r.to === me.id || (r.all && !r.to))) btns = `${r.mode === 'post' ? `<span class="small">${BI('⚡ 수락하면 바로 근무표가 바뀌고 사장님께 자동으로 보고돼요.', '⚡ Đồng ý là lịch đổi ngay và tự báo cho chủ quán.')}</span>` : ''}<button class="btn okb" data-act="shPeer" data-id="${esc(r.id)}" data-v="yes">${r.all ? BI('제가 할게요', 'Tôi làm được') : BI('수락', 'Đồng ý')}</button><button class="btn" data-act="shPeer" data-id="${esc(r.id)}" data-v="no">${r.all ? BI('이번엔 어려워요', 'Lần này không được') : BI('거절', 'Từ chối')}</button>`;
     else if ((r.status === 'peer' || r.status === 'owner') && r.from === me.id) btns = `<button class="linkbtn" data-act="shCancel" data-id="${esc(r.id)}">${BI('요청 취소', 'Hủy yêu cầu')}</button>`;
   }
-  return `<div class="shreq"><div>${ctx === 'owner' ? k : BI(k, v)} <span class="chip ${cls}">${ctx === 'owner' ? sk : LV(sk, sv)}</span>${r.ownerNote ? `<div class="small muted">💬 ${esc(r.ownerNote)}</div>` : ''}${ctx === 'owner' ? shLeaveInfo(r) + shImpact(r) : ''}</div>${btns ? `<div class="row">${btns}</div>` : ''}</div>`;
+  return `<div class="shreq"><div>${ctx === 'owner' ? k : BI(k, v)} <span class="chip ${cls}">${ctx === 'owner' ? sk : LV(sk, sv)}</span>${r.ownerNote ? `<div class="small muted">💬 ${ctx === 'owner' || !r.noWhy ? esc(shNoText(r)[0]) : BI(...shNoText(r).map(esc))}</div>` : ''}${ctx === 'owner' ? shOwnerDue(r) + shLeaveInfo(r) + shImpact(r) : r.status === 'owner' && r.from === me?.id ? `<div class="small muted">⏰ ${BI(`사장님이 <b>${shDueText(r)[0]}</b>까지 답해 드려요. 그전까지는 근무 예정이에요.`, `Chủ quán sẽ trả lời trước <b>${shDueText(r)[1]}</b>. Trước đó vẫn đi làm như lịch.`)}</div>` : ''}</div>${btns ? `<div class="row">${btns}</div>` : ''}</div>`;
 }
 function shFormView(me){
   const f = S.shForm; if (!f) return '';
   const C = cfg().shift, today = todayStr(), post = f.type === 'swap' && f.mode === 'post';
-  // 고를 수 있는 날: 휴무 = leaveDays일 뒤부터 / 근무 바꾸기(승인) = 내일부터 / ⚡ 급하게 = 오늘(출근 전)부터 postDays일 안
-  const mine = shMyDays(me, addDays(today, f.type === 'leave' ? C.leaveDays : post ? 0 : 1)).filter(x => post ? shPostOk(x.ds) && !(x.ds === today && getPunch(me.id, today)?.in) : true);
+  // 고를 수 있는 날: 휴무 = 오늘(출근 전)부터, leaveDays일보다 촉박하면 긴급 요청 / 근무 바꾸기(승인) = 내일부터 / ⚡ 급하게 = 오늘(출근 전)부터 postDays일 안
+  const mine = shMyDays(me, addDays(today, f.type === 'leave' || post ? 0 : 1)).filter(x => f.type === 'leave' ? !(x.ds === today && getPunch(me.id, today)?.in) : post ? shPostOk(x.ds) && !(x.ds === today && getPunch(me.id, today)?.in) : true);
   const opt = (v, l, sel) => `<option value="${esc(v)}" ${sel ? 'selected' : ''}>${l}</option>`;
-  const free = f.type === 'leave' && f.date ? shFreeN(me, f.date) : 0, ask1 = free > 0 && !f.hard && !shAsked(me, f.date);   // 부탁 전에 대신할 사람부터 (v73)
+  const free = f.type === 'leave' && f.date ? shFreeN(me, f.date) : 0, ask1 = free > 0 && f.date > today && !f.hard && !shAsked(me, f.date), urgent = f.type === 'leave' && f.date && shUrgent(f.date), must = shMustTell(f);   // 부탁 전에 대신할 사람부터 (v73)
   let more = '';
   if (f.type === 'swap' && f.date){
     const peers = activeStaff().filter(s => s.id !== me.id && !shDay(s, f.date).sc && shDay(s, f.date).kind !== 'leave' && isEmployed(s, f.date));
@@ -7080,15 +7108,16 @@ function shFormView(me){
   return `<div class="shform ${post ? 'post' : ''}"><h3>${f.type === 'leave' ? BI('🙏 사장님, 이날 사정이 있어요', '🙏 Hôm đó em có việc ạ') : post ? BI('⚡ 급하게 바꾸고 보고', '⚡ Đổi gấp, báo sau') : BI('🔄 근무 바꾸기 (사장님 승인)', '🔄 Đổi ca (chủ quán duyệt)')}</h3>
     <label>${BI('어느 날 근무?', 'Ca ngày nào?')}<select id="shDate">${opt('', LV('날짜 고르기', 'Chọn ngày'), !f.date)}${mine.map(x => opt(x.ds, `${LV(...dLabel(x.ds))} ${scText(x.sc)}`, f.date === x.ds)).join('')}</select></label>
     ${!mine.length ? `<p class="err">${post ? BI(`${C.postDays}일 안에 바꿀 수 있는 내 근무가 없어요. 그 뒤 근무는 [🔄 근무 바꾸기]로 신청해 주세요.`, `Không có ca trong ${C.postDays} ngày. Ca sau đó hãy dùng [🔄 Đổi ca].`) : BI('고를 수 있는 내 근무날이 없어요.', 'Không có ca nào để chọn.')}</p>` : ''}
-    ${f.type === 'leave' ? `<p class="hint">${BI(`<b>피치 못할 사정</b>이 있을 때 사장님께 부탁드리는 곳이에요. <b>${C.leaveDays}일 전</b>까지 보내고, 급한 일은 바로 연락해 주세요.`, `Đây là nơi nhờ chủ quán khi có <b>việc không thể tránh</b>. Gửi trước <b>${C.leaveDays} ngày</b>, việc gấp hãy gọi ngay.`)}</p>`
+    ${f.type === 'leave' ? `<p class="hint">${BI(`<b>피치 못할 사정</b>이 있을 때 사장님께 부탁드리는 곳이에요. <b>${C.leaveDays}일 전</b>까지 보내 주세요.`, `Đây là nơi nhờ chủ quán khi có <b>việc không thể tránh</b>. Hãy gửi trước <b>${C.leaveDays} ngày</b>.`)}</p><p class="shcount">${shMyCount(me)}</p>${urgent ? `<p class="shurg">${BI(`<b>🚨 긴급 요청이에요.</b> ${C.leaveDays}일도 안 남아서 사장님 화면에 빨갛게 표시돼요. <b>전화나 메시지로도 꼭 알려 주세요.</b>`, `<b>🚨 Đây là yêu cầu gấp.</b> Còn chưa đến ${C.leaveDays} ngày nên sẽ hiện màu đỏ cho chủ quán. <b>Hãy gọi hoặc nhắn tin thêm nhé.</b>`)}</p>` : ''}`
       : post ? `<p class="hint">${BI(`오늘(출근 전)부터 <b>${C.postDays}일 안</b>의 근무만 돼요. 상대가 수락하면 <b>바로</b> 근무표가 바뀌고, 사장님께는 슬랙으로 자동 보고돼요. 이유를 꼭 적어 주세요.`, `Chỉ ca từ hôm nay (trước giờ vào) trong <b>${C.postDays} ngày</b>. Đồng nghiệp đồng ý là đổi <b>ngay</b>, tự báo chủ quán. Hãy ghi lý do.`)}</p>`
       : `<p class="hint">${BI(`급한 근무(${C.postDays}일 안)는 [⚡ 급하게 바꾸고 보고]를 써요.`, `Ca gấp (trong ${C.postDays} ngày) hãy dùng [⚡ Đổi gấp, báo sau].`)}</p>`}
     ${more}
     ${ask1 ? `<div class="shfirst"><b>${BI('먼저, 대신 일해 줄 사람을 찾아봐 주세요', 'Trước tiên, hãy tìm người làm thay')}</b><p>${BI(`그날 쉬는 직원이 <b>${free}명</b> 있어요. 대신할 사람이 있으면 가게도 걱정 없고, 승인도 쉬워요.`, `Hôm đó có <b>${free}</b> người nghỉ. Có người làm thay thì chủ quán dễ duyệt hơn.`)}</p><button class="btn pri" data-act="shNew" data-v="swap" data-ds="${esc(f.date)}">${BI('🔄 대신할 사람 찾기', '🔄 Tìm người làm thay')}</button><button class="btn" data-act="shHard">${BI('구하기 어려워요 · 사장님께 부탁드리기', 'Khó tìm được · Nhờ chủ quán')}</button></div><div class="row"><button class="btn" data-act="shFormClose">${BI('취소', 'Hủy')}</button></div></div>` : `<div class="shwhy" role="group"><b>${f.type === 'leave' || post ? (f.type === 'leave' ? BI('어떤 사정인가요?', 'Bạn có việc gì?') : BI('왜 바꾸나요?', 'Lý do là gì?')) : BI('이유 (선택)', 'Lý do (không bắt buộc)')}</b><div>${Object.entries(SH_WHY).map(([k, w]) => `<button type="button" class="btn ${f.why === k ? 'pri' : ''}" aria-pressed="${f.why === k}" data-act="shWhy" data-v="${k}">${w[0]} ${LV(w[1], w[2])}</button>`).join('')}</div></div>
-    <label>${f.type === 'leave' ? BI('사정을 조금만 더 적어 주세요 (꼭)', 'Hãy viết rõ hơn một chút (bắt buộc)') : BI('더 쓸 말 (선택)', 'Viết thêm (không bắt buộc)')}<input id="shReason" value="${esc(f.reason || '')}" placeholder="${isVi() ? 'VD: khám lúc 2 giờ chiều' : '예: 오후 2시 진료예요'}"></label>
-    ${f.type === 'leave' ? `<button type="button" class="shagree" role="checkbox" aria-checked="${!!f.agree}" data-act="shAgree"><i aria-hidden="true">${f.agree ? '✓' : ''}</i><span>${BI('사장님이 승인하기 전에는 <b>원래대로 출근할게요</b>', 'Khi chủ quán chưa duyệt, tôi <b>vẫn đi làm như lịch</b>')}</span></button>` : ''}
-    <div class="row"><button class="btn pri" data-act="shSend">${f.type === 'leave' ? BI('사장님께 부탁드리기', 'Nhờ chủ quán') : BI('요청 보내기', 'Gửi yêu cầu')}</button><button class="btn" data-act="shFormClose">${BI('취소', 'Hủy')}</button></div>
-    <p class="hint">${f.type === 'leave' ? BI('사장님이 승인하면 근무표에 🌴 휴무로 바뀌어요.', 'Chủ quán duyệt xong, lịch sẽ đổi thành 🌴 nghỉ.') : f.mode === 'post' ? BI('⚡ 상대가 수락하면 바로 근무표가 바뀌어요. 사장님께는 슬랙으로 자동 보고되고, 사장님이 되돌릴 수도 있어요.', '⚡ Đồng nghiệp đồng ý là lịch đổi ngay. Chủ quán sẽ được báo tự động và có thể hoàn lại.') : BI('상대 직원이 수락하고 사장님이 승인하면 근무표가 바뀌어요. 그 전까지는 원래 근무 그대로예요.', 'Đồng nghiệp đồng ý và chủ quán duyệt xong thì lịch mới đổi. Trước đó vẫn giữ ca cũ.')}</p></div>`}`;
+    <label>${must ? BI('어떤 사정인지 적어 주세요 (꼭)', 'Hãy viết rõ là việc gì (bắt buộc)') : BI('더 쓸 말 (선택)', 'Viết thêm (không bắt buộc)')}<input id="shReason" value="${esc(f.reason || '')}" placeholder="${isVi() ? 'VD: khám lúc 2 giờ chiều' : '예: 오후 2시 진료예요'}"></label>
+    ${f.type === 'leave' ? `<label>${BI('🤝 대신 이날 근무할 수 있어요 (선택)', '🤝 Em có thể làm bù ngày này (không bắt buộc)')}<select id="shOffer">${opt('', LV('안 고름', 'Không chọn'), !f.offer)}${Array.from({ length:27 }, (_, n) => addDays(today, n + 1)).filter(ds => ds !== f.date && shFree(me, ds)).map(ds => opt(ds, LV(...dLabel(ds)), f.offer === ds)).join('')}</select><small class="muted">${BI('쉬는 날 하루를 대신 일하겠다고 하면 사장님이 승인하기 쉬워요.', 'Nếu làm bù vào một ngày nghỉ, chủ quán sẽ dễ duyệt hơn.')}</small></label>
+    <button type="button" class="shagree" role="checkbox" aria-checked="${!!f.agree}" data-act="shAgree"><i aria-hidden="true">${f.agree ? '✓' : ''}</i><span>${BI('사장님이 <b>승인해야 확정</b>돼요. 승인 전에는 <b>원래대로 출근할게요</b>', 'Chủ quán <b>duyệt mới được nghỉ</b>. Chưa duyệt thì em <b>vẫn đi làm như lịch</b>')}</span></button>` : ''}
+    <div class="row"><button class="btn pri" data-act="shSend">${f.type === 'leave' ? BI('사장님께 휴무 요청하기', 'Gửi yêu cầu nghỉ') : BI('요청 보내기', 'Gửi yêu cầu')}</button><button class="btn" data-act="shFormClose">${BI('취소', 'Hủy')}</button></div>
+    <p class="hint">${f.type === 'leave' ? BI(`사장님이 <b>${C.replyHours || 24}시간 안에</b> 답해 드려요.`, `Chủ quán sẽ trả lời <b>trong ${C.replyHours || 24} giờ</b>.`) : f.mode === 'post' ? BI('⚡ 상대가 수락하면 바로 근무표가 바뀌어요. 사장님께는 슬랙으로 자동 보고되고, 사장님이 되돌릴 수도 있어요.', '⚡ Đồng nghiệp đồng ý là lịch đổi ngay. Chủ quán sẽ được báo tự động và có thể hoàn lại.') : BI('상대 직원이 수락하고 사장님이 승인하면 근무표가 바뀌어요. 그 전까지는 원래 근무 그대로예요.', 'Đồng nghiệp đồng ý và chủ quán duyệt xong thì lịch mới đổi. Trước đó vẫn giữ ca cũ.')}</p></div>`}`;
 }
 // 요청 단추 3개 (v47.4): 🔄 근무 바꾸기(사장님 승인) · ⚡ 급하게 바꾸고 보고 · 🌴 휴무 신청 — 태블릿 출퇴근 화면·근무표·휴대폰에 같은 단추
 function shButtons(){
@@ -7096,7 +7125,7 @@ function shButtons(){
   return `<div class="shbtns3">
     <button class="shbtn" data-act="shNew" data-v="swap"><b>${BI('🔄 근무 바꾸기', '🔄 Đổi ca')}</b><small>${BI('상대 수락 → 사장님 승인', 'Đồng nghiệp đồng ý → chủ quán duyệt')}</small></button>
     ${C.post ? `<button class="shbtn post" data-act="shNew" data-v="post"><b>${BI('⚡ 급하게 바꾸고 보고', '⚡ Đổi gấp, báo sau')}</b><small>${BI(`${C.postDays}일 안 근무 · 둘이 합의하면 바로 → 사장님께 자동 보고`, `Ca trong ${C.postDays} ngày · hai bên đồng ý là đổi ngay → tự báo chủ quán`)}</small></button>` : ''}
-    <button class="shbtn leave" data-act="shNew" data-v="leave"><b>${BI('🙏 이날 사정이 있어요', '🙏 Hôm đó em có việc')}</b><small>${BI(`${C.leaveDays}일 전까지 · 사장님 승인`, `Trước ${C.leaveDays} ngày · chủ quán duyệt`)}</small></button>
+    <button class="shbtn leave" data-act="shNew" data-v="leave"><b>${BI('🙏 이날 사정이 있어요', '🙏 Hôm đó em có việc')}</b><small>${BI(`${C.leaveDays}일 전까지 · 사장님 승인 후 확정`, `Trước ${C.leaveDays} ngày · chủ quán duyệt`)}</small></button>
   </div>`;
 }
 function shHomeCard(me){   // 휴대폰 첫 화면: 다음 근무 + 받은 요청
@@ -7116,7 +7145,7 @@ function shStaffPanel(me){   // 직원 화면 (태블릿 근무표 단계 · 휴
 }
 function schedOwnerView(){   // 사장님 '근무표' 탭
   if (!S.ready.staff) return loadingNote();
-  const waitO = S.shreqs.filter(r => r.status === 'owner').sort((a, b) => a.createdAt - b.createdAt), waitP = S.shreqs.filter(r => r.status === 'peer'), posts = S.shreqs.filter(r => r.status === 'post').sort((a, b) => a.createdAt - b.createdAt);
+  const waitO = S.shreqs.filter(r => r.status === 'owner').sort((a, b) => !!b.urgent - !!a.urgent || a.createdAt - b.createdAt), waitP = S.shreqs.filter(r => r.status === 'peer'), posts = S.shreqs.filter(r => r.status === 'post').sort((a, b) => a.createdAt - b.createdAt);
   const done = S.shreqs.filter(r => ['ok', 'no', 'cancel'].includes(r.status)).sort((a, b) => (b.decidedAt || b.createdAt) - (a.decidedAt || a.createdAt)).slice(0, 15);
   const C = cfg().shift;
   return `<div class="sec-head"><h2>근무표</h2></div>
@@ -7128,8 +7157,8 @@ function schedOwnerView(){   // 사장님 '근무표' 탭
     ${done.length ? `<section class="panel"><h3>지난 요청</h3>${done.map(r => shReqCard(r, 'owner')).join('')}</section>` : ''}`;
 }
 function shReminder(){   // 현황 맨 위
-  const n = S.shreqs.filter(r => r.status === 'owner').length, p = S.shreqs.filter(r => r.status === 'post').length;
-  return n || p ? `<div class="alertbar" style="border-color:var(--amber)"><span>📅 ${n ? `<b>근무 바꾸기·휴무 신청 ${n}건</b>이 사장님 승인을 기다려요.` : ''}${p ? ` <b>⚡ 먼저 바꾼 근무 ${p}건</b> 확인해 주세요.` : ''}</span><span class="spacer"></span><button class="btn sm pri" data-act="tab" data-v="sched">확인하러 가기</button></div>` : '';
+  const n = S.shreqs.filter(r => r.status === 'owner').length, p = S.shreqs.filter(r => r.status === 'post').length, u = S.shreqs.filter(r => r.status === 'owner' && r.urgent).length;
+  return n || p ? `<div class="alertbar" style="border-color:var(--amber)"><span>📅 ${n ? `<b>근무 바꾸기·휴무 신청 ${n}건</b>이 사장님 승인을 기다려요.${u ? ` <b style="color:var(--red)">🚨 긴급 ${u}건</b>` : ''}` : ''}${p ? ` <b>⚡ 먼저 바꾼 근무 ${p}건</b> 확인해 주세요.` : ''}</span><span class="spacer"></span><button class="btn sm pri" data-act="tab" data-v="sched">확인하러 가기</button></div>` : '';
 }
 async function shApply(r){   // 사장님 승인 → 근무표 반영. 그사이 근무가 바뀌었으면 false
   const from = staffById(r.from), now = Date.now();
@@ -7138,6 +7167,12 @@ async function shApply(r){   // 사장님 승인 → 근무표 반영. 그사이
   if (r.type === 'leave'){
     if (fs.p?.in) return '그날 이미 출근 기록이 있어요';
     if (!fs.sc || fs.kind === 'leave') return '그날 근무가 없거나 이미 휴무예요';
+    if (r.offer){   // 대신 다른 날 근무 (v73): 휴무가 아니라 근무를 그날로 옮김
+      if (r.offer < todayStr()) return `대신 일하기로 한 ${fmtMD(r.offer)}이 지났어요`;
+      if (!shFree(from, r.offer)) return `대신 일하기로 한 ${fmtMD(r.offer)}에 이미 근무가 있거나 휴무예요`;
+      for (const [ds, sc] of [[r.date, null], [r.offer, fs.sc]]) await write(() => S.db.doc(`shifts/${from.id}_${ds}`).set({ staffId:from.id, date:ds, sc, kind:'swap', reqId:r.id, with:'', at:now }));
+      return '';
+    }
     await write(() => punchRef(from.id, r.date).set({ staffId:from.id, name:from.name, date:r.date, kind:'leave', in:null, out:null, sched:fs.sc, lateMin:0, edited:true, note:`휴무 신청 승인${r.reason ? `: ${r.reason}` : ''}`, leaveReq:r.id }));
     return '';
   }
@@ -7192,13 +7227,14 @@ const SHACT = {
     if (S.shreqs.some(r => r.from === me.id && r.date === f.date && ['peer', 'owner'].includes(r.status))) return say('그날 요청이 이미 있어요', 'Đã có yêu cầu cho ngày này');
     const doc = { type:f.type, from:me.id, fromName:me.name, date:f.date, fromSc:ms.sc, reason: SH_WHY[f.why] ? SH_WHY[f.why][1] + (f.reason ? ` — ${f.reason}` : '') : f.reason, ...(SH_WHY[f.why] ? { why:f.why, whyNote:f.reason } : {}), createdAt:Date.now(), via:S.mode === 'phone' ? 'phone' : 'tablet' };
     if (f.type === 'leave'){
-      if (f.date < addDays(today, C.leaveDays)) return say(`휴무는 ${C.leaveDays}일 전까지 신청해요`, `Xin nghỉ trước ${C.leaveDays} ngày`);
+      if (f.date < today || (f.date === today && ms.p?.in)) return say('이미 지났거나 출근한 근무예요', 'Ca này đã qua hoặc đã vào ca');
       const free = shFreeN(me, f.date), asked = shAsked(me, f.date);
-      if (free && !asked && !f.hard) return say('먼저 대신할 사람을 찾아봐 주세요', 'Hãy tìm người làm thay trước');
+      if (free && f.date > today && !asked && !f.hard) return say('먼저 대신할 사람을 찾아봐 주세요', 'Hãy tìm người làm thay trước');
       if (!SH_WHY[f.why]) return say('이유를 골라 주세요', 'Hãy chọn lý do');
-      if (f.reason.replace(/\s/g, '').length < 4) return say('사정을 조금만 더 적어 주세요', 'Hãy viết rõ lý do hơn một chút');
+      if (shMustTell(f) && f.reason.replace(/\s/g, '').length < 4) return say('어떤 사정인지 조금만 더 적어 주세요', 'Hãy viết rõ lý do hơn một chút');
       if (!f.agree) return say('승인 전에는 원래대로 출근한다는 약속을 눌러 주세요', 'Hãy bấm xác nhận vẫn đi làm khi chưa được duyệt');
-      doc.status = 'owner'; doc.tried = asked ? 'asked' : free ? 'hard' : 'none';
+      if (f.offer && !shFree(me, f.offer)) return say('대신 일할 날에 이미 근무가 있어요', 'Ngày làm bù đã có ca');
+      Object.assign(doc, { status:'owner', tried: asked ? 'asked' : f.date === today ? '' : free ? 'hard' : 'none' }, shUrgent(f.date) ? { urgent:true } : {}, f.offer ? { offer:f.offer } : {});
     } else {
       const all = f.to === '*' || f.to === '*g', ask = all ? activeStaff().filter(x => x.id !== me.id && shFree(x, f.date) && (f.to === '*' || posGroup(x) === posGroup(me))) : [], to = all ? null : staffById(f.to);
       if (all && !ask.length) return say('그날 쉬는 직원이 없어요', 'Hôm đó không có ai nghỉ');
@@ -7214,7 +7250,7 @@ const SHACT = {
     const id = 'q' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
     await write(() => S.db.doc('shift_reqs/' + id).set(doc));
     S.shForm = null; S.kiosk.at = Date.now();
-    toast(f.type === 'leave' ? '사장님께 부탁을 보냈어요' : '근무 바꾸기 요청을 보냈어요', f.type === 'leave' ? '승인 전에는 원래대로 출근해 주세요 · Chưa duyệt thì vẫn đi làm nhé' : shAskNote(doc), 'ok');
+    toast(f.type === 'leave' ? '사장님께 휴무 요청을 보냈어요' : '근무 바꾸기 요청을 보냈어요', f.type === 'leave' ? `${pushStaff([me])[0].length ? '승인되면 알림으로 알려 드릴게요' : '결과는 [내 요청]에서 볼 수 있어요'}. 그전까지는 근무 예정이에요 · Chưa duyệt thì vẫn đi làm nhé` : shAskNote(doc), 'ok');
     shKick(); render(true);
   },
   async shPeer(d){
@@ -7255,6 +7291,7 @@ const SHACT = {
     await write(() => S.db.doc('shift_reqs/' + r.id).update({ status:'cancel', decidedAt:Date.now() }));
     toast('요청을 취소했어요', '', 'ok'); shKick(); render(true);
   },
+  shNoOpen(d){ S.shNo = d.id || ''; render(true); },
   async shOwner(d){
     const r = S.shreqs.find(x => x.id === d.id); if (!r) return;
     if (d.v === 'seen' && r.status === 'post'){   // 먼저 바꾼 근무 확인
@@ -7268,15 +7305,17 @@ const SHACT = {
       await write(() => S.db.doc('shift_reqs/' + r.id).update({ status:'ok', ownerAt:Date.now(), decidedAt:Date.now() }));
       toast('승인했어요', '근무표에 반영됐어요', 'ok');
     } else {
-      const note = $(`#shNote_${r.id}`)?.value.trim() || '';
-      await write(() => S.db.doc('shift_reqs/' + r.id).update({ status:'no', ownerAt:Date.now(), decidedAt:Date.now(), ownerNote:note }));
+      const note = $(`#shNote_${r.id}`)?.value.trim() || '', w = SH_NO[d.why];
+      if (d.why === 'etc' && !note) return toast('거절하는 말을 적어 주세요', '', 'warn');
+      await write(() => S.db.doc('shift_reqs/' + r.id).update({ status:'no', ownerAt:Date.now(), decidedAt:Date.now(), ownerNote: w ? w[0] + (note ? ` — ${note}` : '') : note, ...(w ? { noWhy:d.why, noNote:note } : {}) }));
+      S.shNo = '';
       toast('거절했어요', '', 'ok');
     }
     shKick(); render(true);   // 직원 휴대폰으로 결과 알림 (v72)
   },
   async shUndo(d){
     const r = S.shreqs.find(x => x.id === d.id); if (!r || !['ok', 'post'].includes(r.status)) return;
-    if (r.type === 'leave'){ const p = getPunch(r.from, r.date); if (p?.kind === 'leave' && p.leaveReq === r.id) await write(() => punchRef(r.from, r.date).delete()); }
+    if (r.type === 'leave' && !r.offer){ const p = getPunch(r.from, r.date); if (p?.kind === 'leave' && p.leaveReq === r.id) await write(() => punchRef(r.from, r.date).delete()); }
     else for (const [k, ov] of S.shifts) if (ov.reqId === r.id) await write(() => S.db.doc('shifts/' + k).delete());
     await write(() => S.db.doc('shift_reqs/' + r.id).update({ status:'cancel', decidedAt:Date.now(), undoneAt:Date.now(), ownerNote:'사장님이 되돌렸어요' }));
     toast('되돌렸어요', '원래 근무표로 돌아갔어요', 'ok'); shKick(); render(true);
@@ -7467,9 +7506,10 @@ document.addEventListener('change', async e => {   // 사장님 휴대폰 알림
 document.addEventListener('change', e => {
   const f = S.shForm; if (!f) return;
   const id = e.target.id;
-  if (id === 'shDate'){ f.date = e.target.value; f.to = ''; f.back = ''; f.hard = false; }
+  if (id === 'shDate'){ f.date = e.target.value; f.to = ''; f.back = ''; f.hard = false; if (f.offer === f.date) f.offer = ''; }
   else if (id === 'shTo'){ f.to = e.target.value; f.back = ''; }
   else if (id === 'shBack') f.back = e.target.value;
+  else if (id === 'shOffer') f.offer = e.target.value;
   else if (e.target.name === 'shMode') f.mode = e.target.value === 'post' ? 'post' : 'ask';
   else return;
   f.reason = $('#shReason')?.value ?? f.reason;
@@ -8415,7 +8455,7 @@ async function saveConfig(){
     ot: $('#c-otapp')?.checked ? { on:true, since: cfg().ot.on && cfg().ot.since ? cfg().ot.since : todayStr() } : { on:false, since:'' },   // 켠 날부터 적용
     evalStart: $('#c-evalStart') ? ($('#c-evalStart').value || '') : cfg().evalStart,
     lateRule: $('#c-lateSince') ? { since: $('#c-lateSince').value || '', limit: Math.max(1, Math.round(+$('#c-lateLimit').value || 3)) } : cfg().lateRule,   // 새 지각 규칙 (v42)
-    shift: $('#c-shift') ? { on: !!$('#c-shift').checked, leaveDays: Math.max(0, Math.round(+$('#c-leaveDays')?.value || 0)), post: !!$('#c-shPost')?.checked, postDays: Math.max(1, Math.round(+$('#c-shPostDays')?.value || 3)), remindHours: Math.max(1, Math.round(+$('#c-shRemind')?.value || 3)) } : cfg().shift,   // 근무 바꾸기·휴무 신청 (v47)
+    shift: $('#c-shift') ? { on: !!$('#c-shift').checked, leaveDays: Math.max(0, Math.round(+$('#c-leaveDays')?.value || 0)), post: !!$('#c-shPost')?.checked, postDays: Math.max(1, Math.round(+$('#c-shPostDays')?.value || 3)), remindHours: Math.max(1, Math.round(+$('#c-shRemind')?.value || 3)), replyHours: Math.max(1, Math.round(+$('#c-shReply')?.value || 24)) } : cfg().shift,   // 근무 바꾸기·휴무 신청 (v47)
     push: $('#c-push') ?{ on: !!$('#c-push').checked, pre: !!$('#c-pushPre')?.checked, before: Math.max(5, Math.round(+$('#c-pushBefore')?.value || 60)) } : cfg().push,   // 직원 휴대폰 알림 (v46)
     rules: $('#c-rules') ?{ ...cfg().rules, on: !!$('#c-rules').checked, absentLimit: Math.max(1, Math.round(+$('#c-absLimit').value || 2)) } : cfg().rules,   // 근무 규정 카드 (v45)
     season: $('#c-season') ? ($('#c-season').value || 'auto') : cfg().season,   // 시즌 장식 (v40)   // 출퇴근 평가 시작일 (v34, 비우면 처음부터)

@@ -143,17 +143,18 @@ const reqs = () => Object.entries(docs).filter(([k]) => k.startsWith('shift_reqs
   NOW = kt('10:00', '2026-12-01');
   S.mode = 'phone'; S.phone.staffId = C.id; S.phone.tab = 'sched'; resetKiosk();
   ACT.shNew({ v:'leave' }); render(true);
-  assert.ok(view.innerHTML.includes('3일 전') && !view.innerHTML.includes('value="2026-12-03"') && view.innerHTML.includes('value="2026-12-04"'), '3일 전부터 고를 수 있음');
+  assert.ok(view.innerHTML.includes('3일 전') && view.innerHTML.includes('value="2026-12-04"') && !view.innerHTML.includes('class="shurg"') && view.innerHTML.includes('첫 휴무 요청'), '날짜 고르기 · 내 횟수');
+  assert.deepStrictEqual([shUrgent('2026-12-03'), shUrgent('2026-12-04')], [true, false], '3일보다 촉박하면 긴급');
   S.shForm.date = '2026-12-04'; el.value = ''; ACT.shHard();
   await ACT.shSend(); assert.ok(!reqs().some(x => x.type === 'leave') && toasts.some(t => t.includes('이유를 골라')), '이유 없으면 안 보냄');
   // 부탁 순서 (v73): 이유 → 자세한 사정 → 승인 전 출근 약속
   const none = () => !reqs().some(x => x.type === 'leave'), last = () => toasts[toasts.length - 1];
-  S.shForm.why = 'sick'; el.value = '병원'; await ACT.shSend(); assert.ok(none() && toasts.some(t => t.includes('조금만 더 적어')), '사정을 안 적으면 안 보냄');
+  S.shForm.why = 'me'; el.value = '일'; await ACT.shSend(); assert.ok(none() && toasts.some(t => t.includes('조금만 더 적어')), '개인 사정은 꼭 적기'); S.shForm.why = 'sick';
   el.value = '병원 진료'; await ACT.shSend(); assert.ok(none() && toasts.some(t => t.includes('약속을 눌러')), '약속 없으면 안 보냄');
   ACT.shAgree(); assert.ok(view.innerHTML.includes('aria-checked="true"'), '약속 표시');
   el.value = '병원 진료'; await ACT.shSend(); await tick();
   const lv = reqs().find(x => x.type === 'leave');
-  assert.ok(lv && lv.status === 'owner' && lv.from === 'c' && lv.reason === '병원·아파요 — 병원 진료' && ['none', 'hard', 'asked'].includes(lv.tried), '휴무 신청 = 바로 사장님 승인 기다림');
+  assert.ok(lv && lv.status === 'owner' && lv.from === 'c' && lv.reason === '병원·아파요 — 병원 진료' && ['none', 'hard', 'asked'].includes(lv.tried) && !lv.urgent && toasts.some(t => t.includes('그전까지는 근무 예정')), '휴무 신청 = 바로 사장님 승인 기다림');
   S.mode = 'owner'; await ACT.shOwner({ id:lv.id, v:'ok' }); await tick();
   const lp = getPunch('c', '2026-12-04');
   assert.ok(lp && lp.kind === 'leave' && lp.leaveReq === lv.id && lp.note.includes('병원 진료'), '승인 → 그날 휴무 처리');
@@ -171,7 +172,28 @@ const reqs = () => Object.entries(docs).filter(([k]) => k.startsWith('shift_reqs
     S.shreqs = [L('n1', 'owner', 0), L('n2', 'ok', 10), L('n3', 'no', 20), L('n4', 'cancel', 5), L('n5', 'ok', 120)];
     const i = shLeaveInfo(S.shreqs[0]); assert.ok(i.includes('3번째') && i.includes('승인 1 · 거절 1') && i.includes('구하기 어렵다고'), '취소·석 달 지난 것은 빼고 셈');
     assert.ok(shReqCard(S.shreqs[0], 'owner').includes('3번째') && !shReqCard(S.shreqs[0], 'staff', A).includes('번째'), '횟수는 사장님만');
-    S.shreqs = keep; S.shForm = null; }
+    { const km = S.months, kl = S.monthLoaded, d0 = todayStr(), y = ymOf(d0), pm = shiftYM(y, -1), day = [1, 2, 3, 4, 5, 6, 7].map(n => addDays(d0, -n)).find(d => shDay(A, d).sc); S.monthLoaded = {}; assert.strictEqual(shDiligence(A), '', '기록을 다 못 불러왔으면 숨김');
+      S.monthLoaded = { [y]:true, [pm]:true }; S.months = { [y]:new Map(), [pm]:new Map() }; assert.strictEqual(shDiligence(A), '', '기록이 없으면 숨김');
+      const p = { id:'a_' + day, staffId:'a', date:day, in:Date.now() - 864e5, out:null }; S.months[ymOf(day)].set(p.id, p); const g = shDiligence(A).match(/결근 <b>(\\d+)번/); assert.ok(g && +g[1] < 7, '첫 기록 전 날은 결근으로 안 셈'); S.months = km; S.monthLoaded = kl; }
+    // 추천안: 긴급 요청 · 대신 근무 · 내 횟수 · 답할 기한 · 거절 사유
+    S.shreqs = [L('m1', 'ok', 0), { ...L('m2', 'no', 0), urgent:true }]; assert.ok(shMyCount(A).includes('2회') && shMyCount(A).includes('긴급 1회'), '이번 달 내 횟수');
+    const o = shOwnerDue(L('d', 'owner', 0)), over = shOwnerDue(L('d', 'owner', 2)); assert.ok(o.includes('까지</b> 답해') && over.includes('기한이 지났어요') && over.includes('over'), '24시간 안에 답하기');
+    assert.ok(shReqCard({ ...L('d', 'owner', 0), urgent:true }, 'owner').includes('긴급 요청') && shReqCard(L('d', 'owner', 0), 'staff', A).includes('그전까지는 근무 예정'));
+    const near = [1, 2].map(n => addDays(todayStr(), n)).find(d => shDay(A, d).sc); S.shreqs = [];
+    if (near){ ACT.shNew({ v:'leave', ds:near }); ACT.shHard(); assert.ok(view.innerHTML.includes('class="shurg"') && view.innerHTML.includes('(꼭)'), '촉박하면 긴급 안내 + 꼭 적기'); }
+    const free = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map(n => addDays(todayStr(), n)).find(d => d !== ds && shFree(A, d)); assert.ok(free, '쉬는 날');
+    S.shreqs = keep; ACT.shNew({ v:'leave', ds }); ACT.shHard(); assert.ok(view.innerHTML.includes('id="shOffer"') && view.innerHTML.includes('value="' + free + '"'));
+    Object.assign(S.shForm, { why:'family', offer:free, agree:true }); el.value = ''; const had = new Set(reqs().map(x => x.id)); await ACT.shSend(); await tick();
+    const q = reqs().find(x => !had.has(x.id)); assert.ok(q && q.offer === free && q.reason === '가족 행사', '가족 행사는 고르기만 해도 보냄');
+    S.mode = 'owner'; ACT.shNoOpen({ id:q.id }); render(true); await ACT.shOwner({ id:q.id, v:'ok' }); await tick();
+    assert.ok(!shDay(A, ds).sc && shDay(A, free).sc && shDay(A, free).kind === 'swapin', '승인 → 근무가 그날로 옮겨짐');
+    await ACT.shUndo({ id:q.id }); await tick(); assert.ok(shDay(A, ds).sc && !shDay(A, free).sc, '되돌리면 원래대로');
+    S.mode = 'phone'; S.phone.staffId = A.id; ACT.shNew({ v:'leave', ds }); Object.assign(S.shForm, { hard:true, why:'family', agree:true }); const had2 = new Set(reqs().map(x => x.id)); el.value = ''; await ACT.shSend(); await tick(); const q2 = reqs().find(x => !had2.has(x.id));
+    S.mode = 'owner'; ACT.shNoOpen({ id:q2.id }); const c2 = shReqCard(S.shreqs.find(x => x.id === q2.id), 'owner'); assert.ok(c2.includes('data-why="staff"') && c2.includes('인력이 부족해요'), '거절 사유 고르기');
+    await ACT.shOwner({ id:q2.id, v:'no', why:'etc' }); await tick(); assert.strictEqual(reqs().find(x => x.id === q2.id).status, 'owner', '기타는 말을 적어야');
+    await ACT.shOwner({ id:q2.id, v:'no', why:'busy' }); await tick(); const n2 = reqs().find(x => x.id === q2.id); assert.ok(n2.status === 'no' && n2.noWhy === 'busy' && n2.ownerNote === '그날 가게가 바빠요' && shNoText(n2)[1] === 'Hôm đó quán đông', '거절 사유 저장');
+    for (const x of reqs()) if (!had.has(x.id)){ delete docs['shift_reqs/' + x.id]; apply('shift_reqs/' + x.id); } S.mode = 'phone';
+    S.shForm = null; }
   console.log('휴무 신청 통과');
 
   // ----- 7. 거절·취소·바뀐 근무 -----
@@ -281,6 +303,7 @@ const reqs = () => Object.entries(docs).filter(([k]) => k.startsWith('shift_reqs
   assert.ok(se.some(e => e.key === 'sh_q2_post_r1'), '3시간 지난 보고 = 다시 알림 1번째');
   const msg = RU.shiftMessage('우리 가게', se, { staff:S.staff });
   assert.ok(msg.includes('🔄 근무 바꾸기 승인 요청') && msg.includes('⚡ 먼저 바꾸고 보고') && msg.includes('🌴 *라마바* 휴무 신청') && msg.includes('12/10(목)') && msg.includes('승인·거절') && msg.includes('확인·되돌리기'), '슬랙 문구');
+  { const u = RU.shiftLine({ ...sreqs.q3, urgent:true, offer:'2026-12-14' }, S.staff); assert.ok(u.startsWith('🚨 *긴급 요청*') && u.includes('대신 12/14(월)에 근무'), '슬랙: 긴급·대신 근무'); }
   assert.ok(!msg.includes('아직 처리하지 않은 요청'), '처음 알리는 건 다시 알림에 또 안 넣음');
   se = RU.shiftEvents({ reqs:sreqs, now:kt('16:20', '2026-12-08'), remindHours:3 });
   assert.ok(se.some(e => e.key === 'sh_q1_owner_r2') && RU.shiftMessage('우리 가게', se.filter(e => e.remind)).includes('아직 처리하지 않은 요청'), '6시간 지나면 2번째 다시 알림');
