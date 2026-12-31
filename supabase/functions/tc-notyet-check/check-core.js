@@ -46,15 +46,60 @@
   // ---------- 2) 그날 분장 ----------
   const byOrder = (a, b) => (+a.order || 0) - (+b.order || 0) || (String(a.id) < String(b.id) ? -1 : 1);
   const appliesOn = (list, ds) => !!list && list.active !== false && (!(list.days || []).length || list.days.includes(weekday(ds)));
+  // 표의 줄 순서 (v64): 사장님이 옮긴 자리(no) → 직원들이 만든 엑셀의 줄 순서 → 직접 넣은 일은 맨 뒤. 직원 화면도 같은 순서
+  const noOf = i => (i.no != null ? +i.no : ROW[i.id] || 1000 + (+i.order || 0));
+  const bySheet = (a, b) => noOf(a) - noOf(b) || (String(a.id) < String(b.id) ? -1 : 1);
+  const areaOf = i => (i.area ? [i.area, i.areaVi || i.area] : AREAS[AREA_ID[i.id]] || ["", ""]);
+  // 사진 방식: must 매일 사진 / pick 랜덤 후보 / none 안 받음
+  const shotMode = i => (i.rule || i.photo === false ? "none" : i.must ? "must" : "pick");
+  const PER = 2, perOf = list => (list && list.per != null ? +list.per : PER);   // 한 사람이 한 목록에서 보내는 랜덤 사진 수 (99 = 모두)
+  function hash(str) { let h = 2166136261; for (let n = 0; n < str.length; n++) { h ^= str.charCodeAt(n); h = Math.imul(h, 16777619); } h ^= h >>> 15; h = Math.imul(h, 2246822507); h ^= h >>> 13; h = Math.imul(h, 3266489909); return (h ^ (h >>> 16)) >>> 0; }
+  // 랜덤이지만 날짜·목록으로 정해져서 어느 휴대폰에서 봐도 같은 일이 뽑힘. rows: [{ id, who }] → 뽑힌 id
+  function pickIds(rows, need, salt) {
+    const by = new Map(), out = new Set(), key = new Map(rows.map(r => [r.id, hash(salt + "|" + r.id)]));
+    for (const r of rows) by.set(r.who, [...(by.get(r.who) || []), r]);
+    for (const [who, xs] of by) xs.sort((a, b) => (a.late ? 1 : 0) - (b.late ? 1 : 0) || key.get(a.id) - key.get(b.id)).slice(0, Math.max(0, need(who))).forEach(r => out.add(r.id));
+    return out;
+  }
+  // 한 사람에게 계속 맡긴 일(i.sid)은 '@직원' 담당으로 넣음 → 순번이 돌아도 그대로
   function makeDay(list, rot, ds) {
-    const roles = (list.roles || []).map(r => ({ key: r.key, label: r.label || "", labelVi: r.labelVi || "", ...(r.fixed ? { fixed: true } : {}) })), keys = roles.map(r => r.key);
-    const items = [];
-    for (const k of keys) for (const i of (list.items || []).filter(x => x.role === k && !x.off).sort(byOrder)) {
-      const o = { id: i.id, role: k, title: i.title || "", titleVi: i.titleVi || "", min: +i.min || 0, photo: i.photo !== false };
-      if (i.rule) o.rule = true;
-      items.push(o);
-    }
-    return { checkId: list.id, date: ds, name: list.name || "", nameVi: list.nameVi || "", roles, who: whoFor(list, rot, ds), items };
+    const who = whoFor(list, rot, ds), roles = (list.roles || []).map(r => ({ key: r.key, label: r.label || "", labelVi: r.labelVi || "", ...(r.fixed ? { fixed: true } : {}) })), keys = new Set(roles.map(r => r.key));
+    const src = (list.items || []).filter(i => keys.has(i.role) && !i.off && (!i.once || i.once === ds)).sort(bySheet);
+    for (const i of src) if (i.sid && !who["@" + i.sid]) { who["@" + i.sid] = i.sid; roles.push({ key: "@" + i.sid, label: "따로 맡은 일", labelVi: "Việc giao riêng", fixed: true }); }
+    const roleOf = i => (i.sid ? "@" + i.sid : i.role), per = perOf(list);
+    const picks = pickIds(src.filter(i => shotMode(i) === "pick").map(i => ({ id: i.id, who: who[roleOf(i)] || roleOf(i) })), () => per, `${ds}|${list.id}`);
+    const items = src.map(i => {
+      const m = shotMode(i), [area, areaVi] = areaOf(i);
+      return { id: i.id, role: roleOf(i), area, areaVi, title: i.title || "", titleVi: i.titleVi || "", min: +i.min || 0, photo: m === "must" || picks.has(i.id), ...(i.rule ? { rule: true } : {}), ...(i.once ? { once: true } : {}) };
+    });
+    return { checkId: list.id, date: ds, name: list.name || "", nameVi: list.nameVi || "", roles, who, items };
+  }
+  // 이미 시작한 오늘 목록을 지금 설정에 맞추기: 끝낸 일은 지우지 않고, 부탁해 둔 사진은 그대로. 달라진 것이 없으면 null
+  function syncDay(day, list, rot, dones) {
+    const want = makeDay(list, rot, day.date), old = new Map(day.items.map(i => [i.id, i])), mode = new Map((list.items || []).map(i => [i.id, shotMode(i)]));
+    const items = want.items.map(w => { const o = old.get(w.id), m = mode.get(w.id); return { ...w, photo: m === "must" || !!(o && o.ask) || (m === "pick" && !!o && o.photo !== false), ...(o && o.ask ? { ask: true } : {}) }; });   // ask: 사장님이 콕 집어 부탁한 사진
+    const ids = new Set(items.map(i => i.id)), keep = day.items.filter(i => !ids.has(i.id) && dones && dones[i.id]);
+    items.push(...keep);
+    const roles = [...want.roles, ...(day.roles || []).filter(r => !want.roles.some(w => w.key === r.key) && keep.some(i => i.role === r.key))], who = { ...want.who };
+    for (const r of roles) if (!(r.key in who)) who[r.key] = (day.who || {})[r.key] || "";
+    const next = { name: want.name, nameVi: want.nameVi, roles, who, items };
+    const sig = d => JSON.stringify([d.items.map(i => [i.id, i.role, i.title, i.titleVi || "", +i.min || 0, i.photo !== false, i.area || ""]), (d.roles || []).map(r => [r.key, r.label, (d.who || {})[r.key] || ""])]);
+    return sig(next) === sig(day) ? null : next;
+  }
+  // 다시 뽑기: 이미 보낸 사진은 그대로 두고, 아직 안 한 일 중에서 (될수록 지금과 다른 일로) 새로 뽑음
+  function reroll(day, list, holder, dones, salt) {
+    const src = new Map((list.items || []).map(i => [i.id, i])), per = perOf(list), d = i => dones[i.id], modeOf = i => (src.has(i.id) ? shotMode(src.get(i.id)) : "none");
+    const kept = i => !!d(i) && i.photo !== false && (!!d(i).photo || isRedo(d(i))), whoOf = i => (d(i) ? d(i).doneBy : holder[i.id] || i.role), used = {};
+    for (const i of day.items) if (kept(i) && !i.ask && modeOf(i) === "pick") used[whoOf(i)] = (used[whoOf(i)] || 0) + 1;
+    const rows = day.items.filter(i => !d(i) && !i.ask && modeOf(i) === "pick").map(i => ({ id: i.id, who: whoOf(i), late: i.photo !== false }));
+    const picks = pickIds(rows, who => per - (used[who] || 0), salt);
+    return day.items.map(i => ({ ...i, photo: kept(i) || !!i.ask || modeOf(i) === "must" || picks.has(i.id) }));
+  }
+  // 담당 없는 일을 나온 사람들에게 예상 시간이 비슷하게 나눔 → { 일: 직원 }
+  function shareOut(items, people, load) {
+    const sum = Object.fromEntries(people.map(p => [p, +(load || {})[p] || 0])), out = {};
+    for (const i of items.slice().sort((a, b) => (+b.min || 0) - (+a.min || 0))) { const p = people.reduce((m, x) => (sum[x] < sum[m] ? x : m), people[0]); if (p) { out[i.id] = p; sum[p] += +i.min || 0; } }
+    return out;
   }
 
   // ---------- 3) 완료 · 바꾸기 ----------
@@ -77,7 +122,7 @@
       if (!(id in holder)) return "gone";
       if (seen.has(id)) return "dup";
       seen.add(id);
-      if (holder[id] !== now) return "moved";
+      if (holder[id] !== now && r.kind !== "owner") return "moved";   // 사장님이 정한 담당은 늘 우선
     }
     for (const [id, , next] of mv) {
       const d = dones && dones[id];
@@ -189,6 +234,15 @@
     ["E12", "E", 12, 6, "샤워건으로 변기, 바닥 청소하기", "Dùng vòi xịt rửa bồn cầu và sàn"],
     ["E13", "E", 13, 5, "탈의실 정리", "Sắp xếp gọn phòng thay đồ"],
   ];
+  // 직원들이 만든 엑셀의 '구분' 칸과 줄 순서 (단무지·숙주 씻기만 음식 준비 옆으로 올림: 화장실보다 먼저)
+  const AREAS = { back: ["백홀 준비", "Khu phía sau"], food: ["오픈 준비", "Chuẩn bị món"], set: ["테이블 세팅", "Bày bàn"], hall: ["홀 청소·정비", "Dọn sảnh"], svc: ["서비스 테이블", "Bàn phục vụ"], fac: ["시설물 확인", "Kiểm tra thiết bị"], pos: ["포스기 확인", "Máy POS"],
+    cnt: ["카운터 청소", "Dọn quầy"], wait: ["대기석 청소", "Khu chờ"], wc: ["화장실 청소", "Nhà vệ sinh"], tbl: ["테이블 정리", "Dọn bàn"], lhall: ["홀 청소", "Dọn sảnh"], lcnt: ["카운터 정리", "Dọn quầy"], lwait: ["대기석 정리", "Khu chờ"], more: ["추가 위생 (수시)", "Vệ sinh thêm"],
+    eve: ["저녁 준비", "Chuẩn bị tối"], eback: ["백 청소", "Dọn phía sau"], order: ["발주", "Đặt hàng"], cash: ["중간 정산", "Kết toán giữa ca"] };
+  const SHEET = ["back O31", "food O28 O29 O30 O40", "back O33 O32 O35 O34", "set O25", "hall O02 O01", "svc O27", "set O21", "hall O03 O04", "set O24 O23 O22", "svc O26", "fac O06 O05 O07 O08", "pos O10 O11 O13 O14 O15 O17 O18 O12", "cnt O09", "wait O19 O20", "pos O16", "hall O39", "wc O36 O38 O37",
+    "tbl L04 L01 L02 L05 L03", "lhall L06 L07", "svc L10", "lhall L09 L08", "more L19", "svc L11", "lcnt L15 L14", "lwait L13", "more L18", "lwait L12", "svc L20", "more L16 L17",
+    "eve E01", "back E02 E03 E04 E05", "eback E06 E07", "order E08", "cash E09 E10", "wc E11 E12", "more E13"];
+  const ROW = {}, AREA_ID = {};
+  { let n = 0; for (const line of SHEET) { const [a, ...ids] = line.split(" "); for (const id of ids) { ROW[id] = ++n; AREA_ID[id] = a; } } }
   const SEASON = { O07: "summer", O32: "summer", O08: "winter" };   // 계절 할 일: 사장님이 켜고 끔
   const RULE = { O15: true, E10: true };                                  // 하는 일이 아니라 읽고 확인하는 규칙 → 사진 없이
   const items = rows => rows.map(([id, role, order, min, title, titleVi]) => ({
@@ -230,7 +284,7 @@
     return out.length ? { lists: out, added, moved, own: ownAll } : null;
   }
 
-  const api = { kstDay, addDays, weekday, monOf, plansOf, planFor, weekIdx, whoOn, whoFor, zoneOf, addPlan, byOrder, appliesOn, makeDay, isRedo, isDone, isOk, statusOf, moves, whyNot, replay, minsOf, preview, seed, upgrade };
+  const api = { kstDay, addDays, weekday, monOf, plansOf, planFor, weekIdx, whoOn, whoFor, zoneOf, addPlan, byOrder, bySheet, noOf, areaOf, AREAS, shotMode, perOf, appliesOn, makeDay, syncDay, reroll, shareOut, isRedo, isDone, isOk, statusOf, moves, whyNot, replay, minsOf, preview, seed, upgrade };
   globalThis.CheckCore = api;
   if (typeof module === "object" && module && module.exports) module.exports = api;
 })();

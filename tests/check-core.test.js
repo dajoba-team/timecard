@@ -78,4 +78,25 @@ assert.deepStrictEqual(sorted(nO.items.map(i => i.id)), sorted([...O.items.map(i
 for (const w of O.items){ const i = nO.items.find(x => x.id === w.id); assert.deepStrictEqual([i.role, i.order], [w.role, w.order], w.id + ' 담당 구역'); }
 const o11 = nO.items.find(i => i.id === 'O11'); assert.deepStrictEqual([o11.title, o11.min, o11.photo, o11.off, o11.role], ['내가 고친 글', 9, false, true, 'C'], '사장님이 고친 것은 그대로'); assert.ok(/숙주 씻기/.test(nO.items.find(i => i.id === 'O28').title)); assert.strictEqual(nO.items.find(i => i.id === 'X1').role, 'B');
 assert.strictEqual(C.upgrade(u.lists), null, '한 번 맞추면 다시 묻지 않음'); assert.strictEqual(C.upgrade(C.seed()), null);
-console.log('체크리스트 계산 통과 (40·20·13개, 순번, 바꾸기, 새 분장으로 맞추기)');
+// ----- 랜덤 사진 (v64) -----
+const picked = d => d.items.filter(i => i.photo).map(i => i.id), byWho = (d, h) => { const n = {}; for (const i of d.items) if (i.photo) n[h[i.id]] = (n[h[i.id]] || 0) + 1; return n; };
+assert.deepStrictEqual(byWho(day, h0), { [P.A]:2, [P.B]:2, [P.C]:2 }, '처음 설정: 한 사람당 2장'); assert.deepStrictEqual(picked(C.makeDay(O, rot, ds)), picked(day), '어느 휴대폰에서 봐도 같은 일이 뽑힘');
+const month = Array.from({ length:60 }, (_, n) => picked(C.makeDay(O, rot, C.addDays(ds, n)))); assert.ok(new Set(month.map(String)).size > 55 && new Set(month.flat()).size >= 38, '날마다 달라지고, 두 달이면 거의 모든 일이 한 번은 뽑힘'); assert.ok(!month.flat().includes('O15'), '읽는 규칙은 안 뽑음');
+assert.strictEqual(picked(C.makeDay({ ...O, per:0 }, rot, ds)).length, 0); assert.strictEqual(picked(C.makeDay({ ...O, per:99 }, rot, ds)).length, 39, '전부 (규칙 하나 빼고)');
+const setI = (l, id, x) => ({ ...l, items:l.items.map(i => i.id === id ? { ...i, ...x } : i) }), must = setI(setI({ ...O, per:0 }, 'O01', { must:true }), 'O02', { photo:false });
+assert.deepStrictEqual(picked(C.makeDay(must, rot, ds)), ['O01'], '매일 꼭 받기는 랜덤과 따로'); assert.ok(!picked(C.makeDay({ ...must, per:99 }, rot, ds)).includes('O02'), '안 받기로 한 일은 전부여도 안 받음');
+// 다시 뽑기: 보낸 사진·콕 집어 부탁한 사진은 그대로, 사람마다 2장 그대로
+const p0 = picked(day), sentId = p0.find(id => h0[id] === P.A), askId = day.items.find(i => h0[i.id] === P.B && !i.photo).id, dayA = { ...day, items:day.items.map(i => i.id === askId ? { ...i, photo:true, ask:true } : i) }, dn = { [sentId]:done(P.A, '10:00', { photo:'c_1' }) };
+for (let n = 0; n < 20; n++){ const items = C.reroll(dayA, O, h0, dn, 'x' + n), w = byWho({ items }, h0); assert.ok(items.find(i => i.id === sentId).photo && items.find(i => i.id === askId).photo); assert.deepStrictEqual(w, { [P.A]:2, [P.B]:3, [P.C]:2 }, '다시 뽑아도 사람마다 그대로'); assert.ok(!items.some(i => i.photo && p0.includes(i.id) && i.id !== sentId), '지금과 다른 일로'); }
+// ----- 표 순서 · 구분 · 계속 맡긴 사람 · 오늘만 -----
+assert.deepStrictEqual(day.items.slice(0, 5).map(i => i.id), ['O31', 'O28', 'O29', 'O30', 'O40'], '직원들이 만든 엑셀의 줄 순서'); assert.deepStrictEqual(day.items.slice(-3).map(i => i.id), ['O36', 'O38', 'O37'], '화장실은 맨 나중');
+for (const l of [O, L, E]) for (const i of C.makeDay(l, rot, ds).items) assert.ok(i.area && i.areaVi, i.id + ' 구분');
+const pin = C.makeDay(setI(O, 'O01', { sid:P.C }), rot, ds), pin2 = C.makeDay(setI(O, 'O01', { sid:P.C }), rot, '2026-12-22'); for (const d of [pin, pin2]) assert.strictEqual(C.replay(d, [], {}).holder.O01, P.C, '계속 맡긴 일은 순번이 돌아도 그대로');
+const onceL = { ...O, items:[...O.items, { id:'X9', role:'A', title:'오늘만', min:3, must:true, once:ds, no:41 }] }; assert.ok(C.makeDay(onceL, rot, ds).items.some(i => i.id === 'X9' && i.photo) && !C.makeDay(onceL, rot, '2026-12-16').items.some(i => i.id === 'X9'), '오늘만 지시는 그날만');
+// ----- 이미 시작한 오늘 목록에 반영 -----
+assert.strictEqual(C.syncDay(day, O, rot, {}), null, '달라진 것이 없으면 그대로'); const empty = C.makeDay(O, null, ds), fix = C.syncDay(empty, O, rot, {}); assert.deepStrictEqual(C.replay({ ...empty, ...fix }, [], {}).holder, h0, '직원을 고르기 전에 굳은 목록도 담당이 채워짐');
+const cut = C.syncDay(day, setI(setI(O, 'O01', { off:true }), 'O02', { off:true }), rot, { O01:done(P.B, '09:50') }); assert.ok(cut.items.some(i => i.id === 'O01') && !cut.items.some(i => i.id === 'O02'), '이미 끝낸 일은 꺼도 오늘 기록에 남음'); assert.deepStrictEqual(picked({ items:cut.items }), p0.filter(x => x !== 'O02'), '부탁해 둔 사진은 그대로');
+// 사장님이 정한 담당은 그사이 담당이 달라졌어도 적용
+r = run([{ id:'o1', checkId:'opening', date:ds, kind:'owner', from:'', to:P.C, give:['O25', 'O01'], take:[], createdAt:at('10:00'), okAt:at('10:00') }]); assert.deepStrictEqual([r.holder.O25, r.holder.O01], [P.C, P.C]);
+const share = C.shareOut(day.items.filter(i => h0[i.id] === P.C), [P.A, P.B], { [P.A]:45, [P.B]:47 }), add = q => day.items.filter(i => share[i.id] === q).reduce((t, i) => t + i.min, 0); assert.ok(Math.abs(45 + add(P.A) - 47 - add(P.B)) <= 2, '골고루 나누기: 예상 시간이 비슷하게');
+console.log('체크리스트 계산 통과 (40·20·13개, 순번, 바꾸기, 새 분장, 랜덤 사진, 오늘 반영)');

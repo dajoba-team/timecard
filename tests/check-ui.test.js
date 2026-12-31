@@ -35,12 +35,20 @@ function device(mode, sid){   // 화면 한 대
   // ----- 사장님: 처음 넣기 + 순번 -----
   assert.ok(/기본 할 일 73개 넣기/.test(O.html().length ? (O.S.trSub = 'check', O.html()) : ''), '처음엔 넣기 버튼');
   await O.ACT.ckSeed(); assert.strictEqual(O.S.ck.lists.map(l => l.items.length).join(), '40,20,13');
-  assert.ok(/직원 3명 고르기/.test(O.html()) && /담당 없음 40/.test(O.html()), '직원을 고르기 전에는 모두 담당 없음'); assert.ok(/Bày món ăn kèm và trà nhài/.test(O.html()) && /아직 담당 직원 3명을 고르지 않았어요/.test(O.html()), '사장님 화면에도 베트남어 · 직원 고르기 안내');
+  assert.ok(/직원 3명 고르기/.test(O.html()) && /담당 없음 40/.test(O.html()), '직원을 고르기 전에는 모두 담당 없음'); assert.ok(/Bày món ăn kèm và trà nhài/.test(O.html()) && /아직 직원을 고르지 않아서/.test(O.html()), '사장님 화면에도 베트남어 · 직원 고르기 안내');
   O.ACT.ckRotEdit(); assert.ok(/앞으로 6주/.test(O.html()));
   await O.ACT.ckRotSave(); assert.ok(O.S.ck.rotForm && /서로 다른 직원 3명/.test(O.toasts.at(-1)), '3명을 다 골라야 저장');
   O.S.ck.rotForm.order = ['a', 'b', 'c']; await O.ACT.ckRotSave();
   assert.deepStrictEqual(J(O.S.ck.rot.plans), [{ from:'2026-12-14', start:'2026-12-14', order:['a', 'b', 'c'], on:true }]);
   assert.strictEqual(col(M + 'check_days').size, 0, '보기만 하면 그날 사본을 만들지 않음');
+
+  // ----- 사장님 표: 할 일 옆에 담당, 그 옆에 사진 버튼 -----
+  const pick = async (X, name, value, d = {}) => { for (const f of X.change) await f({ target:{ name, value, dataset:{ ck:'opening', ...d } } }); };
+  const tr = (X, id) => X.html().split('<tr ').find(x => x.includes(`data-act="ckView" data-ck="opening" data-id="${id}"`)) || '';
+  assert.ok(/백홀 준비/.test(tr(O, 'O31')) && /자스민 차 새로 만들기/.test(tr(O, 'O31')) && /name="ckWho"[^>]*data-id="O31"/.test(tr(O, 'O31')) && /사진 없음|기다리는 중/.test(tr(O, 'O31')), '한 줄에 구분·할 일·담당·사진');
+  const cams = () => O.st().day.items.filter(i => i.photo).length; assert.strictEqual(cams(), 6, '처음에는 한 사람당 2장'); assert.strictEqual(col(M + 'check_days').size, 0);
+  assert.ok(/사진 보낼 일 2개/.test(A.html()) && /누르기만 할 일 8개 모두 했어요/.test(A.html()), '직원: 뽑힌 일만 사진, 나머지는 누르기');
+  await pick(O, 'ckPer', '99'); assert.strictEqual(cams(), 39, '전부로 바꾸기'); cols[M + 'check_days'].clear(); emit(M + 'check_days');   // 아래 시험은 모두 사진을 찍는 설정으로
 
   // ----- 직원: 내 할 일, 사진 보내기 -----
   let h = A.html();
@@ -76,29 +84,46 @@ function device(mode, sid){   // 화면 한 대
   // 담당 없는 일
   await B.ACT.ckClaim({ ck:'opening', id:'O10' }); assert.strictEqual(hold(A, 'O10'), 'b');
   await A.ACT.ckClaim({ ck:'opening', id:'O10' }); assert.strictEqual(hold(A, 'O10'), 'b', '먼저 가져간 사람 그대로');
-  await O.ACT.ckAssign({ ck:'opening', id:'O11', v:'a' }); assert.strictEqual(hold(A, 'O11'), 'a', '사장님 배정');
+  await pick(O, 'ckWho', 'a', { id:'O11' }); assert.ok(/오늘만 · /.test(tr(O, 'O11')), '오늘만 바뀐 표시'); assert.strictEqual(hold(A, 'O11'), 'a', '사장님 배정');
 
   // ----- 사장님: 한눈에 보기 · 확인 · 다시 요청 -----
-  h = O.html(); assert.ok(/cktile wait/.test(h) && /data-photo="c_1"/.test(h) && /2개 모두 확인했어요/.test(h) && /바꾼 내역/.test(h) && /담당 없음 18/.test(h), '받은 사진 모아 보기'); assert.ok(/<b lang="vi">[^<]*Bày món ăn kèm và trà nhài<\/b><span class="ckko">[^<]*자스민 차 세팅하기/.test(h) && /Chưa giao 18<span class="kosub">담당 없음 18/.test(h) && /쉬는 직원의 일이에요/.test(h), '사장님 화면: 베트남어 위 · 한국어 아래'); assert.ok(/체크리스트 확인/.test(O.ckReminder()));
+  h = O.html(); assert.ok(/ckpb new/.test(h) && /data-photo="c_1"/.test(h) && /새 사진 2장 넘겨 보기/.test(h) && /바꾼 내역/.test(h) && /담당 없음 18개/.test(h), '사진이 온 줄은 [사진 보기]'); assert.ok(/Chưa giao 18 việc<span class="kosub">담당 없음 18개/.test(h) && /<td class="k">[^<]*자스민 차 세팅하기<\/td><td class="v" lang="vi">[^<]*Bày món ăn kèm và trà nhài/.test(h), '한국어 칸 · 베트남어 칸'); assert.ok(/체크리스트 확인/.test(O.ckReminder()));
   O.ACT.ckView({ ck:'opening', id:'O25' }); assert.ok(/확인했어요/.test(O.els['#modal'].innerHTML) && /1\/2/.test(O.els['#modal'].innerHTML) && /Bày món ăn kèm và trà nhài/.test(O.els['#modal'].innerHTML));
   O.ACT.ckNoteAsk(); O.els['#ckNote'] = { value:'다시 찍어 주세요', focus(){} }; await O.ACT.ckRedo();
   h = A.html(); assert.ok(/다시 찍어 주세요/.test(h) && A.st().n === 1, '다시 요청하면 할 일로 돌아옴');
   await A.ckShoot('opening', 'O25', {}); assert.strictEqual(col(M + 'check_items').get(`opening_${ds}_O25`).round, 2); assert.strictEqual(A.kicks.length, 1, '다시 보내면 알림');
-  O.ACT.ckView({ ck:'opening', id:'O25' }); await O.ACT.ckOk(); assert.ok(O.st().ok({ id:'O25' })); assert.strictEqual(O.S.ck.view.id, 'O04', '확인하면 다음 사진으로');
-  await O.ACT.ckCheck({ ck:'opening' }); assert.strictEqual(O.st().wait, 0, '모두 확인'); await A.ACT.ckUndo({ ck:'opening', id:'O25' }); assert.ok(A.st().done({ id:'O25' }), '확인한 뒤에는 되돌리지 못함');
+  O.ACT.ckView({ ck:'opening', id:'O25' }); await O.ACT.ckOk(); assert.ok(O.st().ok({ id:'O25' })); assert.strictEqual(O.S.ck.view.id, 'O04', '확인하면 다음 사진으로'); O.ACT.ckViewClose();
+  await O.ACT.ckCheckAll(); assert.strictEqual(O.st().wait, 0, '모두 확인'); await A.ACT.ckUndo({ ck:'opening', id:'O25' }); assert.ok(A.st().done({ id:'O25' }), '확인한 뒤에는 되돌리지 못함');
 
   // ----- 둘이서 모두 끝내기 -----
   for (const i of J(A.st().day.items)) if (A.st().free(i)) await B.ACT.ckClaim({ ck:'opening', id:i.id });
   for (const [X, s] of [[A, 'a'], [B, 'b']]) for (const i of J(X.ckMine(X.st(), s))) if (!X.st().done(i)) await (i.photo ? X.ckShoot('opening', i.id, {}) : X.ACT.ckDone({ ck:'opening', id:i.id }));
   assert.strictEqual(O.st().n, 40, 'C가 쉬어도 둘이 40개 모두 완료'); assert.ok(/오픈 준비 완료/.test(A.html()) && /오픈 준비 완료/.test(O.html())); assert.ok(B.kicks.length >= 1);
 
-  // ----- 고치기: 시작한 목록은 내일부터, 안 한 목록은 바로 -----
-  await O.ACT.ckOff({ ck:'opening', id:'O07' }); assert.strictEqual(O.st().total, 40, '오늘 시작한 목록은 그대로'); assert.strictEqual(O.ckState('opening', '2026-12-16').total, 39, '내일부터 빠짐');
+  // ----- 고치기: 오늘 목록에도 바로. 끝낸 일의 기록은 남음 -----
+  await O.ACT.ckOff({ ck:'opening', id:'O07' }); assert.strictEqual(O.st().total, 40, '이미 끝낸 일은 오늘 기록에 남음'); assert.strictEqual(O.ckState('opening', '2026-12-16').total, 39, '내일은 빠짐');
   await O.ACT.ckOff({ ck:'lunch', id:'L01' }); assert.strictEqual(O.st('lunch').total, 19, '아직 안 한 목록은 바로');
-  O.ACT.ckItemNew({ ck:'lunch', v:'B' }); Object.assign(O.els, { '#cke-title':{ value:'새 할 일', focus(){} }, '#cke-vi':{ value:'' }, '#cke-role':{ value:'B' }, '#cke-min':{ value:'7' }, '#cke-photo':{ checked:true } });
-  await O.ACT.ckItemSave(); const it = O.S.ck.lists[1].items.at(-1); assert.deepStrictEqual([it.title, it.titleVi, it.min, it.order], ['새 할 일', 'VI:새 할 일', 7, 8], '베트남어를 비우면 자동 번역');
-  await O.ACT.ckMove({ ck:'lunch', id:it.id, v:'-1' }); assert.strictEqual(O.S.ck.lists[1].items.at(-1).order, 7, '순서 바꾸기');
-  O.S.ck.setOpen = true; assert.ok(/할 일 고치기/.test(O.html()) && !/undefined|NaN/.test(O.html()));
+  O.ACT.ckItemNew({ ck:'lunch' }); Object.assign(O.els, { '#cke-title':{ value:'새 할 일', focus(){} }, '#cke-vi':{ value:'' }, '#cke-who':{ value:'B' }, '#cke-min':{ value:'7' }, '#cke-shot':{ value:'pick' }, '#cke-area':{ value:'홀 청소' } });
+  await O.ACT.ckItemSave(); const it = O.S.ck.lists[1].items.at(-1); assert.deepStrictEqual([it.title, it.titleVi, it.min, it.role, it.area, it.areaVi], ['새 할 일', 'VI:새 할 일', 7, 'B', '홀 청소', 'Dọn sảnh'], '베트남어를 비우면 자동 번역');
+  await O.ACT.ckMove({ ck:'lunch', id:it.id, v:'-1' }); assert.strictEqual(O.st('lunch').day.items.at(-2).id, it.id, '한 줄 위로');
+  O.ACT.ckItemEdit({ ck:'lunch', id:it.id }); assert.ok(/할 일 고치기/.test(O.html()) && /▲ 위로/.test(O.html()) && !/undefined|NaN/.test(O.html())); O.ACT.ckItemCancel();
+  O.ACT.ckTgl({ v:'off_opening' }); assert.ok(/꺼 둔 할 일 1개/.test(O.html()) && /data-act="ckOff"[^>]*data-id="O07">켜기/.test(O.html()), '꺼 둔 일은 접어 두고 켜기');
+  // ----- 랜덤 사진 · 콕 집어 부탁하기 · 오늘만 지시 · 계속 맡기기 (점심 목록, 한 사람당 1장) -----
+  await pick(O, 'ckPer', '1'); const lu = () => O.st('lunch'), at0 = J(A.ckMine(A.st('lunch'), 'a')).filter(i => i.photo).length; assert.strictEqual(at0, 1, '한 사람당 1장');
+  await pick(O, 'ckGiveAll', 'even', { ck:'lunch' }); assert.ok(lu().day.items.every(i => !lu().free(i)), '쉬는 사람 일을 한 번에 나눔'); assert.deepStrictEqual(['a', 'b'].map(s => lu().day.items.filter(i => i.photo && lu().holder[i.id] === s).length), [1, 1], '나눠 맡겨도 사진은 한 사람당 1장');
+  const tap = A.ckMine(A.st('lunch'), 'a').filter(i => !i.photo), one = tap[0].id; await A.ACT.ckDone({ ck:'lunch', id:one }); assert.ok(lu().done({ id:one }) && lu().wait === 0, '누르기만 한 일은 확인할 것이 없음');
+  O.ACT.ckView({ ck:'lunch', id:one }); assert.ok(/이 일은 사진이 없어요/.test(O.els['#modal'].innerHTML) && /사진 보내 달라고 하기/.test(O.els['#modal'].innerHTML), '사진이 없으면 바로 부탁'); await O.ACT.ckAsk({ v:'1' });
+  assert.ok(!lu().done({ id:one }) && /사장님이 사진을 부탁했어요/.test(A.html()), '이미 누른 일도 다시 사진 받기'); await O.ACT.ckRoll({ ck:'lunch' }); assert.ok(lu().day.items.find(i => i.id === one).photo, '다시 뽑아도 콕 집은 것은 그대로');
+  O.ACT.ckView({ ck:'lunch', id:one }); await O.ACT.ckAsk({ v:'' }); assert.ok(lu().done({ id:one }) && !lu().day.items.find(i => i.id === one).photo, '부탁 취소하면 한 일로 돌아감');
+  O.ACT.ckView({ ck:'lunch', id:one }); await O.ACT.ckAsk({ v:'1' }); await O.ACT.ckCheckAll(); await A.ckShoot('lunch', one, {}); assert.ok(lu().wait === 1 && /ckpb new/.test(O.html())); O.ACT.ckPics(); assert.strictEqual(O.S.ck.view.id, one, '새 사진 넘겨 보기'); await O.ACT.ckOk();
+  const n0 = lu().n; await A.ACT.ckAllDone({ ck:'lunch' }); assert.ok(lu().n === n0 && /한 번 더 누르기/.test(A.html()), '모두 했어요는 두 번 눌러야'); await A.ACT.ckAllDone({ ck:'lunch' }); assert.deepStrictEqual(A.ckMine(A.st('lunch'), 'a').filter(i => !A.st('lunch').done(i)).map(i => i.photo), [true], '사진 보낼 일만 남음');
+  O.ACT.ckItemNew({ ck:'lunch', v:'once' }); Object.assign(O.els, { '#cke-title':{ value:'창고 정리', focus(){} }, '#cke-vi':{ value:'' }, '#cke-who':{ value:'@b' }, '#cke-min':{ value:'9' }, '#cke-shot':{ value:'must' }, '#cke-area':{ value:'' } }); await O.ACT.ckItemSave();
+  const X = lu().day.items.at(-1); assert.ok(X.title === '창고 정리' && X.photo && lu().holder[X.id] === 'b' && /창고 정리/.test(B.html()) && /오늘만<\/span> 창고 정리/.test(O.html()), '오늘만 지시가 바로 뜸'); assert.ok(!O.ckState('lunch', '2026-12-16').day.items.some(i => i.id === X.id));
+  const bi = lu().day.items.find(i => lu().holder[i.id] === 'b' && !lu().done(i) && !i.once).id; await pick(O, 'ckWho', 'a', { ck:'lunch', id:bi }); assert.strictEqual(lu().holder[bi], 'a'); await O.ACT.ckKeep({ ck:'lunch', id:bi, v:'a' }); assert.ok(O.ckState('lunch', '2026-12-29').holder[bi] === 'a' && /📌 계속 이 사람/.test(O.html()), '계속 맡기기'); await pick(O, 'ckWho', '@rot', { ck:'lunch', id:bi }); assert.ok(!O.S.ck.lists[1].items.find(i => i.id === bi).sid, '순번대로 되돌리기');
+  O.ACT.ckWhoOnly({ v:'a' }); assert.ok(!/<option value="b" selected>/.test(O.html().split('cktbl').slice(1).join('')), '이름을 누르면 그 사람 일만'); O.ACT.ckWhoOnly({ v:'a' });
+  // 직원을 고르기 전에 굳은 목록 → 안내와 [오늘 목록에도 반영]
+  const dk = `opening_${ds}`, okDay = J(col(M + 'check_days').get(dk)); col(M + 'check_days').set(dk, { ...okDay, who:{ A:'', B:'', C:'' } }); emit(M + 'check_days'); assert.ok(/오늘 목록이 지금 설정과 달라요/.test(O.html())); await O.ACT.ckSync(); assert.ok(!/오늘 목록이 지금 설정과 달라요/.test(O.html()) && O.st().day.who.A === 'a');
+  const done0 = O.st().n, ek = `evening_${ds}`, E0 = J(O.st('evening').day); E0.items = E0.items.map(({ area, areaVi, ...i }) => ({ ...i, photo:!i.rule })); col(M + 'check_days').set(ek, E0); emit(M + 'check_days'); await O.ACT.ckSync(); assert.deepStrictEqual([O.st('evening').day.items.filter(i => i.photo).length, O.st().n], [1, done0], '예전 방식으로 시작한 목록도 랜덤으로, 끝낸 일은 그대로'); cols[M + 'check_days'].delete(ek); emit(M + 'check_days');
   // 다음 날은 원래 배정
   assert.strictEqual(O.ckState('opening', '2026-12-16').holder.O03, 'a', '바꾼 것은 다음 날 원래대로');
   // 태블릿: 이름 → 번호 뒤 같은 화면, 뒤로 가기
@@ -107,7 +132,7 @@ function device(mode, sid){   // 화면 한 대
   assert.ok(!/ckPlanUse/.test(O.html()), '이미 새 분장이면 안내 없음');
   const old = J(col('checklists').get('opening')); delete old.plan; old.items = old.items.filter(i => i.id !== 'O39').map(i => i.id === 'O19' ? { ...i, role:'C' } : i); col('checklists').set('opening', old); col('checklists').delete('evening'); emit('checklists');
   h = O.html(); assert.ok(/ckPlanUse/.test(h) && /바뀌는 일 <b>1개/.test(h) && /들어오는 일 <b>14개/.test(h) && /쓰레기 정리/.test(h), '무엇이 바뀌는지 먼저 보여 줌'); assert.ok(!/ckPlanUse/.test(A.html()), '직원에게는 안 보임');
-  await O.ACT.ckPlanUse(); assert.strictEqual(O.S.ck.lists.map(l => l.id + l.items.length).join(), 'opening40,lunch21,evening13'); assert.ok(!/ckPlanUse/.test(O.html()) && col('checklists').get('opening').items.find(i => i.id === 'O07').off, '한 번만, 끈 일은 그대로 꺼짐');
+  await O.ACT.ckPlanUse(); assert.strictEqual(O.S.ck.lists.map(l => l.id + l.items.length).join(), 'opening40,lunch22,evening13'); assert.ok(!/ckPlanUse/.test(O.html()) && col('checklists').get('opening').items.find(i => i.id === 'O07').off, '한 번만, 끈 일은 그대로 꺼짐');
   assert.ok(/name="ckFixed" data-ck="evening" data-k="E"/.test(O.html()) && /저녁 준비 담당/.test(O.html()), '저녁 담당 고르기');
   assert.strictEqual(A.ckMine(A.st('evening'), 'a').length, 0); assert.strictEqual(A.st('evening').day.items.filter(A.st('evening').free).length, 13, '고르기 전에는 담당 없음');
   for (const f of O.change) await f({ target:{ name:'ckFixed', dataset:{ ck:'evening', k:'E' }, value:'a' } });
