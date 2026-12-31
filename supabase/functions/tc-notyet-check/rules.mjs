@@ -231,7 +231,7 @@ export function shiftEvents({ reqs = {}, now, remindHours = 3 }) {
 export function shiftLine(r, staff = []) {
   const nm = id => (staff.find(s => s.id === id) || {}).name;
   const f = r.fromName || nm(r.from) || "직원", t = r.toName || nm(r.to) || "직원", why = r.reason ? ` · ${r.reason}` : "";
-  if (r.type === "leave") return `🌴 *${f}* 휴무 신청 · ${shDay(r.date)}${shSc(r.fromSc)}${why}`;
+  if (r.type === "leave") return `${r.urgent ? "🚨 *긴급 요청* · " : ""}🌴 *${f}* 휴무 신청 · ${shDay(r.date)}${shSc(r.fromSc)}${why}${r.offer ? ` · 🤝 대신 ${shDay(r.offer)}에 근무할 수 있어요` : ""}`;
   const back = r.back ? ` · 대신 ${shDay(r.back)}${shSc(r.backSc)}은 ${f}님이 근무 (맞바꾸기)` : "";
   return `${r.status === "post" ? "⚡ 먼저 바꾸고 보고" : "🔄 근무 바꾸기 승인 요청"} · *${f}* → *${t}* · ${shDay(r.date)}${shSc(r.fromSc)} 근무를 ${t}님이 대신${back}${why}`;
 }
