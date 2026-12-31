@@ -44,7 +44,7 @@ const addNotice = async (id, title) => { await S.db.collection('tasks').doc(id).
   S.mode = 'kiosk'; resetKiosk();
   ACT.kPick({ id:B.id }); render(true);
   assert.strictEqual(S.kiosk.step, 'prenotice', '번호판보다 팝업 먼저');
-  assert.ok(view.innerHTML.includes('class="npop"') && view.innerHTML.includes('새 지시·공지를 먼저 읽어 주세요') && view.innerHTML.includes('1/2') && view.innerHTML.includes('data-act="preOk"'), '팝업: 제목·1/2·확인 단추');
+  assert.ok(view.innerHTML.includes('class="npop"') && view.innerHTML.includes('새 소식을 먼저 확인해 주세요') && view.innerHTML.includes('1/2') && view.innerHTML.includes('data-act="preOk"'), '팝업: 제목·1/2·확인 단추');
   const first = preNoticeList(B)[0];
   assert.ok(view.innerHTML.includes(first.title) && view.innerHTML.includes(first.title + ' 본문'), '공지 내용이 팝업에');
   ACT.preOk({ id:first.id }); render(true);
@@ -105,6 +105,51 @@ const addNotice = async (id, title) => { await S.db.collection('tasks').doc(id).
     assert.strictEqual(unreadFor(A).length, 0, '휴대폰에서 읽음 저장'); assert.strictEqual(S.treads.get('n4_' + A.id).where, 'phone');
     console.log('휴대폰 팝업 통과');
   } else console.log('휴대폰 출근 꺼짐 — 건너뜀');
+  // ----- 7. 일하는 사이 올라온 고정 공지·근무 규정 → 퇴근 도장 전에 팝업 (v67) -----
+  const readAll = async st => { let n = 0; while (S.kiosk.step === 'prenotice' && n++ < 20){ const p = ACT.preOk({ id:preNoticeList(st)[0].id }); if (p) await p; } await tick(); return n; };
+  const pinIn = async st => { ACT.kPick({ id:st.id }); await readAll(st); for (const d of String(st.pin)) padPress('staff', d); await tick(); S.kiosk.step = 'action'; };
+  S.mode = 'kiosk'; resetKiosk(); await pinIn(B);
+  assert.ok(openPunch(B) && newsFor(B).length === 0, 'B는 근무 중 · 새 소식 없음');
+  await S.db.collection('tasks').doc('p1').set({ kind:'notice', title:'고정 공지', body:'고정 본문', pinned:true, target:{ mode:'all', ids:[] }, active:true, createdAt:Date.now() });
+  const T1 = Date.now();
+  S.config = { ...S.config, rules:{ ...(S.config.rules || {}), on:true, items:[{ id:'r1', ko:'새 약속 <하나>', vi:'Quy định mới', sub:'설명', subVi:'Giải thích', on:true, at:T1 }, { id:'r2', ko:'예전 약속', vi:'', on:true }, { id:'r3', ko:'꺼 둔 약속', on:false, at:T1 }] } };
+  // [퇴근하기]를 누르는 순간 새 소식이 있으면 도장보다 팝업 먼저
+  await ACT.kOut(); render(true);
+  assert.ok(S.kiosk.step === 'prenotice' && S.kiosk.afterNotice === 'out' && openPunch(B), '퇴근 도장 전에 팝업 · 아직 퇴근 안 됨');
+  assert.ok(view.innerHTML.includes('근무 규정이 새로 바뀌었어요') && view.innerHTML.includes('새 약속 &lt;하나&gt;') && view.innerHTML.includes('1/2') && !view.innerHTML.includes('예전 약속</b>') && !view.innerHTML.includes('꺼 둔 약속'), '바뀐 규정만 한 장으로 · 예전 규정·꺼 둔 규정은 빼고');
+  ACT.kCancel(); await tick(); assert.ok(openPunch(B) && newsFor(B).length === 2, '[나중에] = 퇴근 도장도 읽음도 안 남음');
+  // 이름을 누를 때도 뜨고(규정+고정 공지), 번호가 맞으면 읽음
+  ACT.kPick({ id:B.id }); assert.strictEqual(S.kiosk.step, 'prenotice'); await readAll(B);
+  assert.strictEqual(S.kiosk.step, 'pin'); assert.strictEqual(rulesNewFor(B).length, 1, '번호 전에는 규정도 읽음 아님');
+  for (const d of String(B.pin)) padPress('staff', d); await tick();
+  assert.ok(newsFor(B).length === 0 && S.treads.get('rules_' + B.id).seen === T1 && S.treads.get('p1_' + B.id), '번호가 맞으면 규정·고정 공지 읽음');
+  // 도장 화면을 보는 사이 규정이 또 바뀜 → 퇴근 단추에서 팝업 → 다 읽으면 바로 퇴근 도장
+  S.kiosk.step = 'action'; S.config.rules.items[1] = { ...S.config.rules.items[1], ko:'고친 약속', at:T1 + 5 };
+  await ACT.kOut(); assert.strictEqual(S.kiosk.step, 'prenotice'); assert.deepStrictEqual(preNoticeList(B)[0].lines.map(x => x.ko), ['고친 약속'], '새로 바뀐 줄만');
+  await readAll(B);
+  if (S.kiosk.step === 'outwarn') await ACT.kOutGo();
+  assert.ok(!openPunch(B) && getPunch(B.id, today).out, '다 확인하면 이어서 퇴근 도장');
+  // 사장님 화면: 누가 읽었는지
+  assert.ok(ruleSeenText(S.config.rules.items[1]).includes('읽음 1/') && ruleSeenText({ id:'x', ko:'옛 규정' }) === '', '규정마다 읽음 n명 · 예전 규정은 표시 없음');
+  // 마스터 번호로 대신 찍을 때는 막지 않음 / 읽음도 안 남김
+  resetKiosk(); ACT.kPick({ id:C.id }); await readAll(C); for (const d of '9876') padPress('staff', d); await tick();
+  assert.ok(S.kiosk.master && newsFor(C).length); await ACT.kOut(); if (S.kiosk.step === 'outwarn') await ACT.kOutGo(); assert.ok(!openPunch(C), '마스터 번호는 팝업 없이 퇴근');
+  // 이 기능 전에 붙여 둔 고정 공지·지각 규칙 변경·근무 규정 칸 끄기
+  await S.db.collection('tasks').doc('p0').set({ kind:'notice', title:'옛 고정', pinned:true, target:{ mode:'all', ids:[] }, active:true, createdAt:NEWS_FROM - 1 });
+  assert.ok(!unreadFor(B).some(t => t.id === 'p0'), '예전 고정 공지는 한꺼번에 안 뜸');
+  S.config.rules.news = { at:T1 + 9, ko:'지각 기준이 바뀜', vi:'Đổi' }; assert.deepStrictEqual(rulesNewFor(B).map(x => x.ko), ['지각 기준이 바뀜']);
+  S.config.rules.on = false; assert.strictEqual(newsFor(B).length, 0, '근무 규정 칸을 끄면 안 뜸'); S.config.rules.on = true;
+  // 사장님 기기 시계가 더 빨라도 한 번 읽으면 끝 (팝업이 되풀이되지 않음)
+  await S.db.collection('tasks').doc('p1').update({ repostAt:Date.now() + 600000 }); assert.ok(unreadFor(B).some(t => t.id === 'p1'), '고쳐서 다시 올리면 다시 확인');
+  await markRead('p1', B.id); assert.ok(!unreadFor(B).some(t => t.id === 'p1'));
+  // 휴대폰 퇴근도 팝업 먼저 → 이어서 퇴근
+  if (phoneCanPunch(A)){
+    S.mode = 'phone'; S.phone.staffId = A.id; resetKiosk();
+    await ACT.phOut(); assert.ok(S.kiosk.step === 'prenotice' && S.kiosk.afterNotice === 'phoneout' && openPunch(A), '휴대폰 퇴근 전 팝업');
+    await readAll(A); if (S.kiosk.step === 'outwarn') await ACT.kOutGo();
+    assert.ok(!openPunch(A) && S.treads.get('rules_' + A.id).where === 'phone', '확인하면 이어서 퇴근');
+  }
+  console.log('퇴근 전 팝업·근무 규정 통과');
   console.log('공지 팝업 통과');
   process.exit(0);
 })().catch(e => { console.error('Error', e); process.exit(1); });

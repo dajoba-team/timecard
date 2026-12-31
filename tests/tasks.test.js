@@ -61,11 +61,11 @@ needMonth(ym); bootTasks(S.db);
   // ----- 가게 태블릿: 출근 → 공지 → 오늘 할 일 -----
   S.mode = 'kiosk'; resetKiosk();
   render(true);
-  assert.ok(/새 공지/.test(view.innerHTML), '이름 카드에 새 공지 표시');
+  assert.ok(/새 소식/.test(view.innerHTML), '이름 카드에 새 소식 표시');
   ACT.kPick({ id:A.id }); assert.strictEqual(S.kiosk.step, 'prenotice', '이름 누르면 공지 팝업 (자세한 건 notice-popup.test.js)');
   ACT.kCancel();
-  Object.assign(S.kiosk, { staffId:A.id, step:'action' });   // 팝업을 건너뛴 경우(마스터 번호 등): 예전처럼 출근 뒤 공지 단계
-  await ACT.kIn();
+  Object.assign(S.kiosk, { staffId:A.id, step:'action', master:true });   // 팝업을 건너뛴 경우(마스터 번호): 예전처럼 출근 뒤 공지 단계
+  await ACT.kIn(); S.kiosk.master = false;
   assert.strictEqual(S.kiosk.step, 'done'); assert.ok(S.kiosk.didIn);
   assert.ok(getPunch(A.id, today).in, '출근 시각 먼저 저장 (공지 안 읽어도)');
   render(true); assert.ok(view.innerHTML.includes('새 공지 2건 확인하기'), '도장 화면에 다음 단계');
@@ -154,8 +154,8 @@ needMonth(ym); bootTasks(S.db);
   S.lang = 'vi'; assert.ok(ruleCard().includes('Đến sớm 5 phút') && ruleCard().includes('5분 일찍'), '베트남어 화면은 베트남어 + 한국어'); S.lang = 'ko';
   S.mode = 'phone'; S.phone.staffId = B.id; S.phone.open = null; S.editing = null; resetKiosk(); render(true);
   assert.ok(view.innerHTML.includes('지각·결근 규정 안내') && view.innerHTML.includes('class="rulecard"'), '직원 휴대폰 첫 화면에도');
-  assert.ok(!unreadFor(B).some(t => t.id === pin.id), '고정 공고는 출근 팝업·읽음 확인에서 빠짐 (v45 역할 나누기)');
-  S.mode = 'owner'; S.tab = 'board'; render(true); assert.ok(view.innerHTML.includes('첫 화면에 늘 보여서 출근 팝업·읽음 확인은 안 해요'), '사장님 목록 안내');
+  assert.ok(unreadFor(B).some(t => t.id === pin.id), '새로 올린 고정 공고도 팝업으로 한 번 확인받음 (v67)');
+  S.mode = 'owner'; S.tab = 'board'; render(true); assert.ok(view.innerHTML.includes('첫 화면에 늘 보이고 · 출퇴근할 때 팝업으로 확인'), '사장님 목록 안내');
   S.tab = 'staff'; render(true); assert.ok(view.innerHTML.includes('예전 긴 공고') && view.innerHTML.includes('data-act="trPinToggle"'), '규정 카드와 겹치는 공고 내리기 안내');
   S.tab = 'tasks'; await ACT.trPinToggle({ id: pin.id });
   assert.strictEqual(taskById(pin.id).pinned, false);

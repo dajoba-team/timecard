@@ -139,7 +139,8 @@ S.trSubs['2026-11'] = () => {}; S.trSubs['2026-10'] = () => {}; S.monthSubs['202
   C.sched = C.sched.map((s, i) => i === 5 ? { ...s, start:'13:00', end:'21:00' } : s);   // 금요일 오후 근무 → 12:00 출근은 정시
   Object.assign(S.kiosk, { staffId:'c', step:'action' });
   S.config.photo = { on:false };
-  await ACT.kIn(); render(true);
+  await ACT.kIn(); for (let i = 0; i < 20 && S.kiosk.step === 'prenotice'; i++) await ACT.preOk({ id:preNoticeList(staffById('c'))[0].id });   // 새 소식 확인 뒤 도장 (v67)
+  render(true);
   assert.ok(view.innerHTML.includes('+10점'), '정시 출근 도장에 +10점');
   console.log('직원 화면 통과');
 
