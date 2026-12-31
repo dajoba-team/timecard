@@ -36,10 +36,13 @@ function device(mode, sid){   // 화면 한 대
   assert.ok(/기본 할 일 73개 넣기/.test(O.html().length ? (O.S.trSub = 'check', O.html()) : ''), '처음엔 넣기 버튼');
   await O.ACT.ckSeed(); assert.strictEqual(O.S.ck.lists.map(l => l.items.length).join(), '40,20,13');
   assert.ok(/직원 3명 고르기/.test(O.html()) && /담당 없음 40/.test(O.html()), '직원을 고르기 전에는 모두 담당 없음'); assert.ok(/Bày món ăn kèm và trà nhài/.test(O.html()) && /아직 직원을 고르지 않아서/.test(O.html()), '사장님 화면에도 베트남어 · 직원 고르기 안내');
+  // 순번 스위치는 직원을 고르기 전에도 청소 순번 칸에 있음 (v68)
+  const rp = () => (O.html().match(/<section class="panel" id="ckRot">[\s\S]*?<\/section>/) || [''])[0]; assert.ok(/data-act="ckTurnTgl"/.test(rp()) && (O.html().match(/data-act="ckTurnTgl"/g) || []).length === 1); await O.ACT.ckTurnTgl(); assert.ok(/꺼져 있어요/.test(rp()) && !/직원 3명/.test(rp())); await O.ACT.ckTurnTgl(); assert.ok(/직원 3명 고르기/.test(rp()));
   O.ACT.ckRotEdit(); assert.ok(/앞으로 6주/.test(O.html()));
   await O.ACT.ckRotSave(); assert.ok(O.S.ck.rotForm && /서로 다른 직원 3명/.test(O.toasts.at(-1)), '3명을 다 골라야 저장');
   O.S.ck.rotForm.order = ['a', 'b', 'c']; await O.ACT.ckRotSave();
   assert.deepStrictEqual(J(O.S.ck.rot.plans), [{ from:'2026-12-14', start:'2026-12-14', order:['a', 'b', 'c'], on:true }]);
+  { const keep = J(O.S.ck.rot); O.S.ck.rot = { ...keep, plans:[{ ...keep.plans[0], from:'2026-12-21', start:'2026-12-21' }] }; assert.ok(/순번은 <b>12\/21\(월\)<\/b>부터 시작/.test(rp()) && /data-act="ckTurnTgl"/.test(rp()) && !/직원 3명/.test(rp()), '다음 주부터 시작하는 순번도 끄고 켤 수 있음'); await O.ACT.ckTurnTgl(); assert.ok(/12\/21\(월\)부터/.test(rp()) && /그대로 고정/.test(rp()) && !/class="ckzone"/.test(A.html())); const { id, ...r0 } = keep; col('checklists').set('rotation', r0); emit('checklists'); }
   assert.strictEqual(col(M + 'check_days').size, 0, '보기만 하면 그날 사본을 만들지 않음');
 
   // ----- 사장님 표: 할 일 옆에 담당, 그 옆에 사진 버튼 -----
@@ -137,7 +140,7 @@ function device(mode, sid){   // 화면 한 대
     await O.ACT.ckAskNow({ ck:ek2, id:e3 }); assert.ok(lun().day.items.find(i => i.id === e3).ask && /사진 보낼 일 1개/.test(A.html()), '[사진 요청] 한 번에 직원 화면으로'); await O.ACT.ckOwnTick({ ck:ek2, id:e3 }); assert.ok(!rec(e3) && /사진을 기다리는 일/.test(O.toasts.at(-1)), '요청한 사진은 체크만으로 끝나지 않음'); await A.ckShoot(ek2, e3, {}); assert.ok(rec(e3).photo && lun().wait === 1);
     for (const f of O.change) await f({ target:{ name:'ckFixed', dataset:{ ck:ek2, k:'E' }, value:'' } }); await O.ACT.ckOwnTick({ ck:ek2, id:e2 }); assert.ok(!rec(e2) && /담당을 먼저/.test(O.toasts.at(-1)), '담당이 없으면 고르고 나서');
     const next = () => J(O.ckState('opening', '2026-12-22').day.who), w0 = J(O.st().day.who), w1 = next(); assert.notDeepStrictEqual(w0, w1); assert.ok(/다음 주 내 구역/.test(A.html()));
-    await O.ACT.ckTurnTgl(); assert.deepStrictEqual([next(), J(O.st().day.who)], [w0, w0], '순번을 끄면 다음 주도 지금 담당'); assert.ok(/지금 담당 그대로 고정/.test(O.html()) && !/다음 주 내 구역|이번 주 내 구역|class="ckzone"|구역 [ABC]|Khu [ABC]/.test(A.html()) && /내 할 일/.test(A.html()) && /직원 화면에도 안 보여요/.test(O.html()) && !/오늘 목록이 지금 설정과/.test(O.html()));
+    await O.ACT.ckTurnTgl(); assert.deepStrictEqual([next(), J(O.st().day.who)], [w0, w0], '순번을 끄면 다음 주도 지금 담당'); assert.ok(/그대로 고정/.test(O.html()) && !/다음 주 내 구역|이번 주 내 구역|class="ckzone"|구역 [ABC]|Khu [ABC]/.test(A.html()) && /내 할 일/.test(A.html()) && /직원 화면에 안 보여요/.test(O.html()) && !/오늘 목록이 지금 설정과/.test(O.html()));
     O.ACT.ckRotEdit(); assert.ok(/구역 A 담당/.test(O.html()) && !/ckRotStart/.test(O.html())); await O.ACT.ckTurnTgl(); assert.ok(/먼저 저장/.test(O.toasts.at(-1))); O.ACT.ckRotCancel();
     await O.ACT.ckTurnTgl(); assert.deepStrictEqual(next(), w1, '다시 켜면 다음 월요일부터'); cols[M + 'check_days'].delete(`${ek2}_${T1}`); for (const k of [...col(M + 'check_items').keys()]) if (k.startsWith(ek2)) col(M + 'check_items').delete(k); emit(M + 'check_items'); emit(M + 'check_days'); }
   // 태블릿: 이름 → 번호 뒤 같은 화면, 뒤로 가기

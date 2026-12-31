@@ -41,8 +41,14 @@ const reqs = () => Object.entries(docs).filter(([k]) => k.startsWith('shift_reqs
 (async () => {
   // ----- 1. 직원 휴대폰: 한 주 근무표 -----
   S.mode = 'phone'; S.phone.staffId = A.id; S.phone.tab = 'sched'; resetKiosk(); render(true);
-  // 월간 달력이 먼저 (v47: 월간·주간 둘 다)
-  assert.ok(view.innerHTML.includes('class="shmonth"') && view.innerHTML.includes('2026년 12월') && view.innerHTML.includes('data-act="shView" data-v="week"'), '월간 달력 + 주간 바꾸기 단추');
+  // 내 근무 2주가 먼저 (v68): 날마다 한 줄, 그날에서 바로 신청
+  const H = () => (render(true), view.innerHTML);
+  assert.ok(H().includes('class="shlist"') && view.innerHTML.includes('class="shnext"') && !view.innerHTML.includes('class="shmonth"') && (view.innerHTML.match(/class="shrd"/g) || []).length === 14, '내 근무 2주 목록이 먼저');
+  ACT.shPick({ v:'2026-12-03' }); assert.ok(H().includes('data-v="swap" data-ds="2026-12-03"')); ACT.shNew({ v:'swap', ds:'2026-12-03' }); assert.ok(S.shForm.date === '2026-12-03' && H().includes('value="2026-12-03" selected'), '고른 날이 채워진 신청서'); S.shForm = null;
+  ACT.shView({ v:'day' }); ACT.shDayPick({ v:'2026-12-03' }); assert.ok(H().includes('class="shdayhead"') && view.innerHTML.includes('2명 일해요') && view.innerHTML.indexOf('shcol k') < view.innerHTML.indexOf('shcol h') && view.innerHTML.includes('쉬는 사람'), '날짜별: 일하는 사람을 주방 · 홀로');
+  ACT.shFrom({ v:'7' }); assert.ok(H().includes('data-v="2026-12-10"')); ACT.shFrom({ v:'0' });
+  ACT.shView({ v:'month' }); render(true);
+  assert.ok(view.innerHTML.includes('class="shmonth"') && view.innerHTML.includes('2026년 12월') , '월간 달력');
   assert.ok(view.innerHTML.includes('class="shc work me"') && view.innerHTML.includes('<b>가나다</b><i>10:00</i>'), '달력 칸마다 일하는 사람·출근 시각 (내 것 표시)');
   ACT.shSel({ v:'2026-12-05' }); render(true);
   assert.ok(view.innerHTML.includes('class="shdetail"') && view.innerHTML.includes('12/5(토)') && view.innerHTML.includes('10:00–19:00') && view.innerHTML.includes('쉼'), '날짜 누르면 그날 모두의 근무');
@@ -77,10 +83,10 @@ const reqs = () => Object.entries(docs).filter(([k]) => k.startsWith('shift_reqs
 
   // ----- 2-2. 가게 태블릿 첫 화면: 누구나 번호 없이 근무표 보기 -----
   S.mode = 'kiosk'; resetKiosk(); render(true);
-  assert.ok(view.innerHTML.includes('data-act="shBoard"') && view.innerHTML.includes('근무표 보기 (모든 직원)'), '첫 화면에 근무표 보기 단추');
+  assert.ok(view.innerHTML.includes('data-act="shBoard"') && view.innerHTML.includes('class="ksched"') && view.innerHTML.indexOf('ksched') < view.innerHTML.indexOf('class="kname'), '첫 화면에 근무표 보기 단추');
   ACT.shBoard(); render(true);
-  assert.ok(S.kiosk.step === 'schedview' && view.innerHTML.includes('class="shmonth"') && !view.innerHTML.includes('data-act="shNew"') && view.innerHTML.includes('내 이름</b>을 누르고'), '보기만 (바꾸기·휴무는 이름+번호 뒤)');
-  ACT.shSel({ v:'2026-12-03' }); render(true);
+  assert.ok(S.kiosk.step === 'schedview' && view.innerHTML.includes('class="shdays"') && !view.innerHTML.includes('data-act="shNew"') && view.innerHTML.includes('내 이름</b>을 누르고'), '보기만 (바꾸기·휴무는 이름+번호 뒤)');
+  ACT.shView({ v:'month' }); ACT.shSel({ v:'2026-12-03' }); render(true);
   assert.ok(view.innerHTML.includes('근무 2명 (🍳 주방 1 · 🍽 홀 1) · 쉼 1명'), '그날 인원 (주방 먼저 · 홀)');
   assert.ok(view.innerHTML.indexOf('class="shdg k"') < view.innerHTML.indexOf('class="shdg h"'), '날짜 자세히: 주방 무리 먼저');
   const cell3 = view.innerHTML.slice(view.innerHTML.indexOf('data-v="2026-12-03"'), view.innerHTML.indexOf('data-v="2026-12-04"'));
@@ -197,7 +203,7 @@ const reqs = () => Object.entries(docs).filter(([k]) => k.startsWith('shift_reqs
   assert.ok(view.innerHTML.includes('class="shhome"') && view.innerHTML.includes('다음 근무'), '휴대폰 첫 화면: 다음 근무 + 근무표 단추');
   ACT.shNew({ v:'leave' }); assert.strictEqual(S.phone.tab, 'sched', '단추 누르면 근무표 탭으로'); S.shForm = null;
   S.mode = 'kiosk'; resetKiosk(); ACT.kPick({ id:A.id }); for (const d of A.pin) padPress('staff', d); render(true);
-  assert.ok(!view.innerHTML.includes('class="shbtns3"') && view.innerHTML.includes('data-act="shOpen"') && view.innerHTML.includes('근무표 · 근무 바꾸기 · 휴무 신청'), '태블릿 출퇴근 화면엔 근무표 링크 하나만 (단추 3개는 근무표 안)');
+  assert.ok(!view.innerHTML.includes('class="shbtns3"') && view.innerHTML.includes('data-act="shOpen"') && view.innerHTML.includes('근무표 · 근무 바꾸기 · 휴무 신청'), '태블릿 출퇴근 화면엔 7일 근무 한 줄만 (단추 3개는 근무표 안)');
   ACT.shOpen(); render(true); assert.ok(S.kiosk.step === 'sched' && view.innerHTML.includes('class="shbtns3"'), '근무표 화면 안에 단추 3개');
   ACT.shNew({ v:'swap' }); assert.ok(S.kiosk.step === 'sched' && S.shForm.type === 'swap', '누르면 신청서'); resetKiosk(); S.shForm = null;
   console.log('먼저 바꾸고 보고 통과');

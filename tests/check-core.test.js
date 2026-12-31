@@ -96,7 +96,11 @@ for (let n = 0; n < 20; n++){ const items = C.reroll(dayA, O, h0, dn, 'x' + n), 
   const wk = (r, d) => { const w = C.whoOn(r, d, K); return K.map(k => w[k]).join(); }, now = '2026-12-23', past = '2026-12-16', nxt = '2026-12-30', far = '2027-01-13';   // 2주차 수요일에 끔
   const stop = C.setTurn(rot, now, false); assert.deepStrictEqual([past, now, nxt, far].map(d => wk(stop, d)), [wk(rot, past), wk(rot, now), wk(rot, now), wk(rot, now)], '끄면 지금 담당 그대로 고정, 지난 주 표는 그대로'); assert.notStrictEqual(wk(rot, past), wk(rot, now));
   const go = C.setTurn(stop, nxt, true); assert.strictEqual(wk(go, nxt), wk(rot, now), '다시 켜도 이번 주는 그대로'); assert.strictEqual(wk(go, '2027-01-04'), wk(rot, nxt), '다음 월요일부터 한 구역씩'); assert.strictEqual(wk(go, past), wk(rot, past));
-  const plan2 = C.addPlan(rot, { from:'2026-12-28', start:'2026-12-14', order:[P.C, P.B, P.A], on:true }), s2 = C.setTurn(plan2, now, false); assert.deepStrictEqual([wk(s2, now), wk(s2, nxt), wk(s2, far)], [wk(plan2, now), wk(plan2, nxt), wk(plan2, nxt)], '예약해 둔 새 순번은 그대로 시작하고 고정'); assert.strictEqual(C.setTurn(null, now, false), null); }
+  const plan2 = C.addPlan(rot, { from:'2026-12-28', start:'2026-12-14', order:[P.C, P.B, P.A], on:true }), s2 = C.setTurn(plan2, now, false); assert.deepStrictEqual([wk(s2, now), wk(s2, nxt), wk(s2, far)], [wk(plan2, now), wk(plan2, nxt), wk(plan2, nxt)], '예약해 둔 새 순번은 그대로 시작하고 고정'); 
+  // 다음 주부터 시작하는 배정만 있을 때·아직 고르지 않았을 때도 끄고 켤 수 있음 (v68)
+  const fut = { plans:[{ from:'2027-01-04', start:'2026-12-28', order:[P.A, P.B, P.C], on:true }] }, fo = C.setTurn(fut, nxt, false), fb = C.setTurn(fo, nxt, true);
+  assert.deepStrictEqual([C.turnOn(fut, nxt), C.turnOn(fo, nxt), C.turnOn(fb, nxt), wk(fo, nxt)], [true, false, true, ',,']); assert.deepStrictEqual([wk(fo, '2027-01-04'), wk(fo, far), wk(fb, '2027-01-04'), wk(fb, far)], [wk(fut, '2027-01-04'), wk(fut, '2027-01-04'), wk(fut, '2027-01-04'), wk(fut, far)], '끄면 시작하는 주 배정으로 고정, 다시 켜면 원래 순번');
+  assert.deepStrictEqual([C.turnOn(null, now), C.turnOn(C.setTurn(null, now, false), now), C.turnOn(C.setTurn(C.setTurn(null, now, false), now, true), now)], [true, false, true]); }
 // ----- 표 순서 · 구분 · 계속 맡긴 사람 · 오늘만 -----
 assert.deepStrictEqual(day.items.slice(0, 5).map(i => i.id), ['O31', 'O28', 'O29', 'O30', 'O40'], '직원들이 만든 엑셀의 줄 순서'); assert.deepStrictEqual(day.items.slice(-3).map(i => i.id), ['O36', 'O38', 'O37'], '화장실은 맨 나중');
 for (const l of [O, L, E]) for (const i of C.makeDay(l, rot, ds).items) assert.ok(i.area && i.areaVi, i.id + ' 구분');

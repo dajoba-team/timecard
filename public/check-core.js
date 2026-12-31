@@ -38,11 +38,13 @@
   const addPlan = (rot, plan) => ({ ...(rot || {}), plans: [...plansOf(rot).filter(p => p.from < plan.from), plan] });
 
   // 매주 돌리기 켜기·끄기 (v66): 이번 주 담당은 그대로 두고, 끄면 그대로 고정 · 켜면 다음 월요일부터 한 구역씩. 지난 주와 예약해 둔 새 배정도 그대로
+  // 이번 주 배정이 아직 없으면(다음 주부터 시작·직원을 안 고름) 예약해 둔 것만 고정하고, 고른 적이 없으면 off로 적어 둠 (v68)
+  function turnOn(rot, ds) { const p = planFor(rot, ds) || plansOf(rot)[0]; return p ? p.on !== false : !(rot && rot.off); }
   function setTurn(rot, ds, on) {
-    const m = monOf(ds), cur = planFor(rot, ds); if (!cur) return null;
+    const m = monOf(ds), cur = planFor(rot, ds);
     const at = (p, from) => ({ from, start: from, order: p.order.map((_, i) => p.order[mod(i - weekIdx(p, from), p.order.length)]), on });
     const all = plansOf(rot);
-    return { ...rot, plans: [...all.filter(p => p.from < m), at(cur, m), ...all.filter(p => p.from > m).map(p => at(p, p.from))] };
+    return { ...(rot || {}), off: !on, plans: [...all.filter(p => p.from < m), ...(cur ? [at(cur, m)] : []), ...all.filter(p => p.from > m).map(p => at(p, p.from))] };
   }
 
   // 목록의 그날 담당: 고정 담당(role.fixed, 저녁 준비)은 고른 사람 그대로, 나머지는 순번대로
@@ -294,7 +296,7 @@
     return out.length ? { lists: out, added, moved, own: ownAll } : null;
   }
 
-  const api = { kstDay, addDays, weekday, monOf, plansOf, planFor, weekIdx, whoOn, whoFor, zoneOf, addPlan, setTurn, byOrder, bySheet, noOf, areaOf, AREAS, shotMode, perOf, appliesOn, makeDay, syncDay, reroll, shareOut, isRedo, isDone, isOk, statusOf, moves, whyNot, replay, minsOf, preview, seed, upgrade };
+  const api = { kstDay, addDays, weekday, monOf, plansOf, planFor, weekIdx, whoOn, whoFor, zoneOf, addPlan, turnOn, setTurn, byOrder, bySheet, noOf, areaOf, AREAS, shotMode, perOf, appliesOn, makeDay, syncDay, reroll, shareOut, isRedo, isDone, isOk, statusOf, moves, whyNot, replay, minsOf, preview, seed, upgrade };
   globalThis.CheckCore = api;
   if (typeof module === "object" && module && module.exports) module.exports = api;
 })();
