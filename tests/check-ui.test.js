@@ -25,7 +25,7 @@ function device(mode, sid){   // 화면 한 대
   vm.runInContext(src + `
     toast = (a, b) => __t.push(a + (b ? ' / ' + b : '')); slackKick = () => __k.push(1); toJpeg = async () => ({ blob:{}, url:'blob:x', old:false }); tryTranslate = async t => t.map(x => 'VI:' + x);
     S.db = __db; S.staff = __staff; S.ready.staff = S.ready.config = true; S.lang = 'ko'; needMonth('2026-12'); bootTasks(S.db); bootChecks(S.db);
-    globalThis.__x = { S, ACT, CKACT, render, ckState, ckShoot, ckLeft, ckMine, navBack, ckReminder, ckWaitLists, setLang:l => { S.lang = l; } };`, g);
+    globalThis.__x = { S, ACT, CKACT, render, ckState, ckShoot, ckLeft, ckMine, navBack, ckReminder, ckWaitLists, isVi, setLang:l => { S.lang = l; } };`, g);
   const x = g.__x; x.S.mode = mode;
   if (sid) x.S.phone.staffId = sid; else { x.S.unlocked = true; x.S.tab = 'tasks'; }
   return { ...x, toasts, kicks, els, html:() => { x.render(true); return view.innerHTML; }, st:(id = 'opening') => x.ckState(id, ds) };
@@ -35,7 +35,7 @@ function device(mode, sid){   // 화면 한 대
   // ----- 사장님: 처음 넣기 + 순번 -----
   assert.ok(/기본 할 일 57개 넣기/.test(O.html().length ? (O.S.trSub = 'check', O.html()) : ''), '처음엔 넣기 버튼');
   await O.ACT.ckSeed(); assert.strictEqual(O.S.ck.lists.map(l => l.items.length).join(), '38,19');
-  assert.ok(/직원 3명 고르기/.test(O.html()) && /담당 없음 38/.test(O.html()), '직원을 고르기 전에는 모두 담당 없음');
+  assert.ok(/직원 3명 고르기/.test(O.html()) && /담당 없음 38/.test(O.html()), '직원을 고르기 전에는 모두 담당 없음'); assert.ok(/Pha trà nhài mới/.test(O.html()) && /아직 담당 직원 3명을 고르지 않았어요/.test(O.html()), '사장님 화면에도 베트남어 · 직원 고르기 안내');
   O.ACT.ckRotEdit(); assert.ok(/앞으로 6주/.test(O.html()));
   await O.ACT.ckRotSave(); assert.ok(O.S.ck.rotForm && /서로 다른 직원 3명/.test(O.toasts.at(-1)), '3명을 다 골라야 저장');
   O.S.ck.rotForm.order = ['a', 'b', 'c']; await O.ACT.ckRotSave();
@@ -44,7 +44,7 @@ function device(mode, sid){   // 화면 한 대
 
   // ----- 직원: 내 할 일, 사진 보내기 -----
   let h = A.html();
-  assert.ok(/내 할 일/.test(h) && /자스민 차 새로 만들기/.test(h) && /0\/38/.test(h) && /이번 주 내 구역/.test(h), '내 할 일·전체 진행');
+  assert.ok(/내 할 일/.test(h) && /자스민 차 새로 만들기/.test(h) && /0\/38/.test(h) && /이번 주 내 구역/.test(h), '내 할 일·전체 진행'); assert.ok(/Việc của tôi<span class="kosub">내 할 일/.test(h) && /Pha trà nhài mới[^<]*<span class="kosub">자스민 차 새로 만들기/.test(h) && !A.isVi(), '직원 화면을 한국어로 둬도 두 말이 같이, 다른 화면 언어는 그대로');
   assert.ok(/담당 없음/.test(h) && /제가 할게요/.test(h) && /BEEP|포스기 전원 ON/.test(h), '쉬는 C의 일은 담당 없음으로');
   assert.strictEqual(A.ckMine(A.st(), 'a').length, 9);
   A.setLang('vi'); h = A.html(); assert.ok(/Việc của tôi/.test(h) && /Để tôi làm/.test(h) && /Pha trà nhài mới/.test(h) && !/undefined|\[object/.test(h), '베트남어 화면'); A.setLang('ko');
@@ -63,7 +63,7 @@ function device(mode, sid){   // 화면 한 대
   // ----- 바꾸기: 요청 → 수락 -----
   const ask = async (X, kind, to, give, take) => { X.ACT.ckForm({ ck:'opening' }); X.ACT.ckKind({ v:kind }); X.ACT.ckTo({ id:to }); give.forEach(id => X.ACT.ckPick({ v:'give', id })); take.forEach(id => X.ACT.ckPick({ v:'take', id })); const html = X.html(); await X.ACT.ckSend(); return html; };
   const last = () => [...col(M + 'check_swaps').keys()].at(-1), hold = (X, id) => X.st().holder[id];
-  h = await ask(A, 'swap', 'b', ['O29'], ['O01']); assert.ok(/바꾼 뒤 예상 시간/.test(h) && /44분 → <b>44분/.test(h), '보내기 전 예상 시간');
+  h = await ask(A, 'swap', 'b', ['O29'], ['O01']); assert.ok(/바꾼 뒤 예상 시간/.test(h) && /44 → <b>44</.test(h), '보내기 전 예상 시간');
   assert.ok(/일을 바꾸자고 해요/.test(B.html()) && /rdot/.test(B.html()), 'B에게 요청 카드'); assert.strictEqual(hold(B, 'O29'), 'a', '수락 전 그대로');
   await ask(A, 'give', 'b', [], []); assert.ok(/넘길 일을 골라/.test(A.toasts.at(-1))); A.ACT.ckFormClose();
   A.ACT.ckForm({ ck:'opening' }); assert.ok(/data-id="O29"[^>]*disabled/.test(A.html()), '기다리는 일은 또 요청 못 함'); assert.strictEqual(A.navBack && (A.navBack(), A.S.ck.form), null, '뒤로 = 입력 닫기');
@@ -79,8 +79,8 @@ function device(mode, sid){   // 화면 한 대
   await O.ACT.ckAssign({ ck:'opening', id:'O11', v:'a' }); assert.strictEqual(hold(A, 'O11'), 'a', '사장님 배정');
 
   // ----- 사장님: 한눈에 보기 · 확인 · 다시 요청 -----
-  h = O.html(); assert.ok(/cktile wait/.test(h) && /data-photo="c_1"/.test(h) && /2개 모두 확인했어요/.test(h) && /바꾼 내역/.test(h) && /담당 없음 17/.test(h), '받은 사진 모아 보기'); assert.ok(/체크리스트 확인/.test(O.ckReminder()));
-  O.ACT.ckView({ ck:'opening', id:'O31' }); assert.ok(/확인했어요/.test(O.els['#modal'].innerHTML) && /1\/2/.test(O.els['#modal'].innerHTML));
+  h = O.html(); assert.ok(/cktile wait/.test(h) && /data-photo="c_1"/.test(h) && /2개 모두 확인했어요/.test(h) && /바꾼 내역/.test(h) && /담당 없음 17/.test(h), '받은 사진 모아 보기'); assert.ok(/<b lang="vi">Pha trà nhài mới[^<]*<\/b><span class="ckko">자스민 차 새로 만들기/.test(h) && /Chưa giao 17<span class="kosub">담당 없음 17/.test(h) && /쉬는 직원의 일이에요/.test(h), '사장님 화면: 베트남어 위 · 한국어 아래'); assert.ok(/체크리스트 확인/.test(O.ckReminder()));
+  O.ACT.ckView({ ck:'opening', id:'O31' }); assert.ok(/확인했어요/.test(O.els['#modal'].innerHTML) && /1\/2/.test(O.els['#modal'].innerHTML) && /Pha trà nhài mới/.test(O.els['#modal'].innerHTML));
   O.ACT.ckNoteAsk(); O.els['#ckNote'] = { value:'다시 찍어 주세요', focus(){} }; await O.ACT.ckRedo();
   h = A.html(); assert.ok(/다시 찍어 주세요/.test(h) && A.st().n === 1, '다시 요청하면 할 일로 돌아옴');
   await A.ckShoot('opening', 'O31', {}); assert.strictEqual(col(M + 'check_items').get(`opening_${ds}_O31`).round, 2); assert.strictEqual(A.kicks.length, 1, '다시 보내면 알림');
