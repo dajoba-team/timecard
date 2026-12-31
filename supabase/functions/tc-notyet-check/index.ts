@@ -26,7 +26,7 @@ import { createClient } from "npm:@supabase/supabase-js@2.45.4";
 import { kstDate, notyetList, notyetMessage, punchEvents, punchMessage, reportEvents, reportMessage, checkEvents, checkMessage, dueEvents, dueMessage, otEvents, otMessage, shiftEvents, shiftMessage, msgEvents, msgPayloadStaff, msgPayloadOwner, msgMessage, msgRepeatEvents, msgRepeatPayload, repCfg, REP_MAX_MS } from "./rules.mjs";
 import { BACKUP_BUCKET, BACKUP_HOUR, BACKUP_KEEP_DAYS, backupName, buildBackup, kstDay, kstHour, oldBackupNames } from "./backup.mjs";
 import { sendPush } from "./webpush.mjs";
-import { pushCfg, pushPayload, preShiftEvents, warnPushEvents } from "./pushrules.mjs";
+import { pushCfg, pushPayload, preShiftEvents, warnPushEvents, newsEvents, newsPayload } from "./pushrules.mjs";
 import { payPlan, readyPayload, sentPayload, failPayload, buildMail } from "./pay.mjs";
 import { gmailCreds, sendGmail } from "./mail.mjs";
 import "./check-core.js";   // 체크리스트 계산 (public/check-core.js와 같은 파일, v63) → globalThis.CheckCore
@@ -188,6 +188,27 @@ async function runPush(config: Record<string, unknown>, now: number) {
   return { sent, events: evs.length };
 }
 
+// 새 공지·지시·근무 규정 → 직원 휴대폰 (v65). 슬랙·지각 경고 알림을 꺼 둬도 보냄 (사장님이 저장할 때 알리기를 고른 것만).
+// 표시는 직원마다 하나: 알림을 늦게 켠 직원도 1시간 안이면 받음. 하나도 못 보냈으면 표시를 지워 다음 실행(5분 뒤)에 다시
+async function runNews(config: Record<string, unknown>, now: number) {
+  const vapid = vapidKeys();
+  if (!vapid) return { skipped: "no-keys" };
+  const box = async (c: string) => Object.fromEntries((await listDocs(c)).map(d => [d.id, d.data]));
+  const [tasks, checklists, staffDocs] = await Promise.all([box("tasks"), box("checklists"), listDocs("staff")]);
+  const evs = newsEvents({ config, tasks, checklists, staff: staffDocs.map(d => ({ id: d.id, ...d.data })), now });
+  if (!evs.length) return { sent: 0 };
+  const subs = await listDocs("push_subs") as unknown as Sub[], alertsCol = `months/${kstDate(now).slice(0, 7)}/alerts`;
+  const jobs = evs.flatMap(ev => ev.sids.filter((sid: string) => subs.some(s => s.data.staffId === sid)).map((sid: string) => ({ ev, sid, id: `${ev.key}_${sid}` })));
+  const done = await Promise.all(jobs.map(async ({ ev, sid, id }) => {
+    const { error } = await sb.from(DOCS).insert({ collection: alertsCol, id, data: { at: now, kind: "news", ch: "push", staffId: sid } });
+    if (error) { if (error.code === "23505") return 0; throw new Error(error.message); }   // 이미 보냄
+    const n = await pushTo(subs, sid, newsPayload(ev), vapid);
+    if (!n) await sb.from(DOCS).delete().eq("collection", alertsCol).eq("id", id);
+    return n;
+  }));
+  return { sent: done.reduce((a, b) => a + b, 0), events: evs.length };
+}
+
 // ===== 매월 1일 세무사 급여 내역 (v53, pay.mjs · mail.mjs) =====
 // 보낼 내용은 앱이 reports/{지난달}.snap 에 만들어 둠. 같은 알림·메일은 한 번만 (months/{이번달}/alerts/pay_ready_·pay_mail_{지난달})
 async function mailReport(ym: string, config: Record<string, unknown>, auto: boolean) {
@@ -273,6 +294,7 @@ Deno.serve(async req => {
     const backup = await runBackup(now, store).catch(e => ({ ok: false, err: e instanceof Error ? e.message : String(e) }));
     // 직원 휴대폰 알림 (지각 경고·출근 전): 슬랙을 꺼 둬도 돌아요. 실패해도 슬랙 알림은 계속
     const push = await runPush(config, now).catch(e => { console.error("push", e); return { ok: false, err: e instanceof Error ? e.message : String(e) }; });
+    const news = await runNews(config, now).catch(e => { console.error("news", e); return { ok: false, err: e instanceof Error ? e.message : String(e) }; });   // 새 공지·지시·규정 (v65)
     // 알림 받는 곳 두 가지 (v48): 슬랙(config.slack) · 사장님 휴대폰(config.opush, push_subs/owner_*). 종류별로 따로 켜고 끔
     const slackOn = !!(config.slack && config.slack.on);
     const ev: Record<string, boolean> = { notyet: true, in: true, out: true, report: true, check: true, due: true, ot: true, shift: true, msg: true, ...((config.slack && config.slack.ev) || {}) };
@@ -287,7 +309,7 @@ Deno.serve(async req => {
     const ds = kstDate(now), ym = ds.slice(0, 7);
     const yds = kstDate(now - 86400000), yym = yds.slice(0, 7);   // 어제 (자정 넘은 퇴근)
     const staff = (await listDocs("staff")).map(d => ({ id: d.id, ...d.data }));
-    const result: Record<string, unknown> = { ok: true, backup, push };
+    const result: Record<string, unknown> = { ok: true, backup, push, news };
     const sentText: string[] = [];
     const alertsCol = `months/${ym}/alerts`;
 

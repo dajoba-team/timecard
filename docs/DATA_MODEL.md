@@ -95,6 +95,7 @@
 | `active`, `start`, `createdAt` | 켜짐 여부(멈추기), 시작 날짜, 만든 시각 |
 | `pinned` | 공지만: `true`면 가게 태블릿·직원 휴대폰 첫 화면에 고정 (공고, v21) |
 | `updatedAt`, `repostAt` | 고친 시각 / '고쳐서 다시 올리기' 시각 (v36). `repostAt`보다 먼저 읽은 기록은 안 읽음으로 셈, 목록·첫 화면 순서도 이 시각 |
+| `pushAt` | 직원 휴대폰으로 알리기로 한 시각 (v65). 서버가 최근 1시간 것만 직원마다 한 번 보냄 (`months/{ym}/alerts/pn_{id}_{pushAt}_{직원}`). 없으면 안 보냄. 근무 규정 `rules.items[].pushAt`, 지각 규칙 변경 `rules.news { at, ko, vi }`, 체크리스트 오늘만 지시 `items[].pushAt·pushTo`도 같은 방식 |
 | `titleVi`, `bodyVi` | 베트남어 제목·내용 (v22). 직원 화면을 Tiếng Việt로 보면 베트남어가 먼저, 한국어가 아래 작게. v26부터 비워 두고 저장하면 자동 번역(`tc-translate`)으로 채움 |
 | `award` | 우수직원 축하 공고만: 그달 `YYYY-MM` (이 공고 아래에 인정/인정 못 함 반응이 붙음, v24) |
 

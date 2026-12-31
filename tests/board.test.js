@@ -36,6 +36,10 @@ S.ready.staff = true; S.ready.tasks = true; S.ready.treads = true; S.ready.strik
 const tick = async () => { for (let i = 0; i < 8; i++) await null; };
 const msgs = () => Object.entries(docs).filter(([k]) => k.startsWith('msgs/')).map(([k, d]) => ({ id:k.slice(5), ...d })).sort((x, y) => x.at - y.at);
 (async () => {
+  // 종류 고르는 칸이 없는 양식(규정·공지·지시 탭)에서 글을 써도 공지는 공지, 지시는 지시 (v65)
+  Object.assign(el, { querySelector: () => null, querySelectorAll: () => [] });
+  for (const k of ['notice', 'task']){ S.tform = { ...freshTForm(), kind:k, fixed:k }; readTForm(); assert.strictEqual(S.tform.kind, k, '양식을 읽어도 종류가 그대로: ' + k); }
+  S.tform = null; delete el.querySelector; delete el.querySelectorAll;
   readTForm = () => {};   // 화면 입력 대신 직접 채움
   const syncT = () => { S.tasks = Object.entries(docs).filter(([k]) => k.startsWith('tasks/')).map(([k, d]) => ({ id:k.slice(6), ...d })); };
   S.db.collection = c => ({ doc: id => { const m = mk(c + '/' + id); return { set: async d => { await m.set(d); syncT(); }, update: async d => { await m.update(d); syncT(); }, delete: async () => { await m.delete(); syncT(); } }; }, onSnapshot: () => () => {} });
@@ -116,6 +120,29 @@ const msgs = () => Object.entries(docs).filter(([k]) => k.startsWith('msgs/')).m
   await S.db.doc('config/main').set({ ...S.config, graceMin:7 });
   assert.ok(cfg().rules.items.length === 6 && cfg().board.tasks === true, '설정 합치기');
   console.log('설정 통과');
+
+  // ----- 7. 직원 휴대폰 알림 (v65) -----
+  const kicks = () => invokes.filter(([fn, b]) => fn === 'tc-notyet-check' && b.kick).length; global.setTimeout = f => { f(); return 0; };
+  assert.ok(S.tasks.every(t => t.pushAt) && cfg().rules.items.every(x => x.pushAt), '새 공지·지시·규정은 저장할 때 알림 표시');
+  h = owner(); assert.ok(h.includes('휴대폰 알림을 켠 직원 0/2명') && h.includes('켜는 방법'), '누가 안 켰는지 보여 줌');
+  await S.db.doc('push_subs/a_1').set({ staffId:A.id }); h = owner(); assert.ok(h.includes('1/2명') && h.includes('아직 안 켠 직원: <b>' + B.name));
+  ACT.trNew({ v:'notice' }); assert.ok(view.innerHTML.includes('id="trPush" checked'), '알림 보내기는 처음부터 켜짐');
+  Object.assign(S.tform, { title:'알림 공지', body:'', target:{ mode:'all', ids:[] } }); let k0 = kicks(); await ACT.trSave();
+  assert.ok(kicks() === k0 + 1 && toasts.at(-1).includes('1명에게 휴대폰 알림') && toasts.at(-1).includes('안 켠 직원: ' + B.name), '저장하면 바로 서버를 부르고, 누구에게 가는지 알려 줌');
+  ACT.trNew({ v:'notice' }); Object.assign(S.tform, { title:'조용한 공지', push:false }); k0 = kicks(); await ACT.trSave(); assert.ok(kicks() === k0 && !S.tasks.find(t => t.title === '조용한 공지').pushAt, '끄고 올리면 알림 없음');
+  const nt = S.tasks.find(t => t.title === '알림 공지'), at0 = nt.pushAt; NOW += 60000;
+  ACT.trEdit({ id:nt.id }); S.tform.title = '알림 공지 2'; S.tform.renotify = false; await ACT.trSave(); assert.strictEqual(taskById(nt.id).pushAt, at0, '다시 알리지 않고 고치면 그대로');
+  ACT.trEdit({ id:nt.id }); S.tform.title = '알림 공지 3'; await ACT.trSave(); assert.ok(taskById(nt.id).pushAt === NOW && taskById(nt.id).repostAt === NOW, '다시 알리기');
+  ACT.bdRuleEdit({ id:cfg().rules.items[0].id }); Object.assign(S.ruleForm, { ko:'약속 하나', push:false }); let pa = cfg().rules.items[0].pushAt; await ACT.bdRuleSave(); assert.strictEqual(cfg().rules.items[0].pushAt, pa, '규정도 알림 없이 고칠 수 있음');
+  ACT.bdRuleEdit({ id:cfg().rules.items[0].id }); await ACT.bdRuleSave(); assert.ok(cfg().rules.items[0].pushAt === NOW && cfg().rules.items[0].pushEdit === true);
+  const rn = ruleNews({ ...S.config, lateRule:{ since:'2026-12-01', limit:2 } }); assert.ok(rn.ko.includes('무단 지각 2회') && rn.vi.includes('2 lần') && !/</.test(rn.ko + rn.vi) && cfg().lateRule.limit === 3, '지각 규칙 숫자가 바뀌면 그 줄을 알림으로');
+  assert.strictEqual(ruleNews({ ...S.config, storeName:'다른 이름' }), null, '다른 설정만 바꾸면 알림 없음'); assert.strictEqual(ruleNews({ ...S.config, lateRule:{ since:'2026-12-01', limit:2 }, rules:{ ...cfg().rules, on:false } }), null);
+  // 직원이 알림을 누르면 그 글이 바로 열리고 읽음으로 남음
+  S.mode = 'phone'; S.phone.staffId = A.id; resetKiosk(); S.phone.open = null; openNews('news=' + nt.id); assert.ok(S.phone.open === nt.id && view.innerHTML.includes('알림 공지 3'));
+  S.phone.open = null; S.ready.tasks = false; openNews('news=' + task.id); assert.strictEqual(S.phone.open, null); S.ready.tasks = true; goNews(); assert.strictEqual(S.phone.open, task.id, '아직 못 불러왔으면 불러온 뒤에');
+  S.phone.shots = [{ url:'x' }]; openNews('news=' + nt.id); assert.strictEqual(S.phone.open, task.id, '사진 찍는 중에는 화면을 안 바꿈'); S.phone.shots = []; openNews('news=rules'); assert.ok(S.phone.open === null && view.innerHTML.includes('class="rulecard"'));
+  S.mode = 'owner'; openNews('news=' + nt.id); assert.strictEqual(S.phone.open, null, '사장님 화면에서는 무시');
+  console.log('휴대폰 알림 통과');
   process.exit(0);
 })().catch(e => { console.error('Error', e); process.exit(1); });
 `;
