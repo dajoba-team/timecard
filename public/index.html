@@ -986,6 +986,9 @@ body.phoneui .phone .ptabs .rdot{position:absolute;top:6px;right:calc(50% - 30px
 .shrt{flex:1;min-width:0;font-size:15px}.shlist li.on .shrt{font-size:18px;font-weight:700;font-variant-numeric:tabular-nums}
 .shr .btn{white-space:nowrap;min-height:40px}
 .shrs{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px;padding:8px 0 4px}.shrs .btn{min-height:48px;font-size:15px;font-weight:700}
+.shwant{display:grid;grid-template-columns:1fr 1fr;gap:10px}.shwant .btn{min-height:62px;font-size:18px;font-weight:700;border-radius:14px}
+.shwho{display:grid;gap:6px}.shwho h4{margin:0;font-size:15px}.shwho>div{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}.shwho .btn{min-height:52px;font-size:17px;font-weight:700}
+.shguide{margin:0;padding:14px 16px;border-radius:14px;background:var(--stamp-soft);color:var(--ink)!important;font-size:18px;font-weight:700}.shguide small{font-size:13px;font-weight:500}
 .shdays{display:grid;grid-template-columns:auto repeat(7,minmax(0,1fr)) auto;gap:5px}
 .shnav{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;font-size:22px;padding:0 8px;cursor:pointer;min-width:30px}
 .shdb{position:relative;display:grid;justify-items:center;gap:1px;padding:8px 2px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);font:inherit;cursor:pointer}
@@ -2468,10 +2471,13 @@ function kioskView(){
     const names = groups.map(([g, xs]) => { const x = SH_GROUPS.find(y => y[0] === g);
       return `<section class="kgroup">${one ? '' : `<h3 class="kgh">${LV(x[2], x[3])} <small>${xs.length}</small></h3>`}<div class="kgrid">${xs.map(card).join('')}</div></section>`; }).join('');
     return `<div class="klayout"><div class="ktop">${clock}<div class="ktopmid"><p class="khint">${hint}</p>${teamBanner()}</div>
-      ${cfg().shift.on ? `<button class="ksched" data-act="shBoard"><i aria-hidden="true">📅</i><span><b>${BI('근무표 보기', 'Xem lịch làm')}</b><small>${BI('오늘·내일 누가 일하는지', 'Hôm nay, ngày mai ai làm')}</small></span></button>` : ''}</div>
+      ${cfg().shift.on ? `<button class="ksched" data-act="shBoard"><i aria-hidden="true">🔄</i><span><b>${BI('근무 바꾸기', 'Đổi ca')}</b><small>${BI('오늘·내일 누가 일하지?', 'Hôm nay, mai ai làm nhỉ?')}</small></span></button>` : ''}</div>
       ${pinBoard()}<section class="kmain">${names}</section></div>`;   // 근무표는 번호 없이 누구나 (v47), 단추는 맨 위 (v68)
   }
-  if (k.step === 'schedview') return `<div class="kpanel wide shpanel"><h2>${BI('📅 근무표', '📅 Lịch làm việc')}</h2>${shCalendar(null)}<p class="hint">${BI('근무 바꾸기·휴무 신청은 처음 화면에서 <b>내 이름</b>을 누르고 번호를 넣은 뒤 할 수 있어요. 내 휴대폰 앱의 [📅 근무표] 탭에서도 볼 수 있어요.', 'Đổi ca · xin nghỉ: bấm <b>tên mình</b> ở màn hình đầu rồi nhập mã. Cũng xem được ở tab [📅 Lịch] trên điện thoại.')}</p><button class="linkbtn" data-act="kCancel">${T('처음으로')}</button></div>`;   // v47
+  if (k.step === 'schedview') return `<div class="kpanel wide shpanel">${k.want ? `<h2>${k.want === 'leave' ? BI('🌴 누가 쉬고 싶어요?', '🌴 Ai muốn xin nghỉ?') : BI('🔄 누가 바꾸고 싶어요?', '🔄 Ai muốn đổi ca?')}</h2><p class="hint" style="margin:0">${BI('<b>내 이름</b>을 누르고 번호를 넣으면 내 근무가 나와요', 'Bấm <b>tên mình</b> rồi nhập mã số để xem ca của mình')}</p>
+      ${byGroup(activeStaff()).map(([g, xs]) => `<div class="shwho"><h4>${shGroupLabel(g)}</h4><div>${xs.map(st => `<button class="btn" data-act="kPick" data-id="${esc(st.id)}">${esc(st.name)}</button>`).join('')}</div></div>`).join('')}<button class="linkbtn" data-act="shWant" data-v="">${BI('← 돌아가기', '← Quay lại')}</button>`
+    : `<div class="shwant"><button class="btn pri" data-act="shWant" data-v="swap">${BI('🔄 근무 바꾸고 싶어요', '🔄 Tôi muốn đổi ca')}</button><button class="btn okb" data-act="shWant" data-v="leave">${BI('🌴 쉬고 싶어요', '🌴 Tôi muốn xin nghỉ')}</button></div>
+      <h2>${BI('👀 오늘·내일 누가 일하지?', '👀 Hôm nay, mai ai làm nhỉ?')}</h2>${shCalendar(null)}<button class="linkbtn" data-act="kCancel">${T('처음으로')}</button>`}</div>`;   // 바꾸기·쉬기가 먼저, 근무표는 그 밑에 (v70)
   const st = staffById(k.staffId);
   if (!st){ resetKiosk(); return kioskView(); }
   if (k.step === 'lwarn'){   // 지각 경고 팝업 (v46)
@@ -2559,7 +2565,7 @@ function pinPad(title, sub, val, ctx, err){
 function resetKiosk(){
   stopCam();
   if (S.kiosk.photoUrl) URL.revokeObjectURL(S.kiosk.photoUrl);
-  Object.assign(S.kiosk, { step:'list', staffId:null, pin:'', err:'', result:null, busy:false, kind:null, cam:'', camErr:'', photoUrl:null, master:false, contractId:null, nextStep:null, geoP:null, didIn:false, preOk:[], afterNotice:null, afterWarn:null });
+  Object.assign(S.kiosk, { step:'list', staffId:null, pin:'', err:'', result:null, busy:false, kind:null, cam:'', camErr:'', photoUrl:null, master:false, contractId:null, nextStep:null, geoP:null, didIn:false, preOk:[], afterNotice:null, afterWarn:null, want:'' });
   S.otForm = null; S.reactDraft = null; S.thForm = null; S.ck.form = null; if (S.mode === 'kiosk') ckClearShots();
   if (S.join?.err) S.join = null;
   S.kiosk.phoneOpt = false;   // 1회용 연결 코드를 못 받았으면 다음에 다시 시도   // 쓰다 만 추가근무 요청·축하 반응·고마워요는 버림 (잠시 뒤 처음 화면으로 돌아갈 때 포함)
@@ -6910,11 +6916,12 @@ function shStrip(me){   // 앞으로 7일 내 근무 한 줄 → 누르면 근�
 function shMineView(me){   // 내 근무 2주: 날마다 한 줄, 바꾸고 싶은 날에서 바로 신청
   const today = todayStr(), C = cfg().shift, days = Array.from({ length:14 }, (_, i) => addDays(today, i)), pend = shPending().concat(S.shreqs.filter(x => x.status === 'post')); ensureMonth(ymOf(days[13]));
   const nx = shMyDays(me, today, 14).find(x => !(x.ds === today && getPunch(me.id, today)?.out));
+  const want = S.mode === 'kiosk' ? S.kiosk.want : '';
   const row = ds => { const s = shDay(me, ds), on = shWorks(s), wait = pend.some(x => (x.from === me.id || x.to === me.id) && (x.date === ds || x.back === ds) && x.status !== 'post'), started = ds === today && getPunch(me.id, today)?.in;
-    const can = !on || wait || !C.on || started ? [] : [ds > today && ['swap', BI('🔄 다른 사람과 바꾸기', '🔄 Đổi ca với người khác')], C.post && shPostOk(ds) && ['post', BI('⚡ 급하게 바꾸고 보고', '⚡ Đổi gấp, báo sau')], ds >= addDays(today, C.leaveDays) && ['leave', BI('🌴 이날 쉬고 싶어요', '🌴 Xin nghỉ ngày này')]].filter(Boolean), open = S.shPick === ds && can.length;
-    return `<li class="${on ? 'on' : ''} ${ds === today ? 'today' : ''}"><div class="shr"><span class="shrd"><b>${shWhen(ds)}</b><small>${fmtMD(ds)}</small></span><span class="shrt">${on ? `${s.kind === 'swapin' ? '🔄 ' : ''}${scText(s.sc)}` : s.kind === 'leave' ? `🌴 ${LV('휴무', 'Nghỉ phép')}` : `${s.kind === 'swapout' ? '🔄 ' : ''}${LV('쉬는 날', 'Ngày nghỉ')}`}</span>${wait ? `<span class="chip amber">⏳ ${LV('요청 중', 'Đang chờ')}</span>` : can.length ? `<button class="btn sm" data-act="shPick" data-v="${ds}" aria-expanded="${!!open}">${LV('바꾸기·쉬기', 'Đổi · Nghỉ')} ${open ? '▴' : '▾'}</button>` : ''}</div>
+    const can = !on || wait || !C.on || started ? [] : [ds > today && ['swap', BI('🔄 다른 사람과 바꾸기', '🔄 Đổi ca với người khác')], C.post && shPostOk(ds) && ['post', BI('⚡ 급하게 바꾸고 보고', '⚡ Đổi gấp, báo sau')], ds >= addDays(today, C.leaveDays) && ['leave', BI('🌴 이날 쉬고 싶어요', '🌴 Xin nghỉ ngày này')]].filter(x => x && (!want || (x[0] === 'leave') === (want === 'leave'))), open = S.shPick === ds && can.length;
+    return `<li class="${on ? 'on' : ''} ${ds === today ? 'today' : ''}"><div class="shr"><span class="shrd"><b>${shWhen(ds)}</b><small>${fmtMD(ds)}</small></span><span class="shrt">${on ? `${s.kind === 'swapin' ? '🔄 ' : ''}${scText(s.sc)}` : s.kind === 'leave' ? `🌴 ${LV('휴무', 'Nghỉ phép')}` : `${s.kind === 'swapout' ? '🔄 ' : ''}${LV('쉬는 날', 'Ngày nghỉ')}`}</span>${wait ? `<span class="chip amber">⏳ ${LV('요청 중', 'Đang chờ')}</span>` : can.length === 1 && want ? `<button class="btn sm pri" data-act="shNew" data-v="${can[0][0]}" data-ds="${ds}">${want === 'leave' ? LV('🌴 쉬고 싶어요', '🌴 Xin nghỉ') : LV('🔄 바꾸기', '🔄 Đổi ca')}</button>` : can.length ? `<button class="btn sm ${want ? 'pri' : ''}" data-act="shPick" data-v="${ds}" aria-expanded="${!!open}">${want ? LV('🔄 바꾸기', '🔄 Đổi ca') : LV('바꾸기·쉬기', 'Đổi · Nghỉ')} ${open ? '▴' : '▾'}</button>` : ''}</div>
       ${open ? `<div class="shrs">${can.map(([v, l]) => `<button class="btn ${v}" data-act="shNew" data-v="${v}" data-ds="${ds}">${l}</button>`).join('')}</div>` : ''}</li>`; };
-  return `${nx ? `<div class="shnext"><small>${LV('다음 근무', 'Ca tới')}</small><b>${shWhen(nx.ds)} · ${LV(...dLabel(nx.ds))}</b><em>${scText(nx.sc)}</em></div>` : `<div class="shnext none">${BI('2주 안에 근무가 없어요', 'Không có ca trong 2 tuần')}</div>`}<ul class="shlist">${days.map(row).join('')}</ul>`;
+  return `${want ? `<p class="shguide">${want === 'leave' ? BI(`🌴 쉬고 싶은 날을 눌러 주세요 <small>(${C.leaveDays}일 뒤부터 · 급하면 사장님께 바로 연락)</small>`, `🌴 Hãy chọn ngày muốn nghỉ <small>(từ ${C.leaveDays} ngày sau · gấp thì gọi chủ quán)</small>`) : BI('🔄 바꾸고 싶은 날을 눌러 주세요', '🔄 Hãy chọn ngày muốn đổi')}</p>` : nx ? `<div class="shnext"><small>${LV('다음 근무', 'Ca tới')}</small><b>${shWhen(nx.ds)} · ${LV(...dLabel(nx.ds))}</b><em>${scText(nx.sc)}</em></div>` : `<div class="shnext none">${BI('2주 안에 근무가 없어요', 'Không có ca trong 2 tuần')}</div>`}<ul class="shlist">${days.map(row).join('')}</ul>`;
 }
 function shDayView(me){   // 날짜별: 날짜 하나를 누르면 그날 일하는 사람이 막대로
   const today = todayStr(), from = S.shFrom || today, days = Array.from({ length:7 }, (_, i) => addDays(from, i)), ds = days.includes(S.shDay) ? S.shDay : from; [days[0], days[6]].forEach(d => ensureMonth(ymOf(d)));
@@ -7057,11 +7064,12 @@ async function shApply(r){   // 사장님 승인 → 근무표 반영. 그사이
   return '';
 }
 const SHACT = {
-  shOpen(){ S.shForm = null; S.shView = ''; S.shPick = S.shDay = S.shFrom = ''; S.shWeek = weekMon(todayStr()); if (S.mode === 'phone' && S.kiosk.step === 'list'){ S.phone.tab = 'sched'; } else { S.kiosk.step = 'sched'; S.kiosk.at = Date.now(); } render(true); scrollTo(0, 0); },
-  shBoard(){ S.shForm = null; S.shSel = ''; S.shView = ''; S.shPick = S.shDay = S.shFrom = ''; S.shMonth = ymOf(todayStr()); S.shWeek = weekMon(todayStr()); Object.assign(S.kiosk, { step:'schedview', staffId:null, at:Date.now() }); render(true); scrollTo(0, 0); },   // 태블릿 첫 화면: 번호 없이 보기만
+  shOpen(){ S.shForm = null; S.kiosk.want = ''; S.shView = ''; S.shPick = S.shDay = S.shFrom = ''; S.shWeek = weekMon(todayStr()); if (S.mode === 'phone' && S.kiosk.step === 'list'){ S.phone.tab = 'sched'; } else { S.kiosk.step = 'sched'; S.kiosk.at = Date.now(); } render(true); scrollTo(0, 0); },
+  shBoard(){ S.shForm = null; S.shSel = ''; S.shView = ''; S.shPick = S.shDay = S.shFrom = ''; S.shMonth = ymOf(todayStr()); S.shWeek = weekMon(todayStr()); Object.assign(S.kiosk, { step:'schedview', staffId:null, want:'', at:Date.now() }); render(true); scrollTo(0, 0); },   // 태블릿 첫 화면: 번호 없이 보기만
   shBack(){ S.shForm = null; S.kiosk.step = 'action'; S.kiosk.at = Date.now(); render(true); },
   shWeek(d){ const base = S.shWeek || weekMon(todayStr()); S.shWeek = d.v === '0' ? weekMon(todayStr()) : addDays(base, 7 * (+d.v)); S.kiosk.at = Date.now(); render(true); },
   shMonth(d){ const base = S.shMonth || ymOf(todayStr()); S.shMonth = d.v === '0' ? ymOf(todayStr()) : shiftYM(base, +d.v); S.shSel = ''; S.kiosk.at = Date.now(); render(true); },
+  shWant(d){ S.kiosk.want = ['swap', 'leave'].includes(d.v) ? d.v : ''; S.kiosk.at = Date.now(); render(true); scrollTo(0, 0); },   // 바꾸기·쉬기 → 이름 → 번호 → 내 근무 (v70)
   shDayPick(d){ S.shDay = d.v; S.kiosk.at = Date.now(); render(true); },
   shFrom(d){ S.shFrom = d.v === '0' ? '' : addDays(S.shFrom || todayStr(), +d.v); S.shDay = ''; S.kiosk.at = Date.now(); render(true); },
   shPick(d){ S.shPick = S.shPick === d.v ? '' : d.v; S.kiosk.at = Date.now(); render(true); },
@@ -7948,7 +7956,7 @@ const ACT = {
   toTablet(){ if (isPhoneAcct()) return; store.set('device', 'kiosk'); ACT.toKiosk(); },
   sound(){ initAudio(); S.sound = !S.sound; store.set('sound', S.sound ? '1' : '0'); if (S.sound){ beep('ok'); toast('소리 알림을 켰어요', '이 화면을 열어 두면 출퇴근·지각 때 소리가 나요.', 'ok'); } render(true); },
   kPick(d){   // 이름 누름 → (새 규정·지시·공지가 있으면 팝업 먼저, v44·v67) → 번호
-    const st = staffById(d.id), after = st && st.pin ? 'pin' : 'action', un = st ? newsFor(st).length : 0;
+    const st = staffById(d.id), after = st && st.pin ? 'pin' : S.kiosk.want ? 'sched' : 'action', un = st && !S.kiosk.want ? newsFor(st).length : 0;   // 근무 바꾸기로 들어왔으면 새 소식은 도장 찍기 전에 (preStamp)
     Object.assign(S.kiosk, { staffId:d.id, pin:'', err:'', step: un ? 'prenotice' : after, afterNotice: un ? after : null, preOk:[], at:Date.now() });
     requestWake(); render(true);
   },
@@ -8164,7 +8172,7 @@ function padPress(ctx, v){
   if (k.pin.length === 4){
     const st = staffById(k.staffId);
     const master = String(cfg().masterPin || '');
-    if (st && k.pin === String(st.pin)){ const nx = phoneNeeded(st) ? 'phonereq' : 'action'; if (warnPending(st)){ k.step = 'lwarn'; k.afterWarn = nx; } else k.step = nx; k.pin = ''; k.master = false; startGeo(); preReadSave(st); }   // 확인 안 한 지각 경고가 있으면 먼저 (v46)   // 휴대폰 연결 안 했으면 안내부터 (v38) · 팝업에서 확인한 공지는 본인 번호가 맞았을 때 읽음 저장 (v44)
+    if (st && k.pin === String(st.pin)){ const nx = k.want && cfg().shift.on ? 'sched' : phoneNeeded(st) ? 'phonereq' : 'action'; if (nx === 'sched'){ S.shForm = null; S.shView = 'mine'; S.shPick = ''; } if (warnPending(st)){ k.step = 'lwarn'; k.afterWarn = nx; } else k.step = nx; k.pin = ''; k.master = false; startGeo(); preReadSave(st); }   // 확인 안 한 지각 경고가 있으면 먼저 (v46)   // 휴대폰 연결 안 했으면 안내부터 (v38) · 팝업에서 확인한 공지는 본인 번호가 맞았을 때 읽음 저장 (v44)
     else if (st && master && k.pin === master){ k.step = 'action'; k.pin = ''; k.master = true; k.preOk = []; startGeo(); }   // 사장님 마스터 번호: 어느 직원이든 통과 (공지 읽음은 남기지 않음)
     else { k.err = '번호가 맞지 않아요. 다시 입력해 주세요'; k.pin = ''; }
   }

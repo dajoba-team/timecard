@@ -83,9 +83,13 @@ const reqs = () => Object.entries(docs).filter(([k]) => k.startsWith('shift_reqs
 
   // ----- 2-2. 가게 태블릿 첫 화면: 누구나 번호 없이 근무표 보기 -----
   S.mode = 'kiosk'; resetKiosk(); render(true);
-  assert.ok(view.innerHTML.includes('data-act="shBoard"') && view.innerHTML.includes('class="ksched"') && view.innerHTML.indexOf('ksched') < view.innerHTML.indexOf('class="kname'), '첫 화면에 근무표 보기 단추');
+  assert.ok(view.innerHTML.includes('data-act="shBoard"') && view.innerHTML.includes('class="ksched"') && view.innerHTML.indexOf('ksched') < view.innerHTML.indexOf('class="kname'), '첫 화면에 근무 바꾸기 단추');
   ACT.shBoard(); render(true);
-  assert.ok(S.kiosk.step === 'schedview' && view.innerHTML.includes('class="shdays"') && !view.innerHTML.includes('data-act="shNew"') && view.innerHTML.includes('내 이름</b>을 누르고'), '보기만 (바꾸기·휴무는 이름+번호 뒤)');
+  assert.ok(S.kiosk.step === 'schedview' && view.innerHTML.includes('class="shdays"') && !view.innerHTML.includes('data-act="shNew"') && view.innerHTML.indexOf('data-act="shWant" data-v="swap"') < view.innerHTML.indexOf('class="shdays"'), '바꾸기·쉬기 단추가 먼저, 근무표는 그 밑');
+  // 근무 바꾸기 → 내 이름 → 번호 → 내 근무에서 날짜 누르기 (v70)
+  { const go = want => { resetKiosk(); ACT.shBoard(); ACT.shWant({ v:want }); assert.ok(H().includes('내 이름</b>을 누르고') && view.innerHTML.includes('class="shwho"') && !view.innerHTML.includes('class="shdays"')); ACT.kPick({ id:A.id }); assert.strictEqual(S.kiosk.step, 'pin', '새 소식 팝업은 도장 찍기 전에'); for (const d of A.pin) padPress('staff', d); assert.strictEqual(S.kiosk.step, 'sched', '번호를 넣으면 바로 내 근무'); return H(); };
+    let x = go('leave'); assert.ok(x.includes('쉬고 싶은 날을 눌러 주세요') && x.includes('data-act="shNew" data-v="leave" data-ds="') && !x.includes('data-v="swap" data-ds'), '쉬기: 휴무 신청만'); const ds = x.match(/data-v="leave" data-ds="([0-9-]+)"/)[1]; ACT.shNew({ v:'leave', ds }); assert.ok(S.shForm.type === 'leave' && S.shForm.date === ds); S.shForm = null;
+    x = go('swap'); assert.ok(x.includes('바꾸고 싶은 날을 눌러 주세요') && /data-act="sh(New|Pick)"/.test(x) && !x.includes('data-v="leave" data-ds'), '바꾸기: 바꾸기만'); resetKiosk(); assert.strictEqual(S.kiosk.want, ''); ACT.shBoard(); render(true); }
   ACT.shView({ v:'month' }); ACT.shSel({ v:'2026-12-03' }); render(true);
   assert.ok(view.innerHTML.includes('근무 2명 (🍳 주방 1 · 🍽 홀 1) · 쉼 1명'), '그날 인원 (주방 먼저 · 홀)');
   assert.ok(view.innerHTML.indexOf('class="shdg k"') < view.innerHTML.indexOf('class="shdg h"'), '날짜 자세히: 주방 무리 먼저');
