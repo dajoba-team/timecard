@@ -26,7 +26,7 @@ import { createClient } from "npm:@supabase/supabase-js@2.45.4";
 import { kstDate, notyetList, notyetMessage, punchEvents, punchMessage, reportEvents, reportMessage, checkEvents, checkMessage, dueEvents, dueMessage, otEvents, otMessage, shiftEvents, shiftMessage, msgEvents, msgPayloadStaff, msgPayloadOwner, msgMessage, msgRepeatEvents, msgRepeatPayload, repCfg, REP_MAX_MS } from "./rules.mjs";
 import { BACKUP_BUCKET, BACKUP_HOUR, BACKUP_KEEP_DAYS, backupName, buildBackup, kstDay, kstHour, oldBackupNames } from "./backup.mjs";
 import { sendPush } from "./webpush.mjs";
-import { pushCfg, pushPayload, preShiftEvents, warnPushEvents, newsEvents, newsPayload } from "./pushrules.mjs";
+import { pushCfg, pushPayload, preShiftEvents, warnPushEvents, newsEvents, newsPayload, shiftPushEvents, shiftPushPayload } from "./pushrules.mjs";
 import { payPlan, readyPayload, sentPayload, failPayload, buildMail } from "./pay.mjs";
 import { gmailCreds, sendGmail } from "./mail.mjs";
 import "./check-core.js";   // 체크리스트 계산 (public/check-core.js와 같은 파일, v63) → globalThis.CheckCore
@@ -195,14 +195,27 @@ async function runNews(config: Record<string, unknown>, now: number) {
   if (!vapid) return { skipped: "no-keys" };
   const box = async (c: string) => Object.fromEntries((await listDocs(c)).map(d => [d.id, d.data]));
   const [tasks, checklists, staffDocs] = await Promise.all([box("tasks"), box("checklists"), listDocs("staff")]);
-  const evs = newsEvents({ config, tasks, checklists, staff: staffDocs.map(d => ({ id: d.id, ...d.data })), now });
+  return await pushOnce(newsEvents({ config, tasks, checklists, staff: staffDocs.map(d => ({ id: d.id, ...d.data })), now }), "news", newsPayload, vapid, now);
+}
+// 근무 바꾸기·휴무 신청 → 부탁받은 직원·신청한 직원 휴대폰 (v72)
+async function runShiftPush(config: Record<string, unknown>, now: number) {
+  const vapid = vapidKeys();
+  if (!vapid) return { skipped: "no-keys" };
+  const reqs = Object.fromEntries((await listDocs("shift_reqs")).map(d => [d.id, d.data]));
+  if (!Object.keys(reqs).length) return { sent: 0 };
+  const staff = (await listDocs("staff")).map(d => ({ id: d.id, ...d.data }));
+  return await pushOnce(shiftPushEvents({ config, reqs, staff, now }), "shift", (ev: unknown) => shiftPushPayload(ev, staff), vapid, now);
+}
+// 알림 하나를 직원마다 한 번만 보냄 (보냈다는 표시를 먼저 남기고, 못 보냈으면 지워서 다음에 다시)
+// deno-lint-ignore no-explicit-any
+async function pushOnce(evs: any[], kind: string, payload: (ev: any) => Record<string, unknown>, vapid: NonNullable<ReturnType<typeof vapidKeys>>, now: number) {
   if (!evs.length) return { sent: 0 };
   const subs = await listDocs("push_subs") as unknown as Sub[], alertsCol = `months/${kstDate(now).slice(0, 7)}/alerts`;
   const jobs = evs.flatMap(ev => ev.sids.filter((sid: string) => subs.some(s => s.data.staffId === sid)).map((sid: string) => ({ ev, sid, id: `${ev.key}_${sid}` })));
   const done = await Promise.all(jobs.map(async ({ ev, sid, id }) => {
-    const { error } = await sb.from(DOCS).insert({ collection: alertsCol, id, data: { at: now, kind: "news", ch: "push", staffId: sid } });
+    const { error } = await sb.from(DOCS).insert({ collection: alertsCol, id, data: { at: now, kind, ch: "push", staffId: sid } });
     if (error) { if (error.code === "23505") return 0; throw new Error(error.message); }   // 이미 보냄
-    const n = await pushTo(subs, sid, newsPayload(ev), vapid);
+    const n = await pushTo(subs, sid, payload(ev), vapid);
     if (!n) await sb.from(DOCS).delete().eq("collection", alertsCol).eq("id", id);
     return n;
   }));
@@ -295,6 +308,7 @@ Deno.serve(async req => {
     // 직원 휴대폰 알림 (지각 경고·출근 전): 슬랙을 꺼 둬도 돌아요. 실패해도 슬랙 알림은 계속
     const push = await runPush(config, now).catch(e => { console.error("push", e); return { ok: false, err: e instanceof Error ? e.message : String(e) }; });
     const news = await runNews(config, now).catch(e => { console.error("news", e); return { ok: false, err: e instanceof Error ? e.message : String(e) }; });   // 새 공지·지시·규정 (v65)
+    const shiftPush = await runShiftPush(config, now).catch(e => { console.error("shift push", e); return { ok: false, err: e instanceof Error ? e.message : String(e) }; });   // 근무 부탁·승인 결과 (v72)
     // 알림 받는 곳 두 가지 (v48): 슬랙(config.slack) · 사장님 휴대폰(config.opush, push_subs/owner_*). 종류별로 따로 켜고 끔
     const slackOn = !!(config.slack && config.slack.on);
     const ev: Record<string, boolean> = { notyet: true, in: true, out: true, report: true, check: true, due: true, ot: true, shift: true, msg: true, ...((config.slack && config.slack.ev) || {}) };
@@ -309,7 +323,7 @@ Deno.serve(async req => {
     const ds = kstDate(now), ym = ds.slice(0, 7);
     const yds = kstDate(now - 86400000), yym = yds.slice(0, 7);   // 어제 (자정 넘은 퇴근)
     const staff = (await listDocs("staff")).map(d => ({ id: d.id, ...d.data }));
-    const result: Record<string, unknown> = { ok: true, backup, push, news };
+    const result: Record<string, unknown> = { ok: true, backup, push, news, shiftPush };
     const sentText: string[] = [];
     const alertsCol = `months/${ym}/alerts`;
 
