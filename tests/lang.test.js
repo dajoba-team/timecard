@@ -37,10 +37,10 @@ S.tasks = [{ id:'n1', kind:'notice', title:'지각·결근 규정 안내', body:
   assert.ok(view.innerHTML.includes('Chạm vào tên của bạn') && view.innerHTML.includes('<span class="kosub">본인 이름을 누르고'), '첫 화면 병기');
   assert.ok(/(Thứ \\S+|Chủ nhật), \\d+\\/\\d+\\/\\d{4}/.test(view.innerHTML), '베트남어 날짜');
   assert.ok(view.innerHTML.includes('📌 <b>Thông báo</b>') && view.innerHTML.includes('Thông báo quy định đi muộn'), '첫 화면 공고도 베트남어 제목');
-  assert.ok(/Thông báo mới \\d/.test(view.innerHTML), '새 공지 뱃지');
+  assert.ok(/\\d tin mới/.test(view.innerHTML), '새 공지 뱃지');
   ACT.kPick({ id:A.id }); render(true);
   assert.strictEqual(S.kiosk.step, 'prenotice', '이름 누르면 안 읽은 공지 팝업 먼저 (v44)');
-  assert.ok(view.innerHTML.includes('class="npop"') && view.innerHTML.includes('hãy đọc chỉ thị/thông báo mới trước') && view.innerHTML.includes('Tôi đã đọc và xác nhận'), '팝업 베트남어');
+  assert.ok(view.innerHTML.includes('class="npop"') && view.innerHTML.includes('hãy xem thông tin mới trước') && view.innerHTML.includes('Tôi đã đọc và xác nhận'), '팝업 베트남어');
   assert.ok(view.innerHTML.includes('quán xin thông báo quy định') && view.innerHTML.includes('kobody'), '팝업 공지 본문: 베트남어 + 한국어');
   while (S.kiosk.step === 'prenotice'){ ACT.preOk({ id: preNoticeList(A)[0].id }); render(true); }
   assert.ok(view.innerHTML.includes('Nhập mã cá nhân 4 số') && view.innerHTML.includes('>Xóa<'), '팝업 다음 번호판');
@@ -54,9 +54,10 @@ S.tasks = [{ id:'n1', kind:'notice', title:'지각·결근 규정 안내', body:
   assert.ok(view.innerHTML.includes('VÀO CA<span class="kosub">출근</span>'), '출근 도장 병기');
   assert.ok(/Dự kiến tan ca|Đã ghi là làm thêm|Bạn đến muộn/.test(view.innerHTML), '도장 아래 안내 베트남어');
   // 출근 뒤 공지 단계(마스터 번호로 들어온 경우 등)도 베트남어
+  S.treads.clear();   // 읽음을 안 남긴 채로 들어온 경우 (v67부터는 확인하자마자 읽음 표시)
   ACT.kNext(); render(true);
   assert.strictEqual(S.kiosk.step, 'notices');
-  assert.ok(view.innerHTML.includes('có 2 thông báo mới') || view.innerHTML.includes('có 1 thông báo mới'), '공지 확인 제목');
+  assert.ok(/có [1-3] thông báo mới/.test(view.innerHTML), '공지 확인 제목');
   assert.ok(view.innerHTML.includes('quán xin thông báo quy định') && view.innerHTML.includes('kobody'), '공지 본문: 베트남어 + 한국어');
   assert.ok(view.innerHTML.includes('Đã hiểu'), '확인 단추');
   // 사전에 있는 토스트는 병기

@@ -437,7 +437,11 @@ table.t{width:100%;border-collapse:collapse;font-size:14px}
 .npop-head{display:flex;align-items:center;gap:8px;font-size:17px}
 .npop-head .chip{margin-left:auto;flex:none}
 .npop .ncard{border:0;padding:0}
-.npop .bigbtn{margin-top:4px}
+.npop .bigbtn{margin-top:4px;height:auto;min-height:76px;padding:12px;line-height:1.3}
+@media (max-width:600px){.npop .bigbtn{font-size:21px;min-height:64px}}
+.npop-why{margin:0}
+.npop-rules{margin:0;padding:0;list-style:none;display:grid;gap:12px}
+.npop-rules li{border-left:4px solid var(--amber,#d98a00);padding:2px 0 2px 12px;font-size:18px;line-height:1.45}
 .ncard p{margin:0;white-space:pre-wrap;color:var(--ink)}
 .ncard .ref{border:0;padding:0;background:none;cursor:zoom-in;border-radius:10px;overflow:hidden;max-width:100%;position:relative}
 .ncard .ref img{display:block;width:100%;max-height:260px;object-fit:cover;border-radius:10px;border:1px solid var(--line)}
@@ -1132,13 +1136,13 @@ label.btn{cursor:pointer}
 .ckpv{background:var(--soft);border-radius:10px;padding:10px;font-size:15px;display:grid;gap:4px}
 .trseg{margin-bottom:14px;max-width:100%} .trseg button{white-space:normal} .ckbar0{align-items:center} .ckboard,.ckowner .panel{display:grid;gap:12px} .ckowner .panel h3{margin:0;flex-wrap:wrap} .ckpeople{display:flex;flex-wrap:wrap;gap:6px}
 .ckko{font-size:12px;color:var(--muted);line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden} .ck .kosub,.ckowner .kosub,.ckview .kosub{font-size:max(12px,.8em)}
-.ckwho{display:inline-block;max-width:100%;padding:6px 10px;border:1px solid transparent;border-radius:8px;font-size:14px;font-weight:600;color:#18181B;background:#E4E4E7;overflow-wrap:anywhere} select.ckwho{width:100%;min-height:38px;cursor:pointer} button.ckwho{min-height:38px} button.ckwho.on{outline:3px solid var(--stamp);outline-offset:1px}
+.ckwho{display:inline-block;max-width:100%;padding:6px 10px;border:1px solid transparent;border-radius:8px;font-size:14px;font-weight:600;color:#18181B;background:#E4E4E7;overflow-wrap:anywhere} select.ckwho{width:100%;min-width:96px;min-height:38px;cursor:pointer} button.ckwho{min-height:38px} button.ckwho.on{outline:3px solid var(--stamp);outline-offset:1px}
 .ckwho.p0{background:#FEE2E2;color:#991B1B;border-color:#FCA5A5} .ckwho.p1{background:#BFD7FB} .ckwho.p2{background:#B5E3AE} .ckwho.p3{background:#F9C3AE} .ckwho.p4{background:#DDD0F7} .ckwho.p5{background:#FBE29B} .ckwho.p6{background:#A9E2DE} .ckwho.p7{background:#F6C6DF} select.ckwho option{background:var(--card);color:var(--ink)} .ckpin{display:block;font-size:12px;color:var(--muted);margin-top:3px} .ckpin .linkbtn{font-size:12px;padding:0}
 .ckscroll{overflow-x:auto} .cktbl{width:100%;border-collapse:collapse;font-size:14px;line-height:1.35} .cktbl th{background:var(--stamp-soft);text-align:left;font-size:13px;padding:8px} .cktbl td{border-top:1px solid var(--line);padding:7px 8px;vertical-align:middle;overflow-wrap:anywhere} .cktbl .a{width:104px;font-size:13px;color:var(--muted)} .cktbl .k{min-width:170px;font-weight:600} .cktbl .v{min-width:170px} .cktbl .w{width:132px} .cktbl .p{width:142px} .cktbl .s{width:66px;white-space:nowrap} .cktbl .e{width:50px;text-align:right} .cktbl tr.done .k,.cktbl tr.done .v{color:var(--muted);font-weight:400} .ckedrow td{background:var(--soft)}
 .ckpb{display:flex;align-items:center;gap:7px;width:100%;min-height:42px;padding:3px 8px 3px 4px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--muted);font-size:13px;font-weight:600;text-align:left;line-height:1.2} .ckpbi{flex:none;width:36px;height:36px;border-radius:7px;overflow:hidden;background:var(--soft);display:grid;place-items:center} .ckpbi img{width:100%;height:100%;object-fit:cover;display:block} .ckpbi.gone img{display:none} .ckpb.new{border:2px solid var(--stamp);color:var(--stamp-ink);background:var(--stamp-soft)} .ckpb.ok{border-color:var(--green);color:var(--green)} .ckpb.redo{border-color:var(--red);color:var(--red)} .ckpb.ask{border-color:var(--amber);color:var(--amber);background:var(--amber-soft)} .ckpb.no{border-style:dashed;font-weight:400}
 .ckst{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:4px;border:0;background:none;color:var(--ink);text-align:left} button.ckst{cursor:pointer} .ckst small{font-size:13px} .ckpb.no .ckpbi{width:26px;height:30px;background:none} .cktbl td.p{min-width:122px} .cksw{display:inline-flex;align-items:center;gap:8px;font-weight:600;font-size:15px} .cksw small{font-weight:400;color:var(--muted)} .ckauto{gap:10px 24px}
 .cksheet{display:grid;gap:10px} .cktop{display:grid;gap:12px} .ckcount{font-size:16px} .ckper select,.ckfree select,.ckfixed select.ckwho{width:auto} .ckper select,.ckfree select{padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--card)} .ckfree{background:var(--red-soft);border-radius:10px;padding:8px 12px} .ckfree b{color:var(--red)} .cknopic{display:grid;justify-items:center;gap:8px;text-align:center;padding:28px 12px;border:2px dashed var(--line);border-radius:12px;margin:10px 0} .cknopic > span{font-size:34px} .ckcam{border:2px solid var(--stamp);background:var(--stamp-soft);border-radius:12px;padding:10px;display:grid;gap:8px} .ckhint{margin:4px 0 0;color:var(--muted)} .ckall{display:grid} .ckall > div{display:flex;gap:10px;align-items:center;border-top:1px solid var(--line);padding:7px 0;font-size:14px} .ckall .done .cktxt{color:var(--muted)} .ckall .ckwho{flex:none;max-width:40%}
-@media (max-width:820px){.ckscroll{overflow:visible} .cktbl,.cktbl tbody{display:block} .cktbl thead{display:none} .cktbl tr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:4px 8px;align-items:center;border-top:1px solid var(--line);padding:10px 0} .cktbl tbody tr:first-child{border-top:0} .cktbl td{border:0;padding:0;width:auto!important;min-width:0!important} .cktbl .a{grid-column:1/3;order:1;font-size:12px} .cktbl .a br{display:none} .cktbl .s{order:2;grid-column:3} .cktbl .v{order:3;grid-column:1/-1;font-weight:600;font-size:15px} .cktbl .k{order:4;grid-column:1/-1;font-weight:400;color:var(--muted);font-size:13px} .cktbl .w{order:5} .cktbl .p{order:6} .cktbl .e{order:7} .cktbl .ckedrow{display:block} .ckper .muted{display:none}}
+@media (max-width:900px){.ckscroll{overflow:visible} .cktbl,.cktbl tbody{display:block} .cktbl thead{display:none} .cktbl tr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:4px 8px;align-items:center;border-top:1px solid var(--line);padding:10px 0} .cktbl tbody tr:first-child{border-top:0} .cktbl td{border:0;padding:0;width:auto!important;min-width:0!important} .cktbl .a{grid-column:1/3;order:1;font-size:12px} .cktbl .a br{display:none} .cktbl .s{order:2;grid-column:3} .cktbl .v{order:3;grid-column:1/-1;font-weight:600;font-size:15px} .cktbl .k{order:4;grid-column:1/-1;font-weight:400;color:var(--muted);font-size:13px} .cktbl .w{order:5} .cktbl .p{order:6} .cktbl .e{order:7} .cktbl .ckedrow{display:block} .ckper .muted{display:none}}
 .ckset{display:flex;flex-wrap:wrap;gap:8px;align-items:center;border-top:1px solid var(--line);padding:8px 0;font-size:14px} .ckassign > span:first-child,.ckset .cktxt{flex:1 1 200px;min-width:0} .ckset .cktxt small{display:block;color:var(--muted)} .ckset.off .cktxt{opacity:.5} .ckbtns{display:flex;gap:4px;flex:none}
 .cklog{border-top:1px solid var(--line);padding-top:8px} .cktable{width:100%;border-collapse:collapse;font-size:14px} .cktable th,.cktable td{border:1px solid var(--line);padding:8px;text-align:center} .cktable th small{display:block;font-weight:400;color:var(--muted)} .cktable tr.today{background:var(--stamp-soft)}
 .ckedit{display:grid;gap:10px;background:var(--soft);border-radius:12px;padding:12px;margin:6px 0} .ckedit textarea{width:100%} .ckedit .f{display:grid;gap:4px;font-size:14px;font-weight:600} .ckedit .f small{font-weight:400;color:var(--muted)} .ckedit .f input,.ckedit .f select,.ckedit .f textarea,.ckview textarea,#ckDate{padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--card);font:inherit;font-weight:400;max-width:100%} .ckview .f{display:grid;gap:4px} .ckview textarea{width:100%} .ckview img.big{max-height:60vh;object-fit:contain} .ckview .ckmove{margin-top:10px;border-top:1px solid var(--line);padding-top:10px}
@@ -1386,7 +1390,7 @@ const VI = {
   // 공지·업무 보고
   '{name}님, 새 공지 {n}건':'{name}, có {n} thông báo mới',
   '읽고 [확인했어요]를 눌러 주세요. 사장님 화면에 ‘읽음’으로 남아요.':'Đọc xong hãy bấm [Đã hiểu]. Chủ quán sẽ thấy là “đã đọc”.',
-  '모두 확인했어요':'Đã đọc tất cả', '확인했어요':'Đã hiểu', '📢 {name}님, 새 지시·공지를 먼저 읽어 주세요':'📢 {name}, hãy đọc chỉ thị/thông báo mới trước', '읽고 확인했어요':'Tôi đã đọc và xác nhận', '자세히 보기 ▼':'Xem chi tiết ▼', '접기 ▲':'Thu gọn ▲', '나중에 (처음으로)':'Để sau (về màn hình đầu)', '읽음':'Đã đọc', '공지':'Thông báo', '사진 보고 업무':'Việc báo cáo ảnh', '사진 보고':'Báo cáo ảnh',
+  '모두 확인했어요':'Đã đọc tất cả', '확인했어요':'Đã hiểu', '📢 {name}님, 새 소식을 먼저 확인해 주세요':'📢 {name}, hãy xem thông tin mới trước', '모두 확인해야 출퇴근 도장을 찍을 수 있어요.':'Xem hết mới chấm công được.', '근무 규정':'Quy định làm việc', '근무 규정이 새로 바뀌었어요':'Quy định làm việc có thay đổi', '새 소식 {n}':'{n} tin mới', '읽고 확인했어요':'Tôi đã đọc và xác nhận', '자세히 보기 ▼':'Xem chi tiết ▼', '접기 ▲':'Thu gọn ▲', '나중에 (처음으로)':'Để sau (về màn hình đầu)', '읽음':'Đã đọc', '공지':'Thông báo', '사진 보고 업무':'Việc báo cáo ảnh', '사진 보고':'Báo cáo ảnh',
   '📌 공고':'📌 Thông báo', '전체 보기':'Xem tất cả', '접기':'Thu gọn', '전체 직원':'Tất cả nhân viên', '{pos} 전체':'Tất cả {pos}', '담당 없음':'Chưa giao',
   '매일':'Hằng ngày', '{d}요일':'{d}', '요일 미정':'Chưa chọn thứ', '{md} 하루':'Chỉ ngày {md}', '{t}까지':'trước {t}',
   '📷 {r} 휴대폰으로 사진 보고':'📷 {r} báo cáo ảnh bằng điện thoại',
@@ -2367,8 +2371,8 @@ function kioskView(){
       `${VI['본인 이름을 누르고 개인 번호 4자리를 입력하세요']}${cfg().photo.on ? ' · ' + VI['📷 출퇴근할 때 얼굴 사진을 찍어요'] : ''}${cfg().geo.on ? ' · ' + VI['📍 위치도 함께 기록돼요'] : ''}`);
     // v49 디자인 A: 왼쪽(시계·팀 목표·규정·공고) + 오른쪽(이름 카드를 주방·홀로 나눠서) — 태블릿 첫 화면에서 이름이 바로 보이게
     const eb = earlyBird();
-    const card = st => { const i = kioskStatus(st, now), nn = unreadFor(st).length, first = eb?.sid === st.id;
-      return `<button class="kname ${first ? 'early1' : ''}" data-act="kPick" data-id="${st.id}"><span class="dot ${i.cls}"></span><b>${esc(st.name)}</b><small>${st.position ? esc(st.position) : TV('직원')}</small><em>${i.text}</em>${first ? `<i class="ebird">${TV('🌅 오늘 가장 일찍 출근 👏')}</i><span class="claps" aria-hidden="true"><span>👏</span><span>✨</span><span>👏</span><span>🎉</span><span>👏</span></span>` : ''}${nn ? `<i class="nbadge">${TV('새 공지 {n}', { n:nn })}</i>` : ''}</button>`; };
+    const card = st => { const i = kioskStatus(st, now), nn = newsFor(st).length, first = eb?.sid === st.id;
+      return `<button class="kname ${first ? 'early1' : ''}" data-act="kPick" data-id="${st.id}"><span class="dot ${i.cls}"></span><b>${esc(st.name)}</b><small>${st.position ? esc(st.position) : TV('직원')}</small><em>${i.text}</em>${first ? `<i class="ebird">${TV('🌅 오늘 가장 일찍 출근 👏')}</i><span class="claps" aria-hidden="true"><span>👏</span><span>✨</span><span>👏</span><span>🎉</span><span>👏</span></span>` : ''}${nn ? `<i class="nbadge">${TV('새 소식 {n}', { n:nn })}</i>` : ''}</button>`; };
     const groups = byGroup(list), one = groups.length < 2;
     const names = groups.map(([g, xs]) => { const x = SH_GROUPS.find(y => y[0] === g);
       return `<section class="kgroup">${one ? '' : `<h3 class="kgh">${LV(x[2], x[3])} <small>${xs.length}</small></h3>`}<div class="kgrid">${xs.map(card).join('')}</div></section>`; }).join('');
@@ -2387,7 +2391,7 @@ function kioskView(){
   }
   if (k.step === 'prenotice'){
     if (preNoticeList(st).length) return clock + preNoticePopup(st);
-    if (preAdvance(st) === 'phonein'){ setTimeout(() => phoneStart('in', true), 0); return clock; }   // 그사이 공지가 내려갔으면 바로 다음 단계
+    const nx = preAdvance(st); if (nx !== 'pin' && nx !== 'action'){ setTimeout(() => preGo(nx), 0); return clock; }   // 그사이 공지가 내려갔으면 바로 다음 단계
     return kioskView();
   }
   if (k.step === 'pin') return clock + `<div class="kpanel ${k.err ? 'shake' : ''}">${pinPad(TV('{name}님', { name:st.name }), T('개인 번호 4자리를 입력하세요'), k.pin, 'staff', k.err)}</div>`;
@@ -4130,7 +4134,7 @@ const GACT = {
    저장 (tc_docs)
      tasks/{id}                                         지시·공지 { kind:'task'|'notice', title, body, refPhotos[], target{mode:'all'|'pos'|'staff', pos, ids[]},
                                                           repeat:'once'|'daily'|'days', days[], due:'HH:MM', minPhotos, active, start, createdAt }
-     task_reads/{taskId}_{staffId}                      읽음 { taskId, staffId, at, where:'tablet'|'phone' }
+     task_reads/{taskId}_{staffId}                      읽음 { taskId, staffId, at, where:'tablet'|'phone' } · 근무 규정은 rules_{staffId} { …, seen } (v67)
      months/{YYYY-MM}/task_reports/{taskId}_{staffId}_{날짜}  보고 { taskId, staffId, date, photos[], note, sentAt, status:'sent'|'ok'|'redo', ownerNote, round, oldPhoto, checkedAt }
    - '아직'·'마감 지남'은 저장하지 않고 화면에서 계산해요.
    - 직원은 지금 개인 번호로 구분해요. 나중에 직원 계정을 열면 문서마다 있는 staffId로 서버 규칙을 붙이면 돼요 (화면·데이터는 그대로).
@@ -4180,8 +4184,25 @@ const isRead = (t, st) => { const r = S.treads.get(`${t.id}_${st.id}`); return !
 const postedAt = t => t.repostAt || t.createdAt || 0;   // 목록 순서·첫 화면 날짜: 다시 올린 시각이 있으면 그것
 const liveTasks = () => S.tasks.filter(t => t.active !== false).sort((a, b) => postedAt(b) - postedAt(a));
 const mineAll = st => liveTasks().filter(t => assignees(t).some(a => a.id === st.id));
-// 안 읽은 지시·공지 = 출근할 때 팝업으로 확인받는 것. 📌 첫 화면 고정 공고는 늘 보이니 팝업·읽음 확인에서 뺌 (v45 역할 나누기)
-const unreadFor = st => S.ready.tasks && S.ready.treads ? mineAll(st).filter(t => !t.pinned && !isRead(t, st)) : [];
+// 안 읽은 지시·공지 = 출퇴근 도장 전에 팝업으로 확인받는 것. 📌 고정 공지도 새로 올리거나 고쳐서 다시 올리면 한 번 확인받음 (v67)
+// NEWS_FROM: 이 기능이 생기기 전에 붙여 둔 고정 공지까지 한꺼번에 뜨지 않게, 이날(한국 시각 2026-12-31)부터 올린 것만
+const NEWS_FROM = Date.UTC(2026, 11, 30, 15);
+const needRead = t => !t.pinned || (boardOn('notices') && postedAt(t) >= NEWS_FROM);
+const unreadFor = st => S.ready.tasks && S.ready.treads ? mineAll(st).filter(t => needRead(t) && !isRead(t, st)) : [];
+// 근무 규정 (v67): 새로 쓰거나 고친 줄에 at(예전 것은 알림 시각 pushAt)이 붙고, 직원마다 task_reads/rules_{직원}.seen에 어디까지 봤는지 남김
+const ruleAt = x => Math.max(+x?.at || 0, +x?.pushAt || 0);
+const rulesSeen = sid => +S.treads.get(`rules_${sid}`)?.seen || 0;
+function rulesNewFor(st){
+  const rc = cfg().rules; if (!st || !rc.on || !S.ready.treads) return [];
+  const seen = rulesSeen(st.id), n = rc.news, out = (rc.items || []).filter(x => x && x.id && x.ko && x.on !== false && ruleAt(x) > seen).map(x => ({ at:ruleAt(x), ko:x.ko, vi:x.vi || x.ko, sub:x.sub || '', subVi:x.subVi || x.sub || '' }));
+  if (n?.ko && (+n.at || 0) > seen) out.unshift({ at:+n.at, ko:n.ko, vi:n.vi || n.ko, sub:'', subVi:'' });
+  return out;
+}
+// 팝업에 뜰 것 전부: 근무 규정(한 장으로 묶음) → 지시·공지. id 'rules:{시각}' = 보는 사이 규정이 또 바뀌면 새 장으로 다시 뜸
+function newsFor(st){
+  const lines = rulesNewFor(st);
+  return [...(lines.length ? [{ id:`rules:${Math.max(...lines.map(x => x.at))}`, kind:'rules', lines }] : []), ...unreadFor(st)];
+}
 const todayTasksFor = st => mineAll(st).filter(t => appliesOn(t, todayStr()));
 const unsentFor = st => todayTasksFor(st).filter(t => ['todo', 'late', 'redo'].includes(trStatus(t, st, todayStr()).s));
 function trWaiting(){
@@ -4214,8 +4235,11 @@ function bootTasks(db){
 }
 async function markRead(taskId, staffId){
   const t = taskById(taskId), st = staffById(staffId);
-  if (!staffId || (t && st ? isRead(t, st) : S.treads.has(`${taskId}_${staffId}`))) return;   // 다시 올린 공지는 다시 읽음으로 남김 (v36)
-  await write(() => S.db.collection('task_reads').doc(`${taskId}_${staffId}`).set({ taskId, staffId, at:Date.now(), where: S.mode === 'phone' ? 'phone' : 'tablet' }));
+  const rules = String(taskId).startsWith('rules:') ? +taskId.slice(6) || 0 : 0, id = `${rules ? 'rules' : taskId}_${staffId}`;   // 근무 규정 (v67)
+  if (!staffId || (rules ? rulesSeen(staffId) >= rules : t && st ? isRead(t, st) : S.treads.has(id))) return;   // 다시 올린 공지는 다시 읽음으로 남김 (v36)
+  const doc = { taskId: rules ? 'rules' : taskId, staffId, at:Math.max(Date.now(), +t?.repostAt || 0), where: S.mode === 'phone' ? 'phone' : 'tablet', ...(rules ? { seen:rules } : {}) };   // 사장님 기기 시계가 더 빨라도 읽음이 되게
+  S.treads.set(id, doc);   // 저장을 기다리는 사이 같은 팝업이 또 뜨지 않게 먼저 표시 (v67)
+  await write(() => S.db.collection('task_reads').doc(id).set(doc));
 }
 
 // ----- 사진: 줄이기·시각/이름/업무 새기기 (긴 변 1280px, JPEG 0.82 — 시험판과 같음) -----
@@ -4389,7 +4413,7 @@ function taskForm(){
   return `<div class="panel trform" id="trForm">
     ${f.editId ? `<div class="editbar"><b>✏️ 올린 ${f.kind === 'task' ? '지시' : '공지'} 고치기</b> <span class="small muted">받은 보고·사진 기록은 그대로 남아요</span></div>` : ''}
     ${f.fixed ? `<div class="bformhead"><b>${f.editId ? '' : f.kind === 'task' ? '새 지시' : '새 공지'}</b><span class="spacer"></span><button type="button" class="btn sm" data-act="trCancel">닫기</button></div>` : `<div class="opts" role="radiogroup" aria-label="종류">${opt('tkind', 'task', '사진 보고 업무', f.kind === 'task')}${opt('tkind', 'notice', '공지만 (읽기)', f.kind === 'notice')}</div>`}
-    ${f.kind === 'notice' ? `<label class="check"><input type="checkbox" id="trPin" ${f.pinned ? 'checked' : ''}> 📌 출퇴근 첫 화면에 고정 (공고) — 가게 태블릿과 직원 휴대폰 첫 화면에 늘 보여요. 고정하지 않은 공지는 직원이 이름을 누를 때 팝업으로 떠서 [읽고 확인]을 받아요</label>
+    ${f.kind === 'notice' ? `<label class="check"><input type="checkbox" id="trPin" ${f.pinned ? 'checked' : ''}> 📌 출퇴근 첫 화면에 고정 (공고) — 가게 태블릿과 직원 휴대폰 첫 화면에 늘 보여요. 고정하든 안 하든, 새 공지는 출퇴근 도장 전에 팝업으로 떠서 [읽고 확인]을 한 번 받아요</label>
     <div class="row small muted">예시 문구: <button type="button" class="btn sm" data-act="trTpl" data-v="attendance">지각·결근 규정</button></div>` : ''}
     <label class="f" for="trTitle">제목<input type="text" id="trTitle" value="${esc(f.title)}" placeholder="예) 그린홍합 손질 확인" maxlength="60"></label>
     <label class="f" for="trBody">내용<textarea id="trBody" placeholder="예) 앞으로 그린홍합을 깨끗이 씻고 촉수를 제거해서 사진으로 보내 주세요.">${esc(f.body)}</textarea></label>
@@ -4418,7 +4442,7 @@ function taskForm(){
       <label class="f" for="trDue" style="flex:1;min-width:130px">마감 시각<input type="time" id="trDue" value="${esc(f.due)}"></label>
       <label class="f" for="trMin" style="flex:1;min-width:130px">필요한 사진 수<select id="trMin">${[1,2,3,4].map(n => `<option value="${n}" ${f.minPhotos === n ? 'selected' : ''}>${n}장 이상</option>`).join('')}</select></label>
     </div>` : ''}
-    ${f.editId ? `<label class="check"><input type="checkbox" id="trRenotify" ${f.renotify ? 'checked' : ''}> 📣 고친 내용을 직원들에게 <b>다시 알리기</b> — 휴대폰 알림을 보내고, 읽음 표시를 지우고, 출근할 때 공지 확인과 휴대폰 '새 공지'에 다시 떠요 (목록 맨 위로)</label>
+    ${f.editId ? `<label class="check"><input type="checkbox" id="trRenotify" ${f.renotify ? 'checked' : ''}> 📣 고친 내용을 직원들에게 <b>다시 알리기</b> — 휴대폰 알림을 보내고, 읽음 표시를 지우고, 출퇴근 도장 전 팝업과 휴대폰 '새 공지'에 다시 떠요 (목록 맨 위로)</label>
     <p class="hint" style="margin:0">한국어를 고치고 베트남어 칸은 그대로 두면, 베트남어도 새로 자동 번역해요.</p>` : ''}
     ${f.editId ? '' : `<label class="check"><input type="checkbox" id="trPush" ${f.push !== false ? 'checked' : ''}> <span>🔔 올리면 직원 <b>휴대폰에 알림</b>도 보내기</span></label>`}
     <div class="row"><button class="btn pri" data-act="trSave" ${f.uploading || S.trBusy ? 'disabled' : ''}>${S.trBusy === 'save' ? '번역하고 올리는 중…' : f.editId ? (f.renotify ? '📣 고쳐서 다시 올리기' : '고친 내용 저장') : f.kind === 'task' ? '지시 보내기' : '공지 올리기'}</button><button class="btn" data-act="trCancel">취소</button></div>
@@ -4503,7 +4527,7 @@ const pinnedNotices = st => liveTasks().filter(t => t.kind === 'notice' && t.pin
 // ===================== 첫 화면 세 칸 (v51): 1. 근무 규정 · 2. 공지 · 3. 지시 사항 =====================
 // 칸마다 통째로 켜고 끄기(rules.on · board.notices · board.tasks), 항목도 하나씩 켜고 끄기.
 // 근무 규정 = 기본 줄(지각 규칙 숫자로 자동, rules.off로 하나씩 끔) + 사장님이 더한 줄 rules.items [{ id, ko, vi, sub, subVi, on }]
-// 공지 = 📌 고정한 공지(태블릿·휴대폰 첫 화면). 고정 안 한 공지는 예전처럼 출근할 때 팝업으로 확인받음
+// 공지 = 📌 고정한 공지(태블릿·휴대폰 첫 화면). 새로 올린 공지는 고정과 상관없이 출퇴근 도장 전에 팝업으로 확인받음 (v67)
 // 지시 사항 = 오늘 할 사진 보고 지시 (태블릿 첫 화면만, 휴대폰은 ‘오늘 할 일’ 탭)
 const RULE_KEYS = [['late', '지각 기준'], ['strike', '퇴사 기준 (무단 지각·결근)'], ['reset', '한 달 지각 없으면 0회'], ['call', '늦으면 미리 연락']];
 const boardOn = k => cfg().board[k] !== false;
@@ -4564,21 +4588,26 @@ function boardHead(n, title, desc, act, on, count){
 function boardRow(t){
   const list = assignees(t), unread = list.filter(st => !isRead(t, st)), del = S.confirmTDel === t.id, on = t.active !== false, notice = t.kind === 'notice';
   const meta = notice
-    ? `${targetText(t)} · ${t.pinned ? '첫 화면에 늘 보여서 출근 팝업·읽음 확인은 안 해요' : `출근할 때 팝업으로 확인 · 읽음 ${list.length - unread.length}/${list.length}${unread.length ? ` (${unread.map(s => s.name).join(', ')} 안 읽음)` : ''}`}`
+    ? `${targetText(t)} · ${!needRead(t) ? '첫 화면에 늘 보여요 (예전에 올린 공지라 팝업 확인은 안 해요)' : `${t.pinned ? '첫 화면에 늘 보이고 · ' : ''}출퇴근할 때 팝업으로 확인 · 읽음 ${list.length - unread.length}/${list.length}${unread.length ? ` (${unread.map(s => s.name).join(', ')} 안 읽음)` : ''}`}`
     : `${targetText(t)} · ${repeatText(t)}${t.due ? ` · ${t.due}까지` : ''} · 사진 ${t.minPhotos || 1}장 이상`;
   return `<li class="brow ${on ? '' : 'off'}">${bSwitch('trToggle', on, `${t.title} ${on ? '끄기' : '켜기'}`, t.id)}
-    <div class="bmain"><div class="btop"><b>${esc(t.title)}</b>${notice ? (t.pinned ? '<span class="chip amber">📌 고정</span>' : '<span class="chip faint">출근 때 확인</span>') : ''}${t.updatedAt ? `<span class="chip faint">✏️ ${t.repostAt === t.updatedAt ? '고쳐서 다시 올림' : '고침'} ${esc(fmtMD(ymd(new Date(t.updatedAt))))}</span>` : ''}${t.titleVi || t.bodyVi ? '<span class="chip faint" title="베트남어 내용 있음">VN</span>' : ''}</div>
+    <div class="bmain"><div class="btop"><b>${esc(t.title)}</b>${notice ? (t.pinned ? '<span class="chip amber">📌 고정</span>' : '<span class="chip faint">출퇴근 때 확인</span>') : ''}${t.updatedAt ? `<span class="chip faint">✏️ ${t.repostAt === t.updatedAt ? '고쳐서 다시 올림' : '고침'} ${esc(fmtMD(ymd(new Date(t.updatedAt))))}</span>` : ''}${t.titleVi || t.bodyVi ? '<span class="chip faint" title="베트남어 내용 있음">VN</span>' : ''}</div>
       ${t.body ? `<p>${esc(t.body)}</p>` : ''}<small>${esc(meta)}</small></div>
     <div class="bacts">${del
       ? `<span class="small">지울까요?${notice ? '' : ' 받은 보고 기록은 남아요.'}</span><button class="btn danger sm" data-act="trDelDo" data-id="${esc(t.id)}">지우기</button><button class="btn sm" data-act="trDelNo">취소</button>`
       : `${notice ? `<button class="btn sm" data-act="trPinToggle" data-id="${esc(t.id)}">${t.pinned ? '고정 풀기' : '📌 고정'}</button>` : ''}<button class="btn sm" data-act="trEdit" data-id="${esc(t.id)}">고치기</button><button class="btn sm" data-act="trDelAsk" data-id="${esc(t.id)}">지우기</button>`}</div></li>`;
+}
+function ruleSeenText(x){   // 새로 쓰거나 고친 규정을 누가 확인했는지 (v67)
+  const at = ruleAt(x), all = activeStaff(); if (!at || !all.length || !S.ready.treads) return '';
+  const no = all.filter(s => rulesSeen(s.id) < at);
+  return `<small>출퇴근할 때 팝업으로 확인 · 읽음 ${all.length - no.length}/${all.length}${no.length ? ` (${esc(no.map(s => s.name).join(', '))} 안 읽음)` : ''}</small>`;
 }
 function ruleForm(){
   const f = S.ruleForm;
   return `<div class="binline" id="ruleForm"><b>${f.id ? '규정 고치기' : '새 규정'}</b>
     <label class="f" for="rfKo">규정 문구<input type="text" id="rfKo" value="${esc(f.ko)}" maxlength="80" placeholder="예) 근무 중 휴대폰은 휴게 시간에만 봐요"></label>
     <label class="f" for="rfSub">작은 설명 (선택)<input type="text" id="rfSub" value="${esc(f.sub)}" maxlength="100" placeholder="예) 급한 연락은 사장님께 먼저 말해 주세요"></label>
-    <label class="check"><input type="checkbox" id="rfPush" ${f.push !== false ? 'checked' : ''}> <span>🔔 저장하면 직원 <b>휴대폰에 알림</b>도 보내기</span></label>
+    <label class="check"><input type="checkbox" id="rfPush" ${f.push !== false ? 'checked' : ''}> <span>🔔 직원에게 <b>새 소식으로 알리기</b> — 휴대폰 알림 + 출퇴근 도장 전에 팝업으로 확인 (오타만 고칠 때는 끄세요)</span></label>
     <div class="row"><button class="btn pri" data-act="bdRuleSave" ${S.trBusy ? 'disabled' : ''}>${S.trBusy === 'rule' ? '번역하고 저장하는 중…' : '저장'}</button><button class="btn" data-act="bdRuleCancel">취소</button></div>
     <p class="hint" style="margin:0">저장하면 베트남어로 자동 번역해서 함께 보여요.</p></div>`;
 }
@@ -4591,7 +4620,7 @@ function boardView(){
   const builtRows = RULE_KEYS.filter(([k]) => built[k]).map(([k, label]) => { const on = !off.includes(k);
     return `<li class="brow ${on ? '' : 'off'}">${bSwitch('bdRuleBuilt', on, `${label} ${on ? '끄기' : '켜기'}`, k)}<div class="bmain"><div class="btop"><b>${built[k][1].replace(/<(?!\/?b>)[^>]+>/g, '')}</b><span class="chip faint" title="직원·설정의 지각 규칙 숫자로 자동으로 써져요">자동</span></div></div></li>`; }).join('');
   const customRows = custom.map(x => { const on = x.on !== false, del = S.confirmRDel === x.id;
-    return `<li class="brow ${on ? '' : 'off'}">${bSwitch('bdRuleItem', on, `${x.ko} ${on ? '끄기' : '켜기'}`, x.id)}<div class="bmain"><div class="btop"><b>${esc(x.ko)}</b>${x.vi ? '<span class="chip faint" title="베트남어 번역 있음">VN</span>' : ''}</div>${x.sub ? `<small>${esc(x.sub)}</small>` : ''}</div>
+    return `<li class="brow ${on ? '' : 'off'}">${bSwitch('bdRuleItem', on, `${x.ko} ${on ? '끄기' : '켜기'}`, x.id)}<div class="bmain"><div class="btop"><b>${esc(x.ko)}</b>${x.vi ? '<span class="chip faint" title="베트남어 번역 있음">VN</span>' : ''}</div>${x.sub ? `<small>${esc(x.sub)}</small>` : ''}${on && rc.on ? ruleSeenText(x) : ''}</div>
       <div class="bacts">${del ? `<span class="small">지울까요?</span><button class="btn danger sm" data-act="bdRuleDel" data-id="${esc(x.id)}">지우기</button><button class="btn sm" data-act="bdRuleDelNo">취소</button>`
         : `<button class="btn sm" data-act="bdRuleEdit" data-id="${esc(x.id)}">고치기</button><button class="btn sm" data-act="bdRuleDelAsk" data-id="${esc(x.id)}">지우기</button>`}</div></li>`; }).join('');
   const nOn = boardOn('notices'), tOn = boardOn('tasks');
@@ -4605,12 +4634,12 @@ function boardView(){
       ${S.ruleForm ? ruleForm() : '<button class="badd" data-act="bdRuleNew">+ 규정 추가</button>'}
     </section>
     <section class="bsec ${nOn ? '' : 'off'}">
-      ${boardHead(2, '공지', '📌 고정한 공지는 첫 화면에 늘 보이고, 고정하지 않은 공지는 직원이 출근할 때 한 번 팝업으로 확인받아요.', 'bdNotices', nOn, notices.length)}
+      ${boardHead(2, '공지', '새 공지는 직원이 출퇴근 도장을 찍기 전에 팝업으로 한 번 확인받아요. 📌 고정하면 첫 화면에도 늘 보여요.', 'bdNotices', nOn, notices.length)}
       ${notices.length ? `<ul class="blist">${notices.map(boardRow).join('')}</ul>` : '<p class="bempty">아직 공지가 없어요.</p>'}
       <button class="badd" data-act="trNew" data-v="notice">+ 공지 추가</button>
     </section>
     <section class="bsec ${tOn ? '' : 'off'}">
-      ${boardHead(3, '지시 사항', '담당 직원 휴대폰 ‘오늘 할 일’에 뜨고 사진으로 보고받아요. 태블릿에는 오늘 할 지시가 보여요.', 'bdTasks', tOn, tasks.length)}
+      ${boardHead(3, '지시 사항', '담당 직원 휴대폰 ‘오늘 할 일’에 뜨고 사진으로 보고받아요. 새 지시는 출퇴근 도장 전에 팝업으로도 확인받아요. 태블릿에는 오늘 할 지시가 보여요.', 'bdTasks', tOn, tasks.length)}
       ${tasks.length ? `<ul class="blist">${tasks.map(boardRow).join('')}</ul>` : '<p class="bempty">아직 지시가 없어요.</p>'}
       <button class="badd" data-act="trNew" data-v="task">+ 지시 추가</button>
       ${tOn ? '' : '<p class="hint" style="margin:0">칸을 꺼도 직원 휴대폰의 사진 보고는 그대로예요. 지시를 멈추려면 항목 앞 스위치를 끄세요.</p>'}
@@ -4638,7 +4667,7 @@ const BOARD_ACT = {
   async bdNotices(){ const b = cfg().board; await saveBoardCfg({ board:{ ...b, notices: b.notices === false } }); toast(`공지 칸을 ${b.notices === false ? '켰어요' : '껐어요'}`, '', 'ok'); render(true); },
   async bdTasks(){ const b = cfg().board; await saveBoardCfg({ board:{ ...b, tasks: b.tasks === false } }); toast(`지시 사항 칸을 ${b.tasks === false ? '켰어요' : '껐어요'}`, '', 'ok'); render(true); },
   async bdRuleBuilt(d){ const r = cfg().rules, off = r.off || []; await saveBoardCfg({ rules:{ ...r, off: off.includes(d.id) ? off.filter(k => k !== d.id) : [...off, d.id] } }); render(true); },
-  async bdRuleItem(d){ const r = cfg().rules; await saveBoardCfg({ rules:{ ...r, items:(r.items || []).map(x => x.id === d.id ? { ...x, on: x.on === false } : x) } }); render(true); },
+  async bdRuleItem(d){ const r = cfg().rules; await saveBoardCfg({ rules:{ ...r, items:(r.items || []).map(x => x.id === d.id ? { ...x, on: x.on === false, ...(x.on === false ? { at:Date.now() } : {}) } : x) } }); render(true); },   // 다시 켠 규정도 새 소식 (v67)
   bdRuleNew(){ S.ruleForm = { ko:'', sub:'' }; S.editing = 'rule'; render(true); $('#rfKo')?.focus?.(); },
   bdRuleEdit(d){ const x = (cfg().rules.items || []).find(y => y.id === d.id); if (!x) return; S.ruleForm = { id:x.id, ko:x.ko, sub:x.sub || '' }; S.editing = 'rule'; render(true); $('#rfKo')?.focus?.(); },
   bdRuleCancel(){ S.ruleForm = null; S.editing = null; render(true); },
@@ -4651,7 +4680,8 @@ const BOARD_ACT = {
     S.trBusy = false;
     const r = cfg().rules, items = [...(r.items || [])], old = items.find(x => x.id === f.id);
     const item = { ...(old || { id:'r' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), on:true }), ko:f.ko, sub:f.sub, vi: tr ? tr[0] : '', subVi: tr && f.sub ? tr[1] : '' }, ring = f.push !== false && r.on && item.on !== false;
-    if (ring) Object.assign(item, { pushAt:Date.now(), pushEdit:!!old });
+    if (f.push !== false) item.at = Date.now();   // 출퇴근 전 팝업으로 확인받을 새 규정 (v67)
+    if (ring) Object.assign(item, { pushAt:item.at, pushEdit:!!old });
     await saveBoardCfg({ rules:{ ...r, items: old ? items.map(x => x.id === f.id ? item : x) : [...items, item] } });
     S.ruleForm = null; S.editing = null; if (ring) msgKick();
     toast(old ? '규정을 고쳤어요' : '규정을 더했어요', (tr ? '베트남어 번역도 함께 보여요' : '번역을 못 해서 한국어만 보여요') + (ring ? ` · ${newsTo(activeStaff())}` : ''), tr ? 'ok' : 'warn'); render(true);
@@ -4686,16 +4716,19 @@ function noticeCard(t, st){
     <footer>${t.kind === 'task' ? `<span class="chip amber">${BI(esc(`📷 ${repeatText(t)}${t.due ? ` ${t.due}까지` : ''} 휴대폰으로 사진 보고`), esc(`📷 ${repeatVi(t)}${t.due ? ` trước ${t.due}` : ''} báo cáo ảnh bằng điện thoại`))}</span>` : ''}${st ? (isRead(t, st) ? `<span class="chip ok" style="margin-left:auto">${TV('읽음')}</span>` : `<button class="btn okb" data-act="trReadOne" data-id="${esc(t.id)}" style="margin-left:auto">${T('확인했어요')}</button>`) : `<span style="margin-left:auto">${TV('읽음')} ${read}/${list.length}</span>`}</footer>
   </article>`;
 }
-// 이름을 누르면(휴대폰은 [출근]을 누르면) 안 읽은 지시·공지가 팝업으로 한 건씩 → [읽고 확인했어요] (v44)
+// 이름을 누르면(휴대폰은 [출근]·[퇴근]을 누르면) 새 근무 규정·지시·공지가 팝업으로 한 건씩 → [읽고 확인했어요] (v44, 규정·퇴근은 v67)
+// [출근하기]·[퇴근하기]를 누르는 순간에도 한 번 더 봄: 그사이 새로 올라온 게 있으면 팝업 먼저, 다 확인하면 도장으로 이어짐 (v67)
 // 읽음 기록은 본인 번호가 맞았을 때 저장 (다른 사람이 대신 누르는 것 막기). 마스터 번호로 들어가면 저장 안 함
-const preNoticeList = st => unreadFor(st).filter(t => !(S.kiosk.preOk || []).includes(t.id));
+const preNoticeList = st => newsFor(st).filter(t => !(S.kiosk.preOk || []).includes(t.id));
 function preNoticePopup(st){
   const k = S.kiosk, left = preNoticeList(st), done = (k.preOk || []).length, t = left[0];
   if (!t) return '';
   return `<div class="npop" role="dialog" aria-modal="true" aria-label="${esc(st.name)}"><div class="npop-card">
-    <div class="npop-head"><b>${T('📢 {name}님, 새 지시·공지를 먼저 읽어 주세요', { name:st.name })}</b><span class="chip faint">${done + 1}/${done + left.length}</span></div>
-    <article class="ncard"><div class="row">${kindChip(t)}</div><h3>${taskTitle(t)}</h3>${t.body || t.bodyVi ? `<p>${taskBody(t)}</p>` : ''}
-      ${(t.refPhotos || []).map((p, i) => trImg(p, `참고 사진 ${i + 1}`, 'ref')).join('')}${awardReactBox(t, st)}</article>
+    <div class="npop-head"><b>${T('📢 {name}님, 새 소식을 먼저 확인해 주세요', { name:st.name })}</b><span class="chip faint">${done + 1}/${done + left.length}</span></div>
+    <p class="hint npop-why">${T('모두 확인해야 출퇴근 도장을 찍을 수 있어요.')}</p>
+    ${t.kind === 'rules' ? `<article class="ncard"><div class="row"><span class="chip amber">${TV('근무 규정')}</span></div><h3>${T('근무 규정이 새로 바뀌었어요')}</h3>
+      <ul class="npop-rules">${t.lines.map(x => `<li><b>${BI(esc(x.ko), esc(x.vi))}</b>${x.sub ? `<div class="small muted">${BI(esc(x.sub), esc(x.subVi))}</div>` : ''}</li>`).join('')}</ul></article>` : `<article class="ncard"><div class="row">${kindChip(t)}</div><h3>${taskTitle(t)}</h3>${t.body || t.bodyVi ? `<p>${taskBody(t)}</p>` : ''}
+      ${(t.refPhotos || []).map((p, i) => trImg(p, `참고 사진 ${i + 1}`, 'ref')).join('')}${awardReactBox(t, st)}</article>`}
     <button class="bigbtn" data-act="preOk" data-id="${esc(t.id)}">✅ ${T('읽고 확인했어요')}</button>
     <button class="linkbtn" data-act="kCancel">${T('나중에 (처음으로)')}</button></div></div>`;
 }
@@ -4705,8 +4738,16 @@ function preAdvance(st){   // 팝업을 다 읽었으면 다음 단계: 번호 �
   k.afterNotice = null; k.at = Date.now();
   if (nx === 'pin'){ k.step = 'pin'; return 'pin'; }
   preReadSave(st);   // 번호 없는 직원·휴대폰(이미 본인 확인됨)은 바로 읽음 저장
-  if (nx === 'phonein'){ k.step = 'list'; return 'phonein'; }
+  if (nx === 'phonein' || nx === 'phoneout'){ k.step = 'list'; return nx; }
+  if (nx === 'in' || nx === 'out'){ k.step = 'action'; return nx; }   // 도장 단추를 눌렀다가 온 것 → 바로 도장으로 (v67)
   k.step = 'action'; return 'action';
+}
+const preGo = nx => nx === 'phonein' || nx === 'phoneout' ? phoneStart(nx.slice(5), true) : nx === 'in' ? ACT.kIn() : nx === 'out' ? ACT.kOut() : null;
+function preStamp(kind){   // 도장 찍기 직전: 아직 확인 안 한 새 소식이 있으면 팝업 먼저 (사장님 마스터 번호는 그냥 통과)
+  const k = S.kiosk, st = staffById(k.staffId);
+  if (!st || k.master || k.busy || !newsFor(st).length) return false;
+  Object.assign(k, { step:'prenotice', afterNotice:kind, preOk:[], at:Date.now() });
+  render(true); scrollTo(0, 0); return true;
 }
 function trCards(st, list, act){
   return `<div class="pcards">${list.map(t => { const x = trStatus(t, st, todayStr()), [cls, label] = TR_STATUS[x.s];
@@ -4832,8 +4873,8 @@ function phoneStart(kind, noticed){
   const me = staffById(S.phone.staffId);
   if (S.mode !== 'phone' || !phoneCanPunch(me)) return;
   resetKiosk();
-  if (kind === 'in' && !noticed && unreadFor(me).length){   // 출근 전에 안 읽은 지시·공지 팝업 (v44)
-    Object.assign(S.kiosk, { staffId:me.id, step:'prenotice', afterNotice:'phonein', preOk:[], at:Date.now() });
+  if (!noticed && newsFor(me).length){   // 출근·퇴근 전에 새 규정·지시·공지 팝업 (v44, 퇴근은 v67)
+    Object.assign(S.kiosk, { staffId:me.id, step:'prenotice', afterNotice:'phone' + kind, preOk:[], at:Date.now() });
     render(true); scrollTo(0, 0); return;
   }
   Object.assign(S.kiosk, { staffId:me.id, step:'action', at:Date.now() });
@@ -4929,7 +4970,7 @@ const TRACT = {
     const k = S.kiosk, st = staffById(k.staffId); if (!st) return;
     if (!(k.preOk || []).includes(d.id)) k.preOk = [...(k.preOk || []), d.id];
     k.at = Date.now();
-    if (!preNoticeList(st).length && preAdvance(st) === 'phonein') return phoneStart('in', true);
+    if (!preNoticeList(st).length){ const p = preGo(preAdvance(st)); if (p) return p; }
     render(true); scrollTo(0, 0);
   },
   kNext(){ const k = S.kiosk, st = staffById(k.staffId), nx = kNextStep(st); if (nx){ k.step = nx; k.at = Date.now(); render(true); } else { resetKiosk(); render(true); } },
@@ -6183,6 +6224,7 @@ function ckMineRows(st, mine, me){   // 사장님이 사진을 요청한 일 먼
   return `${cam.length ? `<div class="ckcam"><b>📷 ${BI(`사진 보낼 일 ${cam.length}개`, `Cần gửi ảnh: ${cam.length} việc`)}</b>${rows(cam)}</div>` : ''}
     ${rest.length ? `${rest.some(i => !st.done(i)) ? `<p class="small ckhint">${BI('한 일을 하나씩 눌러서 체크하세요', 'Làm xong việc nào, bấm vào việc đó để đánh dấu')}</p>` : ''}${rows(rest)}` : ''}`;
 }
+const ckTurnOn = ds => ckCore().planFor(S.ck.rot, ds)?.on !== false;   // 청소 순번 스위치 (꺼짐 = 직원에게 순번·구역을 안 보여 줌)
 function ckCard(st, me){
   const C = ckCore(), mine = ckMine(st, me.id), left = mine.filter(i => !st.done(i)), here = ckHere(me.id, st.ds), all = st.n === st.total;
   const fold = S.ck.fold[st.checkId] ?? all, free = st.day.items.filter(st.free), mins = left.reduce((t, i) => t + (+i.min || 0), 0);
@@ -6194,7 +6236,7 @@ function ckCard(st, me){
     <button class="ckhead" data-act="ckFold" data-ck="${esc(st.checkId)}" aria-expanded="${!fold}"><b>${all ? BI(`✅ ${esc(st.day.name)} 완료`, `✅ Đã xong: ${esc(st.day.nameVi || st.day.name)}`) : ckName(st.day)}</b><span class="mono">${st.n}/${st.total}</span><i>${fold ? '▾' : '▴'}</i></button>
     <div class="ckbar"><i style="width:${Math.round(st.n / st.total * 100)}%"></i></div>
     ${fold ? '' : `
-    ${role ? `<p class="small" style="margin:0">${role.fixed ? `<span class="chip blue">${ckZone(role)}</span>` : `<span class="chip blue">${TV('구역 {k}', { k:role.key })}</span> ${ckRole(st.day, role.key)}`}</p>` : ''}
+    ${role && (role.fixed || ckTurnOn(st.ds)) ? `<p class="small" style="margin:0">${role.fixed ? `<span class="chip blue">${ckZone(role)}</span>` : `<span class="chip blue">${TV('구역 {k}', { k:role.key })}</span> ${ckRole(st.day, role.key)}`}</p>` : ''}
     ${!here && role ? `<div class="quote">${T('오늘은 근무가 없는 날이라 내 일이 다른 직원에게 보여요.')}</div>` : ''}
     ${mine.length ? `<h4>${T('내 할 일')} <small>${left.length ? LV(`${left.length}개 남음 · 약 ${mins}분`, `còn ${left.length} việc · ~${mins} phút`) : TV('모두 했어요 👏')}</small></h4>${ckMineRows(st, mine, me)}` : ''}
     ${free.length ? `<h4>${T('담당 없음')} <small>${LV(`${free.length}개`, `${free.length} việc`)}</small></h4><div class="ckrows">${free.map(i => `<div class="ckrow none"><span class="cktxt">${taskTitle(i)}</span><span class="ckside"><small>${ckMin(i.min)}</small>${here ? `<button class="btn okb sm" data-act="ckClaim" data-ck="${esc(st.checkId)}" data-id="${esc(i.id)}" ${S.ck.busy[ckKey(st.checkId, st.ds, i.id)] ? 'disabled' : ''}>${TV('제가 할게요')}</button>` : ''}</span></div>`).join('')}</div>` : ''}
@@ -6211,11 +6253,11 @@ function ckStaffHtml(me){
   if (!ckLoaded(ds)) return `<p class="small muted">${T('체크리스트를 불러오는 중이에요…')}</p>`;
   const sts = ckDayStates(ds); if (!sts.length) return '';
   const L = S.ck.lists[0], keys = (L?.roles || []).map(r => r.key), z = d => { const k = C.zoneOf(S.ck.rot, d, keys, me.id); return k ? `<b>${k}</b> ${ckRole(L, k)}` : ''; };
-  const z0 = z(ds), nx = C.addDays(C.monOf(ds), 7), z1 = z(nx), turn = C.planFor(S.ck.rot, nx)?.on !== false || z1 !== z0;   // 순번을 껐으면 '다음 주'는 같으니 안 보여 줌
+  const z0 = z(ds), nx = C.addDays(C.monOf(ds), 7), z1 = z(nx), turn = ckTurnOn(ds);   // 순번을 끄면 직원 화면에는 구역·다음 주를 아예 안 보여 줌 (v67)
   return `<section class="ck">
     ${ckAsks(me).map(({ st, r }) => `<div class="shbox hot"><b>${CK_KIND[r.kind][0]} ${BI(`${esc(shName(r.from))}님이 일을 바꾸자고 해요`, `${esc(shName(r.from))} muốn đổi việc với bạn`)}</b><span class="small muted">${ckName(st.day)}</span>${ckReqText(st, r, me)}
       <div class="row"><button class="btn okb big" data-act="ckAns" data-v="yes" data-ck="${esc(st.checkId)}" data-id="${esc(r.id)}">👍 ${T('좋아요')}</button><button class="btn big" data-act="ckAns" data-v="no" data-ck="${esc(st.checkId)}" data-id="${esc(r.id)}">${T('안 할래요')}</button></div></div>`).join('')}
-    ${z0 || z1 ? `<div class="ckzone"><div><small>${TV('이번 주 내 구역')}</small>${z0 || '–'}</div>${turn ? `<div><small>${TV('다음 주 내 구역')}</small>${z1 || '–'}</div>` : ''}</div>` : ''}
+    ${turn && (z0 || z1) ? `<div class="ckzone"><div><small>${TV('이번 주 내 구역')}</small>${z0 || '–'}</div><div><small>${TV('다음 주 내 구역')}</small>${z1 || '–'}</div></div>` : ''}
     ${sts.map(st => ckCard(st, me)).join('')}
   </section>`;
 }
@@ -6347,7 +6389,7 @@ function ckRotDraft(){   // 입력 중인 순번 → plan (from: 쓰기 시작�
   let from = f.when === 'now' ? mon : C.addDays(mon, 7); if (f.on && start > from) from = start;
   return { from, start:f.on ? start : from, order:[...f.order], on:!!f.on };
 }
-const ckTurnSw = on => `<span class="cksw">🔁 청소 순번 매주 돌리기 ${bSwitch('ckTurnTgl', on, '청소 순번 매주 돌리기')} <small>${on ? '켜짐' : '꺼짐'}</small></span>`;
+const ckTurnSw = on => `<span class="cksw">🔁 청소 순번 매주 돌리기 ${bSwitch('ckTurnTgl', on, '청소 순번 매주 돌리기')} <small>${on ? '켜짐' : '꺼짐 · 직원 화면에도 안 보여요'}</small></span>`;
 function ckRotPanel(){
   const C = ckCore(), L = S.ck.lists[0]; if (!L) return '';
   const keys = L.roles.map(r => r.key), edit = S.editing === 'ckrot' && S.ck.rotForm, f = S.ck.rotForm, rot = edit ? C.addPlan(S.ck.rot, ckRotDraft()) : S.ck.rot;
@@ -6550,7 +6592,7 @@ const CKACT = {
     const C = ckCore(), on = C.planFor(S.ck.rot, ckNow())?.on === false;
     if (S.editing === 'ckrot'){ toast('고치던 순번을 먼저 저장하거나 취소해 주세요', '', 'warn'); return; }
     const next = C.setTurn(S.ck.rot, ckNow(), on); if (!next) return; const { id, ...rot } = next;
-    return ckLock('turn', async () => { await write(() => S.db.doc('checklists/rotation').set(rot)); toast(on ? '청소 순번을 켰어요' : '청소 순번을 껐어요', on ? '이번 주는 그대로, 다음 월요일부터 한 구역씩 옮겨요.' : '지금 담당 그대로 고정돼요.', 'ok'); });
+    return ckLock('turn', async () => { await write(() => S.db.doc('checklists/rotation').set(rot)); toast(on ? '청소 순번을 켰어요' : '청소 순번을 껐어요', on ? '이번 주는 그대로, 다음 월요일부터 한 구역씩 옮겨요.' : '직원 화면에서 구역·순번이 안 보여요. 할 일은 지금 담당 그대로예요.', 'ok'); });
   },
   async ckAsk(d){   // 사진 부탁하기 · 취소. 이미 누르기만으로 끝낸 일이면 다시 할 일로 돌아가 사진을 받음
     const v = S.ck.view, on = !!d.v; if (!v || v.ds !== ckNow() || S.ck.busy.ask) return;
@@ -7771,16 +7813,17 @@ const ACT = {
   toPhone(){ store.set('device', 'phone'); ACT.toKiosk(); },
   toTablet(){ if (isPhoneAcct()) return; store.set('device', 'kiosk'); ACT.toKiosk(); },
   sound(){ initAudio(); S.sound = !S.sound; store.set('sound', S.sound ? '1' : '0'); if (S.sound){ beep('ok'); toast('소리 알림을 켰어요', '이 화면을 열어 두면 출퇴근·지각 때 소리가 나요.', 'ok'); } render(true); },
-  kPick(d){   // 이름 누름 → (안 읽은 지시·공지가 있으면 팝업 먼저, v44) → 번호
-    const st = staffById(d.id), after = st && st.pin ? 'pin' : 'action', un = st ? unreadFor(st).length : 0;
+  kPick(d){   // 이름 누름 → (새 규정·지시·공지가 있으면 팝업 먼저, v44·v67) → 번호
+    const st = staffById(d.id), after = st && st.pin ? 'pin' : 'action', un = st ? newsFor(st).length : 0;
     Object.assign(S.kiosk, { staffId:d.id, pin:'', err:'', step: un ? 'prenotice' : after, afterNotice: un ? after : null, preOk:[], at:Date.now() });
     requestWake(); render(true);
   },
   kCancel(){ resetKiosk(); render(true); },
   pad(d){ padPress(d.ctx, d.v); },
-  async kIn(){ if (cfg().photo.on) kPhoto('in'); else await kioskPunch('in'); },
+  async kIn(){ if (preStamp('in')) return; if (cfg().photo.on) kPhoto('in'); else await kioskPunch('in'); },
   async kOut(){   // 오늘 안 보낸 업무 보고가 있으면 먼저 안내 (퇴근을 막지는 않음)
     const k = S.kiosk, st = staffById(k.staffId);
+    if (preStamp('out')) return;
     if (st && openPunch(st) && unsentFor(st).length){ k.step = 'outwarn'; k.at = Date.now(); render(true); return; }
     return ACT.kOutGo();
   },

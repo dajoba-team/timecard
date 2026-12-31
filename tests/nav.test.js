@@ -30,7 +30,8 @@ const has = () => view.innerHTML.includes('data-act="navBack"') && view.innerHTM
   ACT.kPick({ id:A.id }); for (const d of String(A.pin)) padPress('staff', d);
   assert.strictEqual(S.kiosk.step, 'action'); assert.ok(has());
   global.navigator = { mediaDevices:null };
-  await ACT.kIn(); assert.strictEqual(S.kiosk.step, 'photo', '사진 단계');
+  await ACT.kIn(); assert.strictEqual(S.kiosk.step, 'prenotice', '안 읽은 지시가 있으면 도장보다 팝업 먼저 (v67)');
+  await ACT.preOk({ id:'t1' }); assert.strictEqual(S.kiosk.step, 'photo', '사진 단계');
   assert.ok(has(), '사진 화면에도');
   ACT.navBack(); assert.strictEqual(S.kiosk.step, 'action', '사진 → 뒤로 = 출근 단추');
   ACT.navHome(); assert.strictEqual(S.kiosk.step, 'list', '처음으로');

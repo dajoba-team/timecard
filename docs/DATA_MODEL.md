@@ -37,7 +37,7 @@
 | `status/alert` | 마지막 슬랙 알림 결과 `{ at, ok, kind(test/notyet), text, err }` (서버가 씀) |
 | `months/{YYYY-MM}/alerts/{staffId}_{YYYY-MM-DD}` | 슬랙 미출근 알림 중복 방지 표시 (서버가 씀, 직원·날짜당 1개) |
 | `tasks/{taskId}` | 업무 지시·공지 (아래 표, v19) |
-| `task_reads/{taskId}_{staffId}` | 공지 읽음 `{ taskId, staffId, at, where('tablet'/'phone') }` |
+| `task_reads/{taskId}_{staffId}` | 공지 읽음 `{ taskId, staffId, at, where('tablet'/'phone') }`. 근무 규정은 직원마다 `rules_{staffId}` 하나 `{ …, seen }` — `seen`보다 뒤에 바뀐 규정(`rules.items[].at`, 예전 것은 `pushAt` · `rules.news.at`)이 출퇴근 도장 전 팝업으로 뜸 (v67) |
 | `months/{YYYY-MM}/task_reports/{taskId}_{staffId}_{YYYY-MM-DD}` | 업무 사진 보고 (아래 표, 직원·업무·날짜당 1개) |
 | `checklists/{opening\|lunch\|evening}` | 오픈·점심 체크리스트 기본 분장 (v63) `{ name, nameVi, sort, active, days:[요일], plan, roles:[{ key, label, labelVi, fixed?, sid? }], items:[{ id, role, order, min, title, titleVi, photo, off, season?, rule? }] }`. `days` 빈 배열 = 매일. `rand` 사진 랜덤 뽑기 켬(없으면 꺼짐, v66), `per` 켰을 때 한 사람당 사진 수(없으면 2, 99 전부). 할 일마다 `area·areaVi` 구분, `no` 표 줄 순서, `sid` 계속 맡는 사람, `must` 매일 사진, `photo:false` 안 받음, `once` 그날만. `plan` 분장 판(2 = 직원들이 정한 분장, 없으면 화면에 [반영하기]), `fixed`·`sid`는 순번과 상관없이 맡는 사람(저녁). 목록을 더 만들 수 있는 모양 (마감 체크리스트 등) |
 | `checklists/rotation` | 청소 순번 `{ plans:[{ from:월요일, start:1주차 월요일, order:[직원 id 3], on }] }`. 아래 설명 |
