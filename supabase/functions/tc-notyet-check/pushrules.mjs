@@ -7,7 +7,7 @@
 //   2. 출근 전 알림: 지각이 1회 이상 쌓인 직원에게 정해진 출근 시각 N분 전 (기본 60분)
 // 지각이 없는 직원에게는 아무것도 안 보냄. resetOn이 지났으면(한 달 지각 없음) 0회로 봄
 
-import { kstDate, kstAt, schedFor } from "./rules.mjs";
+import { kstDate, kstAt, schedFor, assignees } from "./rules.mjs";
 
 export const PUSH_DEFAULT = { on: true, pre: true, before: 60 };
 const LATE_DEFAULT = { since: "2026-12-01", limit: 3 };   // 앱 DEFAULT_CONFIG.lateRule과 같게
@@ -80,4 +80,41 @@ export function pushPayload(ev, config = {}) {
     body: `Đã đến mức cho nghỉ việc theo quy định. Hãy nói chuyện với chủ quán.\n규정상 퇴사 처리 기준에 닿았어요. 사장님과 꼭 이야기해 주세요.`,
     strong: true, tag: "tc-warn", url: "/",
   };
+}
+
+// ===== 새 공지 · 지시 · 근무 규정 (v65) =====
+// 사장님 화면이 저장할 때 남긴 pushAt(알리기로 한 시각)만 봄 → 예전 것이나 '알리지 않고 고침'은 안 보냄. 최근 1시간 것만, 같은 알림은 직원마다 한 번
+//   tasks/{id}.pushAt (고쳐서 다시 올리면 새 시각) · config.rules.items[].pushAt · config.rules.news { at, ko, vi } (지각 규칙 숫자를 바꿈)
+//   checklists/{목록}.items[] { once, pushAt, pushTo:[직원] } (📣 오늘만 지시하기)
+export const NEWS_WINDOW = 60 * 60000;
+export function newsEvents({ config = {}, tasks = {}, checklists = {}, staff = [], now }) {
+  const ds = kstDate(now), out = [], live = staff.filter(s => s.active !== false).map(s => s.id), on = new Set(live);
+  const fresh = at => +at > 0 && +at <= now + 60000 && now - at <= NEWS_WINDOW;
+  const add = (kind, id, at, sids, x) => { const to = [...new Set(sids)].filter(s => on.has(s)); if (to.length) out.push({ kind, id, at: +at, sids: to, key: `pn_${id}_${at}`, ...x }); };
+  for (const [id, t] of Object.entries(tasks)) {
+    if (!t || t.active === false || !fresh(t.pushAt)) continue;
+    add(t.kind === "notice" ? "notice" : "task", id, t.pushAt, assignees(t, staff).map(s => s.id),
+      { edited: +t.repostAt === +t.pushAt, ko: t.title, vi: t.titleVi, subKo: t.body, subVi: t.bodyVi, due: t.kind === "notice" ? "" : t.due || "" });
+  }
+  const R = config.rules || {};
+  if (R.on !== false) {
+    for (const x of R.items || []) if (x && x.ko && x.on !== false && fresh(x.pushAt)) add("rule", x.id, x.pushAt, live, { edited: !!x.pushEdit, ko: x.ko, vi: x.vi, subKo: x.sub, subVi: x.subVi });
+    if (R.news && R.news.ko && fresh(R.news.at)) add("rule", "auto", R.news.at, live, { edited: true, ko: R.news.ko, vi: R.news.vi });
+  }
+  for (const l of Object.values(checklists)) for (const i of (l && l.items) || [])
+    if (i && i.once === ds && !i.off && fresh(i.pushAt)) add("today", i.id, i.pushAt, i.pushTo || [], { ko: i.title, vi: i.titleVi });
+  return out.sort((a, b) => a.at - b.at);
+}
+const NEWS_HEAD = {
+  notice: ["📢 Thông báo mới · 새 공지", "📢 Thông báo đã thay đổi · 공지가 바뀌었어요"],
+  task: ["📌 Việc mới · 새 지시", "📌 Việc đã thay đổi · 지시가 바뀌었어요"],
+  rule: ["📋 Quy định mới · 새 근무 규정", "📋 Quy định thay đổi · 근무 규정이 바뀌었어요"],
+  today: ["📌 Việc hôm nay · 오늘 할 일", "📌 Việc hôm nay · 오늘 할 일"],
+};
+const short = (s, n) => { s = String(s || "").replace(/\s+/g, " ").trim(); return s.length > n ? s.slice(0, n) + "…" : s; };
+export function newsPayload(ev) {
+  const line = (title, sub, due) => short(title, 80) + (due ? ` (${due})` : "") + (sub ? ` — ${short(sub, 90)}` : "");
+  const ko = line(ev.ko, ev.subKo, ev.due && `${ev.due}까지`), vi = ev.vi ? line(ev.vi, ev.subVi || "", ev.due && `trước ${ev.due}`) : "";
+  return { title: NEWS_HEAD[ev.kind][ev.edited ? 1 : 0], body: vi && vi !== ko ? `${vi}\n${ko}` : ko, strong: ev.kind === "task" || ev.kind === "today",
+    tag: `tc-news-${ev.id}`, url: `/#news=${ev.kind === "rule" ? "rules" : ev.kind === "today" ? "check" : encodeURIComponent(ev.id)}` };
 }
