@@ -514,7 +514,8 @@ table.t{width:100%;border-collapse:collapse;font-size:14px}
 /* 근무표·근무 바꾸기·휴무 신청 (v47) */
 .shpanel{text-align:left;display:grid;gap:12px;min-width:0;max-width:100%}
 .shpanel>*,.shweek,.shgrid-wrap{min-width:0;max-width:100%}
-.kpanel.shpanel{max-width:980px}
+.kpanel.shpanel{max-width:1100px;padding:16px 18px}
+.kpanel.shpanel>h2{font-size:19px;margin:0}.kpanel.shpanel>h2 .kosub{display:inline;margin-left:8px}
 .shgrid-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
 .shgrid{border-collapse:separate;border-spacing:3px;width:100%;min-width:620px;font-size:13px}
 .shgrid th,.shgrid td{padding:6px 4px;text-align:center;vertical-align:middle;border-radius:8px;position:relative}
@@ -546,7 +547,6 @@ table.t{width:100%;border-collapse:collapse;font-size:14px}
 .shcalhead{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .shcalhead .nav{margin:0}
 .shcalhead .btn,.shcalhead .seg button{white-space:nowrap}
-.kschedbtn{display:flex;justify-content:center;margin:14px 0 4px}
 .shmonth{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px}
 .shmh{text-align:center;font-size:12px;font-weight:700;color:var(--muted);padding:2px 0}
 .shmd{display:flex;flex-direction:column;align-items:stretch;gap:2px;min-height:86px;min-width:0;padding:4px;border:1px solid var(--line);border-radius:8px;background:var(--card);text-align:left;cursor:pointer;font:inherit;color:inherit;overflow:hidden}
@@ -814,14 +814,31 @@ body{font-size:15px;letter-spacing:-.005em;-webkit-font-smoothing:antialiased}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .pin .chip.red{background:#3A300F;color:#FBBF24}}
 
 /* --- 태블릿 첫 화면: 왼쪽 정보 + 오른쪽 이름 --- */
-.klayout{display:grid;gap:20px;max-width:1240px;margin:0 auto}
-.kside{display:grid;gap:12px;align-content:start;min-width:0}
-.kside .kclock{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px 16px 16px;box-shadow:0 1px 2px rgba(24,24,27,.04)}
-.kside .ktime{font-weight:700;letter-spacing:-.02em}
-.kside .pinboard{margin:0;max-width:none}
-.kside .teamgoal{margin:0}
+/* 태블릿 첫 화면 (v68): 시계 줄 → 규정·공지·지시 → 이름 단추 */
+.klayout{display:grid;gap:12px;max-width:1240px;margin:0 auto}
+.klayout>*{min-width:0}
+.ktop{display:flex;align-items:stretch;gap:12px;flex-wrap:wrap}
+.ktop .kclock{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:9px 18px;margin:0;max-width:none;text-align:left;box-shadow:0 1px 2px rgba(24,24,27,.04)}
+.ktop .ktime{font-size:38px;font-weight:700;letter-spacing:-.02em;line-height:1.1}
+.ktop .kdate{font-size:14px}
+.ktop .kclock.season{position:relative;overflow:hidden;padding-top:15px;padding-right:62px}
+.ktop .xlights{position:absolute;top:0;left:0;right:0;margin:0;max-width:none;height:11px;gap:12px;overflow:hidden}
+.ktop .xlights i{width:6px;height:9px}
+.ktop .xtree,.ktop .xfire{display:none}
+.ktop .xsnow{right:8px;bottom:4px;top:auto;width:46px}
+.ktop .xmsg{font-size:12px;margin-top:2px}
+.ktopmid{flex:1;min-width:220px;display:grid;gap:6px;align-content:center}
+.ktop .khint{margin:0;text-align:left;font-size:14px}
+.ktop .teamgoal{margin:0;padding:6px 12px;font-size:13px}
+.ksched{display:flex;align-items:center;gap:12px;padding:10px 20px;border:0;border-radius:14px;background:var(--stamp);color:#fff;font:inherit;text-align:left;cursor:pointer}
+.ksched i{font-style:normal;font-size:28px}
+.ksched b{display:block;font-size:19px}
+.ksched small{display:block;font-size:13px;opacity:.92}
+.ksched .kosub{color:inherit;opacity:.85}
+.klayout .pinboard{margin:0;max-width:none;gap:10px}
+.knext{grid-column:1/3;font-size:12px;color:var(--muted);margin-top:3px}
+.knext b{font-size:12px!important;font-weight:700!important;color:var(--ink)}
 .kmain{min-width:0}
-.kmain .khint{text-align:left;margin:2px 0 14px;font-size:14px}
 .kgroup + .kgroup{margin-top:18px}
 .kgh{font-size:13px;font-weight:700;color:var(--muted);letter-spacing:.02em;margin:0 0 8px;display:flex;align-items:center;gap:6px}
 .kgh small{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 6px;border-radius:999px;background:var(--soft);font-size:12px;color:var(--muted)}
@@ -829,32 +846,9 @@ body{font-size:15px;letter-spacing:-.005em;-webkit-font-smoothing:antialiased}
 .kname{border-radius:14px;min-height:104px;padding:14px 16px;box-shadow:0 1px 2px rgba(24,24,27,.04);transition:border-color .15s,box-shadow .15s}
 .kname:hover{border-color:var(--stamp);box-shadow:0 0 0 3px var(--stamp-soft)}
 .kname b{font-size:19px;font-weight:700;letter-spacing:-.01em}
-.kmain .kschedbtn{justify-content:flex-start;margin-top:18px}
 @media (min-width:1000px){
-  .klayout{grid-template-columns:minmax(300px,340px) 1fr;align-items:start;padding-top:8px}
-  .klayout.noside{grid-template-columns:minmax(260px,300px) 1fr}
-  .kside{position:sticky;top:76px;max-height:calc(100vh - 92px);overflow:auto;scrollbar-width:thin}
-  .kside .ktime{font-size:56px}
-  .kside .season .ktime{font-size:48px}
-  .kside .kdate{font-size:15px}
-  .kside .rulecard{padding:14px}
-  .kside .rulecard ul{grid-template-columns:1fr;gap:8px}
-  .kside .rulecard li{font-size:14px;padding:8px 10px}
-  .kside .rulehead{font-size:15px}
-  .kside .pin{padding:12px 14px}
-  .kside .pinhead b{font-size:15px}
-  .kside .pin p{font-size:14px}
-  .kmain .kgrid{grid-template-columns:repeat(auto-fill,minmax(180px,1fr))}
-  /* 시즌 장식은 왼쪽 시계 상자 안에 작게 */
-  .kside .kclock.season{max-width:none;margin:0;padding-top:20px;overflow:hidden}
-  .kside .xlights{max-width:100%;gap:10px;height:16px}
-  .kside .xlights i{width:8px;height:11px}
-  .kside .xtree,.kside .xfire{left:6px;width:58px;bottom:6px}
-  .kside .xsnow{right:6px;width:50px;bottom:6px}
-  .kside .xfire{font-size:28px}
-  .kside .xmsg{font-size:15px}
+  .kmain .kgrid{grid-template-columns:repeat(auto-fill,minmax(160px,1fr))}
 }
-@media (max-width:999px){ .kside .pinboard .rulecard ul{grid-template-columns:1fr} }
 
 /* --- 사장님 화면: 넓은 화면에서 왼쪽 메뉴 --- */
 .todo{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 18px 6px;margin-bottom:16px;box-shadow:0 1px 2px rgba(24,24,27,.04)}
@@ -914,7 +908,91 @@ body.phoneui .phone .ptabs .rdot{position:absolute;top:6px;right:calc(50% - 30px
 :root[data-theme="dark"] .knotice{background:#2A2410;border-color:#4A3F15}
 :root[data-theme="dark"] .knotice .pin{border-color:#4A3F15}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .knotice{background:#2A2410;border-color:#4A3F15}:root:not([data-theme="light"]) .knotice .pin{border-color:#4A3F15}}
-@media (min-width:1000px){ .kside .knotice,.kside .ktask{padding:14px} .kside .ktask li b{font-size:14px} }
+/* 가로 태블릿: 규정·공지·지시를 나란히, 이름 단추까지 한 화면에. 남는 높이만큼만 규정 칸이 커지고 넘치는 글은 칸 안에서 밀어 보기 */
+@media (min-width:900px) and (orientation:landscape){
+  body:not(.ownerui) .wrap:has(.klayout){max-width:1240px}
+  main:has(.klayout){padding-top:8px;padding-bottom:0}
+  body:has(.klayout){padding-bottom:0}
+  .ktop .kclock{display:grid;grid-template-columns:auto auto;align-items:center;column-gap:16px;padding-block:7px}
+  .ktop .ktime{grid-row:1;grid-column:1}
+  .ktop .kclock.season{padding-top:13px}
+  .ktop .xmsg{grid-column:1/3;margin-top:0}
+  .ktop .xmsg .kosub{display:inline;margin-left:6px}
+  .ksched{padding-block:6px}
+  .klayout{height:calc(100dvh - 96px);grid-template-rows:auto minmax(132px,max-content) auto;align-content:start;gap:10px}
+  .klayout:not(:has(.pinboard)){height:auto;grid-template-rows:auto}
+  .klayout .pinboard{display:flex;align-items:stretch;min-height:0}
+  .klayout .pinboard>*{flex:1 1 0;min-width:0;overflow:auto;scrollbar-width:thin;padding:10px 12px}
+  .klayout .pinboard>.rulecard{flex:3.7 1 0;padding-bottom:4px}
+  .klayout .rulehead .kosub{display:inline;margin-left:6px}
+  .klayout .rulehead{font-size:14px;margin-bottom:6px}
+  .klayout .rulecard ul{display:block;columns:3 190px;column-gap:8px}
+  .klayout .rulecard li{break-inside:avoid;margin-bottom:6px}
+  .klayout .rulecard li{font-size:13px;line-height:1.3;padding:5px 8px;gap:6px}
+  .klayout .rulecard .kosub{font-size:11.5px;line-height:1.3;margin-top:1px}
+  .klayout .rulecard .ri{font-size:15px;width:20px}
+  .klayout .rulecard .rs{font-size:12px;line-height:1.3;margin-top:1px}
+  .klayout .pinhead b,.klayout .ktask li b{font-size:14px}
+  .klayout .pin p,.klayout .ktask li p{font-size:13px;line-height:1.45}
+  .klayout .knotice .pin{padding-top:8px;margin-top:8px;gap:4px}
+  .klayout .knotice .rulehead + .pin{padding-top:0;margin-top:0}
+  .klayout .ktask li{padding:6px 0}
+  .klayout .kgroup{display:grid;grid-template-columns:52px minmax(0,1fr);gap:8px}
+  .klayout .kgroup:only-child{grid-template-columns:minmax(0,1fr)}
+  .klayout .kgroup+.kgroup{margin-top:8px}
+  .klayout .kgh{margin:0;flex-direction:column;justify-content:center;border-radius:12px;background:var(--soft);color:var(--ink);font-size:14px;text-align:center}
+  .klayout .kgh small{background:var(--card)}
+  .klayout .kgrid{gap:8px;grid-template-columns:repeat(auto-fill,minmax(max(128px,calc((100% - 40px)/6)),1fr))}
+  .klayout .kname{min-height:78px;padding:9px 12px;align-content:center;row-gap:0}
+  .klayout .kname em{margin-top:3px;font-size:12.5px}
+  .klayout .ebird{margin-top:2px;font-size:11.5px}
+  .klayout .kname b{font-size:18px}
+  .klayout .nbadge{position:absolute;top:-8px;right:-4px;margin:0;z-index:1;font-size:11px;padding:1px 8px}
+}
+@media (min-width:900px) and (max-width:1150px) and (orientation:landscape){ .klayout .kname{padding:8px 9px;column-gap:7px} .klayout .kname em{font-size:11.5px} .klayout .knext,.klayout .knext b{font-size:11px!important} .klayout .kgroup{grid-template-columns:44px minmax(0,1fr)} }
+/* 쉬운 근무표 (v68) */
+@media (min-width:900px) and (orientation:landscape){ .kpanel .shdb{padding:5px 2px} .kpanel .shcol{padding:8px 12px} .kpanel .shcol li{min-height:31px} .kpanel .shcol ul{gap:2px} .kpanel .shcol h4{margin-bottom:4px} }
+.shstrip{display:grid;gap:8px;width:100%;padding:12px;border:2px solid var(--stamp);border-radius:14px;background:var(--card);color:var(--ink);font:inherit;text-align:left;cursor:pointer}
+.kpanel .shstrip{margin-top:12px}
+.shcap{display:flex;align-items:baseline;gap:4px 10px;flex-wrap:wrap}.shcap>b{font-size:16px}.shcap>small{font-size:13px;color:var(--stamp);font-weight:600}
+.shcells{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.shcell{display:grid;justify-items:center;gap:1px;padding:6px 1px;border-radius:9px;background:var(--soft);color:var(--muted)}
+.shcell small{font-size:11px;white-space:nowrap}.shcell b{font-size:16px}.shcell em{font-style:normal;font-size:12px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.shcell.on{background:var(--stamp-soft);color:var(--ink)}.shcell.on em{color:var(--stamp)}.shcell.today{box-shadow:inset 0 0 0 2px var(--stamp)}
+.shhome{display:grid}.shhome .shstrip{border-width:1px;padding:10px}
+.shseg{display:flex;width:100%}.shseg button{flex:1;min-height:46px;font-size:15px}.shcalhead .shseg{width:auto}.shcalhead .shseg button{flex:none}
+.shnext{display:grid;gap:2px;padding:14px 16px;border-radius:14px;background:var(--stamp);color:#fff}
+.shnext small{font-size:13px;opacity:.9}.shnext b{font-size:18px}.shnext em{font-style:normal;font-size:28px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.15}.shnext .kosub{color:inherit;opacity:.85}
+.shnext.none{background:var(--soft);color:var(--muted)}
+.shlist{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.shlist li{border:1px solid var(--line);border-radius:12px;background:var(--soft);color:var(--muted);padding:8px 12px}
+.shlist li.on{background:var(--card);color:var(--ink);border-left:5px solid var(--stamp)}
+.shlist li.today{box-shadow:0 0 0 2px var(--stamp-soft)}
+.shr{display:flex;align-items:center;gap:10px;min-height:40px}
+.shrt{white-space:nowrap}.shrd{width:92px;flex:none;display:grid}.shrd b{font-size:15px}.shrd small{font-size:12px;color:var(--muted)}
+.shrt{flex:1;min-width:0;font-size:15px}.shlist li.on .shrt{font-size:18px;font-weight:700;font-variant-numeric:tabular-nums}
+.shr .btn{white-space:nowrap;min-height:40px}
+.shrs{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px;padding:8px 0 4px}.shrs .btn{min-height:48px;font-size:15px;font-weight:700}
+.shdays{display:grid;grid-template-columns:auto repeat(7,minmax(0,1fr)) auto;gap:5px}
+.shnav{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;font-size:22px;padding:0 8px;cursor:pointer;min-width:30px}
+.shdb{position:relative;display:grid;justify-items:center;gap:1px;padding:8px 2px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);font:inherit;cursor:pointer}
+.shdb small{font-size:12px;color:var(--muted);white-space:nowrap}.shdb b{font-size:20px;line-height:1.15}.shdb em{font-style:normal;font-size:11.5px;color:var(--muted);white-space:nowrap}
+.shdb.sun b,.shdb.sun small{color:var(--red)}
+.shdb.on{background:var(--stamp);border-color:var(--stamp)}.shdb.on b,.shdb.on small,.shdb.on em{color:#fff}
+.shme{position:absolute;top:-6px;right:-3px;font-style:normal;font-size:10.5px;font-weight:700;padding:1px 6px;border-radius:999px;background:var(--amber);color:var(--card)}
+.shdayhead{font-size:17px;margin-top:4px}.shdayhead b{font-size:19px}
+.shcols{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:12px}
+.shcol{border:1px solid var(--line);border-radius:14px;padding:12px;background:var(--card);min-width:0}
+.shcol h4{margin:0 0 8px;font-size:16px}
+.shcol ul{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+.shcol li{display:grid;grid-template-columns:minmax(74px,1fr) minmax(40px,1.5fr) auto;align-items:center;gap:8px;min-height:36px;padding:2px 6px;border-radius:9px}
+.shcol li>b{font-size:16px;overflow-wrap:anywhere}.shcol li .dot{display:inline-block;margin-right:6px}
+.shcol li em{font-style:normal;font-size:14px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.shcol li.me{background:var(--amber-soft)}
+.shbar{position:relative;height:12px;border-radius:6px;background:var(--soft)}
+.shbar i{position:absolute;top:0;bottom:0;border-radius:6px;background:var(--stamp)}.shcol.k .shbar i{background:#d97706}
+@media (max-width:600px){ .shr{gap:8px} .shrd{width:72px} .shr .btn{padding-inline:9px} .shlist li{padding:8px 10px} .shlist li.on .shrt{font-size:17px} .shdays{padding-top:8px;gap:4px} .shme{top:-10px;right:50%;transform:translateX(50%)} .shnav{min-width:24px;padding:0 4px} .shseg button{padding-inline:4px;font-size:14px} .shcells{gap:3px} .shhome{padding:10px} }
+.shrest{margin:0;color:var(--muted);font-size:15px;line-height:1.9}.shrest span{display:inline-block;padding:0 9px;border-radius:999px;background:var(--soft)}.shrest .me{color:var(--ink);background:var(--amber-soft);font-weight:700}
 
 .sw{flex:none;position:relative;width:42px;height:24px;border-radius:99px;border:0;background:#D4D4D8;padding:0;cursor:pointer;transition:background .15s}
 .sw i{position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.25);transition:left .15s}
@@ -1239,7 +1317,7 @@ const S = {
   ots:new Map(), otForm:null, otEdit:null,
   badges:new Map(), thanks:new Map(), growthNews:{}, thForm:null,
   msgs:[], chatSid:null, msgDraft:'', msgBusy:false, msgCat:null, msgFilter:'all', sheet:null, sheetBusy:false,   // 사장님 ↔ 직원 메시지 (v48): msgs/, 사장님 대화창 직원, 쓰던 글
-  shifts:new Map(), shreqs:[], shForm:null, shWeek:'', shMonth:'', shView:'month', shSel:'', shMine:false,   // 근무표·근무 바꾸기·휴무 신청 (v47): shifts/ 바뀐 근무, shift_reqs/ 요청, 요청 입력, 보고 있는 주(월요일)
+  shifts:new Map(), shreqs:[], shForm:null, shWeek:'', shMonth:'', shView:'', shDay:'', shFrom:'', shPick:'', shSel:'', shMine:false,   // 근무표·근무 바꾸기·휴무 신청 (v47): shifts/ 바뀐 근무, shift_reqs/ 요청, 요청 입력, 보고 있는 주(월요일)
   strikes:new Map(), pushSubs:[],   // 무단 지각 요약 strikes/{직원} (서버 알림·경고 확인용), 직원 휴대폰 알림 구독 push_subs/ (v46)
   plinks:new Map(),   // 직원 휴대폰 연결 기록 phone_links/{직원} (v38)   // 동기부여(v32): 배지·신기록, 동료 고마워요, 방금 받은 배지, 고마워요 입력   // 추가근무 요청·승인: ot/{직원}_{날짜}, 직원 요청 입력, 사장님 '시간 바꿔 승인' 입력
   awards:{}, praise:[], awForm:null, reacts:new Map(), reactDraft:null,   // 이달의 우수직원: awards/{YYYY-MM} 확정 기록, praise 칭찬 점수
@@ -1390,7 +1468,7 @@ const VI = {
   // 공지·업무 보고
   '{name}님, 새 공지 {n}건':'{name}, có {n} thông báo mới',
   '읽고 [확인했어요]를 눌러 주세요. 사장님 화면에 ‘읽음’으로 남아요.':'Đọc xong hãy bấm [Đã hiểu]. Chủ quán sẽ thấy là “đã đọc”.',
-  '모두 확인했어요':'Đã đọc tất cả', '확인했어요':'Đã hiểu', '📢 {name}님, 새 소식을 먼저 확인해 주세요':'📢 {name}, hãy xem thông tin mới trước', '모두 확인해야 출퇴근 도장을 찍을 수 있어요.':'Xem hết mới chấm công được.', '근무 규정':'Quy định làm việc', '근무 규정이 새로 바뀌었어요':'Quy định làm việc có thay đổi', '새 소식 {n}':'{n} tin mới', '읽고 확인했어요':'Tôi đã đọc và xác nhận', '자세히 보기 ▼':'Xem chi tiết ▼', '접기 ▲':'Thu gọn ▲', '나중에 (처음으로)':'Để sau (về màn hình đầu)', '읽음':'Đã đọc', '공지':'Thông báo', '사진 보고 업무':'Việc báo cáo ảnh', '사진 보고':'Báo cáo ảnh',
+  '모두 확인했어요':'Đã đọc tất cả', '확인했어요':'Đã hiểu', '📢 {name}님, 새 소식을 먼저 확인해 주세요':'📢 {name}, hãy xem thông tin mới trước', '모두 확인해야 출퇴근 도장을 찍을 수 있어요.':'Xem hết mới chấm công được.', '근무 규정':'Quy định làm việc', '근무 규정이 새로 바뀌었어요':'Quy định làm việc có thay đổi', '새 소식 {n}':'{n} tin mới', '다음':'Ca tới', '내일':'Ngày mai', '오늘':'Hôm nay', '쉼':'Nghỉ', '읽고 확인했어요':'Tôi đã đọc và xác nhận', '자세히 보기 ▼':'Xem chi tiết ▼', '접기 ▲':'Thu gọn ▲', '나중에 (처음으로)':'Để sau (về màn hình đầu)', '읽음':'Đã đọc', '공지':'Thông báo', '사진 보고 업무':'Việc báo cáo ảnh', '사진 보고':'Báo cáo ảnh',
   '📌 공고':'📌 Thông báo', '전체 보기':'Xem tất cả', '접기':'Thu gọn', '전체 직원':'Tất cả nhân viên', '{pos} 전체':'Tất cả {pos}', '담당 없음':'Chưa giao',
   '매일':'Hằng ngày', '{d}요일':'{d}', '요일 미정':'Chưa chọn thứ', '{md} 하루':'Chỉ ngày {md}', '{t}까지':'trước {t}',
   '📷 {r} 휴대폰으로 사진 보고':'📷 {r} báo cáo ảnh bằng điện thoại',
@@ -2369,19 +2447,18 @@ function kioskView(){
     if (!list.length) return clock + `<div class="empty"><b>${T('아직 등록된 직원이 없어요')}</b>오른쪽 위 ‘사장님 화면’ → ‘직원·설정’에서 직원과 근무 시간을 먼저 등록해 주세요.</div>`;
     const hint = BI(`본인 이름을 누르고 개인 번호 4자리를 입력하세요${cfg().photo.on ? ' · 📷 출퇴근할 때 얼굴 사진을 찍어요' : ''}${cfg().geo.on ? ' · 📍 위치도 함께 기록돼요' : ''}`,
       `${VI['본인 이름을 누르고 개인 번호 4자리를 입력하세요']}${cfg().photo.on ? ' · ' + VI['📷 출퇴근할 때 얼굴 사진을 찍어요'] : ''}${cfg().geo.on ? ' · ' + VI['📍 위치도 함께 기록돼요'] : ''}`);
-    // v49 디자인 A: 왼쪽(시계·팀 목표·규정·공고) + 오른쪽(이름 카드를 주방·홀로 나눠서) — 태블릿 첫 화면에서 이름이 바로 보이게
+    // v68: 맨 위 시계 줄(+근무표 단추) → 규정·공지·지시 → 이름 단추. 가로 태블릿에서는 한 화면에 다 들어오게, 글이 길면 규정·공지 칸 안에서만 밀어 보기
     const eb = earlyBird();
     const card = st => { const i = kioskStatus(st, now), nn = newsFor(st).length, first = eb?.sid === st.id;
-      return `<button class="kname ${first ? 'early1' : ''}" data-act="kPick" data-id="${st.id}"><span class="dot ${i.cls}"></span><b>${esc(st.name)}</b><small>${st.position ? esc(st.position) : TV('직원')}</small><em>${i.text}</em>${first ? `<i class="ebird">${TV('🌅 오늘 가장 일찍 출근 👏')}</i><span class="claps" aria-hidden="true"><span>👏</span><span>✨</span><span>👏</span><span>🎉</span><span>👏</span></span>` : ''}${nn ? `<i class="nbadge">${TV('새 소식 {n}', { n:nn })}</i>` : ''}</button>`; };
-    const groups = byGroup(list), one = groups.length < 2;
+      return `<button class="kname ${first ? 'early1' : ''}" data-act="kPick" data-id="${st.id}"><span class="dot ${i.cls}"></span><b>${esc(st.name)}</b>${posOf(st) ? `<small>${posOf(st)}</small>` : ''}<em>${i.text}</em>${shNextText(st)}${first ? `<i class="ebird">${TV('🌅 오늘 가장 일찍 출근 👏')}</i><span class="claps" aria-hidden="true"><span>👏</span><span>✨</span><span>👏</span><span>🎉</span><span>👏</span></span>` : ''}${nn ? `<i class="nbadge">${TV('새 소식 {n}', { n:nn })}</i>` : ''}</button>`; };
+    const groups = byGroup(list), one = groups.length < 2, posOf = st => !one && SH_GROUPS.some(x => x[2] === st.position) ? '' : st.position ? esc(st.position) : TV('직원');   // 주방·홀 제목이 있으면 카드마다 또 적지 않음
     const names = groups.map(([g, xs]) => { const x = SH_GROUPS.find(y => y[0] === g);
       return `<section class="kgroup">${one ? '' : `<h3 class="kgh">${LV(x[2], x[3])} <small>${xs.length}</small></h3>`}<div class="kgrid">${xs.map(card).join('')}</div></section>`; }).join('');
-    const side = teamBanner() + pinBoard();
-    return `<div class="klayout ${side ? '' : 'noside'}"><aside class="kside">${clock}${side}</aside>
-      <section class="kmain"><p class="khint">${hint}</p>${names}
-      ${cfg().shift.on ? `<div class="kschedbtn"><button class="btn big" data-act="shBoard">${BI('📅 근무표 보기 (모든 직원)', '📅 Xem lịch làm (mọi người)')}</button></div>` : ''}</section></div>`;   // 누구나 번호 없이 근무표 보기 (v47)
+    return `<div class="klayout"><div class="ktop">${clock}<div class="ktopmid"><p class="khint">${hint}</p>${teamBanner()}</div>
+      ${cfg().shift.on ? `<button class="ksched" data-act="shBoard"><i aria-hidden="true">📅</i><span><b>${BI('근무표 보기', 'Xem lịch làm')}</b><small>${BI('오늘·내일 누가 일하는지', 'Hôm nay, ngày mai ai làm')}</small></span></button>` : ''}</div>
+      ${pinBoard()}<section class="kmain">${names}</section></div>`;   // 근무표는 번호 없이 누구나 (v47), 단추는 맨 위 (v68)
   }
-  if (k.step === 'schedview') return clock + `<div class="kpanel wide shpanel"><h2>${BI('📅 근무표', '📅 Lịch làm việc')}</h2>${shCalendar(null)}<p class="hint">${BI('근무 바꾸기·휴무 신청은 처음 화면에서 <b>내 이름</b>을 누르고 번호를 넣은 뒤 할 수 있어요. 내 휴대폰 앱의 [📅 근무표] 탭에서도 볼 수 있어요.', 'Đổi ca · xin nghỉ: bấm <b>tên mình</b> ở màn hình đầu rồi nhập mã. Cũng xem được ở tab [📅 Lịch] trên điện thoại.')}</p><button class="linkbtn" data-act="kCancel">${T('처음으로')}</button></div>`;   // v47
+  if (k.step === 'schedview') return `<div class="kpanel wide shpanel"><h2>${BI('📅 근무표', '📅 Lịch làm việc')}</h2>${shCalendar(null)}<p class="hint">${BI('근무 바꾸기·휴무 신청은 처음 화면에서 <b>내 이름</b>을 누르고 번호를 넣은 뒤 할 수 있어요. 내 휴대폰 앱의 [📅 근무표] 탭에서도 볼 수 있어요.', 'Đổi ca · xin nghỉ: bấm <b>tên mình</b> ở màn hình đầu rồi nhập mã. Cũng xem được ở tab [📅 Lịch] trên điện thoại.')}</p><button class="linkbtn" data-act="kCancel">${T('처음으로')}</button></div>`;   // v47
   const st = staffById(k.staffId);
   if (!st){ resetKiosk(); return kioskView(); }
   if (k.step === 'lwarn'){   // 지각 경고 팝업 (v46)
@@ -2408,12 +2485,12 @@ function kioskView(){
       body = `<p>${sc ? T('오늘 예정 {a}–{b}', { a:sc.start, b:sc.end }) : (isRegularOff(st, today) ? T('오늘은 정기 휴무일이에요. 출근하면 ‘휴무일 근무’로 기록돼요.') : T('오늘은 정해진 근무가 없는 날이에요 (추가 근무로 기록돼요)'))}</p>
         <button class="bigbtn" data-act="kIn" ${k.busy ? 'disabled' : ''}>${T('출근하기')}</button>${otKioskBit(st)}`;
     }
+    if (!k.master) body += shStrip(st);   // 내 7일 근무는 출퇴근 단추 바로 밑 (v68)
     if (S.mode === 'kiosk' && !k.master) body += `<button class="linkbtn" data-act="phOpenQR">${TV(phoneLinked(st) ? '📱 휴대폰 다시 연결 · 앱 연결 코드' : '📱 내 휴대폰 연결하기 (QR)')}</button>`;   // v39.1 언제든, v41.1 연결한 직원도 (새 휴대폰·아이폰 홈 화면 앱)
     body += `<button class="linkbtn" data-act="thOpen">${TV(thanksTodayFrom(st.id) ? '💌 오늘 보낸 고마워요' : '🙏 동료에게 고마워요 보내기')}</button>`;
     if (cfg().shift.on && !k.master){   // 근무표·근무 바꾸기·휴무 신청 (v47)
       const pr = shPeerFor(st);
-      body = (pr.length ? `<div class="shbox hot" style="text-align:left">${BI(`🙋 <b>${esc(pr[0].fromName || shName(pr[0].from))}</b>님이 ${dLabel(pr[0].date)[0]} 근무를 바꿔 달라고 해요${pr.length > 1 ? ` (외 ${pr.length - 1}건)` : ''}`, `🙋 <b>${esc(pr[0].fromName || shName(pr[0].from))}</b> nhờ đổi ca ${dLabel(pr[0].date)[1]}${pr.length > 1 ? ` (+${pr.length - 1})` : ''}`)}<button class="btn pri" data-act="shOpen">${BI('확인하기', 'Xem')}</button></div>` : '') + body
-        + `<button class="linkbtn" data-act="shOpen">${BI('📅 근무표 · 근무 바꾸기 · 휴무 신청', '📅 Lịch làm · Đổi ca · Xin nghỉ')}</button>`;   // 신청 단추 3개는 근무표 화면 안에만 (v47.5, 대표님)
+      body = (pr.length ? `<div class="shbox hot" style="text-align:left">${BI(`🙋 <b>${esc(pr[0].fromName || shName(pr[0].from))}</b>님이 ${dLabel(pr[0].date)[0]} 근무를 바꿔 달라고 해요${pr.length > 1 ? ` (외 ${pr.length - 1}건)` : ''}`, `🙋 <b>${esc(pr[0].fromName || shName(pr[0].from))}</b> nhờ đổi ca ${dLabel(pr[0].date)[1]}${pr.length > 1 ? ` (+${pr.length - 1})` : ''}`)}<button class="btn pri" data-act="shOpen">${BI('확인하기', 'Xem')}</button></div>` : '') + body;   // 신청 단추 3개는 근무표 화면 안에만 (v47.5, 대표님)
     }
     if (!k.master && ckStaffPanel(st)){ const n = ckLeft(st), asks = ckAsks(st).length; body = `<button class="bigbtn ghost sm" data-act="ckOpen">✅ ${T('오픈·점심 체크리스트')}${n ? ` <span class="chip amber">${n}</span>` : ''}${asks ? ' <span class="rdot" aria-label="새 요청"></span>' : ''}</button>` + body; }   // v63
     if (!k.master){ body = msgHomeCard(st) + body + `<button class="linkbtn" data-act="msgOpen">${BI('💬 사장님께 메시지', '💬 Nhắn cho chủ quán')}</button>`; }   // 1:1 메시지 (v48)
@@ -2421,7 +2498,7 @@ function kioskView(){
   }
   if (k.step === 'check') return clock + `<div class="kpanel wide"><h2>${T('{name}님 체크리스트', { name:st.name })}</h2>${ckStaffPanel(st) || `<p>${T('오늘 할 일이 없어요')}</p>`}<button class="linkbtn" data-act="ckBack">${T('← 돌아가기')}</button></div>`;   // v63
   if (k.step === 'msg') return clock + `<div class="kpanel wide"><h2>${BI('💬 사장님과 메시지', '💬 Tin nhắn với chủ quán')}</h2>${staffChatPanel(st)}<button class="linkbtn" data-act="msgBack">${BI('← 돌아가기', '← Quay lại')}</button></div>`;   // v48
-  if (k.step === 'sched') return clock + `<div class="kpanel wide shpanel"><h2>${BI('📅 근무표', '📅 Lịch làm việc')}</h2>${shStaffPanel(st)}<button class="linkbtn" data-act="shBack">${BI('← 돌아가기', '← Quay lại')}</button></div>`;   // v47
+  if (k.step === 'sched') return `<div class="kpanel wide shpanel"><h2>${BI('📅 근무표', '📅 Lịch làm việc')}</h2>${shStaffPanel(st)}<button class="linkbtn" data-act="shBack">${BI('← 돌아가기', '← Quay lại')}</button></div>`;   // v47
   if (k.step === 'contract'){ const html = kioskContract(st); if (html) return html; resetKiosk(); return kioskView(); }
   if (['notices', 'remind', 'outwarn', 'end'].includes(k.step)) return kioskTaskStep(st, clock);   // 업무 지시·사진 보고
   if (k.step === 'photo'){
@@ -2453,7 +2530,7 @@ function kioskView(){
       ${res.kind === 'in' && !res.late ? `<p class="plus">${TV('+{n}점', { n:SCORE.onTime })}${(() => { const sc = scoreMonth(st, ymOf(todayStr())), lv = levelOf(sc.total); return `${sc.streak >= 2 ? ` · ${TV('🔥 {n}일 연속 정시 출근', { n:sc.streak })}` : ''} · ${lv.icon} Lv.${lv.n}`; })()}</p>` : ''}
       ${res.kind === 'out' && res.worked != null ? `<p class="plus">${TV('+{n}점', { n:SCORE.done })} · ${(() => { const lv = levelOf(scoreMonth(st, ymOf(todayStr())).total); return `${lv.icon} Lv.${lv.n}`; })()}</p>` : ''}
       <p class="${res.late ? 'err' : ''}">${res.msgArgs ? T(...res.msgArgs) : res.kind === 'out' && res.worked != null ? BI(esc(res.msg), fillT(VI['오늘 {h} 근무했어요. 수고하셨어요!'], { h:fmtHvi(res.worked) })) : res.msg && res.msg in VI ? T(res.msg) : (res.msg || '')}</p>
-      ${k.photoUrl ? `<img class="kphoto" src="${k.photoUrl}" alt="방금 찍은 ${res.kind === 'in' ? '출근' : '퇴근'} 사진">` : ''}${pe ? `<p class="err">${BI(fillT('사진: {e} — 기록은 저장됐어요.', { e:pe }), fillT(VI['사진: {e} — 기록은 저장됐어요.'], { e: VI[pe] || pe }))}</p>` : ''}${res.kind === 'in' && earlyBird({ sid:st.id, in:res.t })?.sid === st.id ? `<div class="ebcele"><span class="claps big" aria-hidden="true"><span>👏</span><span>🎉</span><span>👏</span><span>✨</span><span>👏</span><span>🎊</span></span><b>${T('🌅 지금 오늘 가장 일찍 출근했어요!')}</b><div class="small">${T('첫 화면 이름 카드에 👏 표시가 붙어요')}</div></div>` : ''}${growthNews(st)}${mySummary(st)}
+      ${k.photoUrl ? `<img class="kphoto" src="${k.photoUrl}" alt="방금 찍은 ${res.kind === 'in' ? '출근' : '퇴근'} 사진">` : ''}${pe ? `<p class="err">${BI(fillT('사진: {e} — 기록은 저장됐어요.', { e:pe }), fillT(VI['사진: {e} — 기록은 저장됐어요.'], { e: VI[pe] || pe }))}</p>` : ''}${res.kind === 'in' && earlyBird({ sid:st.id, in:res.t })?.sid === st.id ? `<div class="ebcele"><span class="claps big" aria-hidden="true"><span>👏</span><span>🎉</span><span>👏</span><span>✨</span><span>👏</span><span>🎊</span></span><b>${T('🌅 지금 오늘 가장 일찍 출근했어요!')}</b><div class="small">${T('첫 화면 이름 카드에 👏 표시가 붙어요')}</div></div>` : ''}${growthNews(st)}${res.kind === 'out' && !k.master ? shStrip(st) : ''}${mySummary(st)}
       ${k.didIn && kNextStep(st) ? `<button class="bigbtn" data-act="kNext">${kNextStep(st) === 'lwarn' ? BI('⚠️ 지각 안내 확인하기', '⚠️ Xem cảnh báo đi muộn') : unreadFor(st).length ? T('새 공지 {n}건 확인하기', { n:unreadFor(st).length }) : T('오늘 할 일 보기')}</button><p class="hint">${T('잠시 뒤 자동으로 넘어가요.')}</p>` : `<button class="linkbtn" data-act="kCancel">${T('확인')}</button>`}</div>`;
   }
   return clock;
@@ -4800,11 +4877,10 @@ function phoneView(){
   return `<div class="phone tr">
     <div class="phead"><span class="mark">IN</span><div><b>${TV('{name}님', { name:me.name })}</b><div class="small muted">${me.position ? `${esc(me.position)} · ` : ''}${fmtDateK(ds)}</div></div><button class="linkbtn" data-act="phSwitch">${TV('다른 사람')}</button></div>
     ${pushFirst ? pushHtml : ''}${P.tab === 'tasks' && ckPanel ? phonePunchCard(me) + ckPanel : ''}
-    ${pinBoard(me)}
-    ${(phoneHeartbeat(me), '')}${installCard()}${P.tab === 'msg' ? '' : msgHomeCard(me)}${pushFirst ? '' : pushHtml}${P.tab === 'tasks' && ckPanel ? '' : phonePunchCard(me)}${P.tab === 'sched' ? '' : shHomeCard(me)}
+    ${(phoneHeartbeat(me), '')}${P.tab === 'sched' ? '' : `${shHomeCard(me)}${pinBoard(me)}${installCard()}${P.tab === 'msg' ? '' : msgHomeCard(me)}${pushFirst ? '' : pushHtml}${P.tab === 'tasks' && ckPanel ? '' : phonePunchCard(me)}`}
     ${(() => { const w = warnPending(me); return w ? warnPopup(w) : ''; })()}
-    ${otKioskBit(me) || otStaffLine(me)}
-    ${myScoreCard(me)}
+    ${P.tab === 'sched' ? '' : `${otKioskBit(me) || otStaffLine(me)}
+    ${myScoreCard(me)}`}
     <div class="ptabs" role="tablist">
       <button role="tab" aria-selected="${P.tab === 'tasks'}" data-act="phTab" data-v="tasks">${TV('오늘 할 일')} ${nTodo ? `(${nTodo})` : ''}${ckAsks(me).length ? ' <span class="rdot" aria-label="새 요청"></span>' : ''}</button>
       <button role="tab" aria-selected="${P.tab === 'notices'}" data-act="phTab" data-v="notices">${TV('공지')} ${unread ? '<span class="rdot" aria-label="안 읽음"></span>' : ''}</button>
@@ -6224,7 +6300,7 @@ function ckMineRows(st, mine, me){   // 사장님이 사진을 요청한 일 먼
   return `${cam.length ? `<div class="ckcam"><b>📷 ${BI(`사진 보낼 일 ${cam.length}개`, `Cần gửi ảnh: ${cam.length} việc`)}</b>${rows(cam)}</div>` : ''}
     ${rest.length ? `${rest.some(i => !st.done(i)) ? `<p class="small ckhint">${BI('한 일을 하나씩 눌러서 체크하세요', 'Làm xong việc nào, bấm vào việc đó để đánh dấu')}</p>` : ''}${rows(rest)}` : ''}`;
 }
-const ckTurnOn = ds => ckCore().planFor(S.ck.rot, ds)?.on !== false;   // 청소 순번 스위치 (꺼짐 = 직원에게 순번·구역을 안 보여 줌)
+const ckTurnOn = ds => ckCore().turnOn(S.ck.rot, ds);   // 청소 순번 스위치 (꺼짐 = 직원에게 순번·구역을 안 보여 줌)
 function ckCard(st, me){
   const C = ckCore(), mine = ckMine(st, me.id), left = mine.filter(i => !st.done(i)), here = ckHere(me.id, st.ds), all = st.n === st.total;
   const fold = S.ck.fold[st.checkId] ?? all, free = st.day.items.filter(st.free), mins = left.reduce((t, i) => t + (+i.min || 0), 0);
@@ -6389,19 +6465,20 @@ function ckRotDraft(){   // 입력 중인 순번 → plan (from: 쓰기 시작�
   let from = f.when === 'now' ? mon : C.addDays(mon, 7); if (f.on && start > from) from = start;
   return { from, start:f.on ? start : from, order:[...f.order], on:!!f.on };
 }
-const ckTurnSw = on => `<span class="cksw">🔁 청소 순번 매주 돌리기 ${bSwitch('ckTurnTgl', on, '청소 순번 매주 돌리기')} <small>${on ? '켜짐' : '꺼짐 · 직원 화면에도 안 보여요'}</small></span>`;
 function ckRotPanel(){
   const C = ckCore(), L = S.ck.lists[0]; if (!L) return '';
   const keys = L.roles.map(r => r.key), edit = S.editing === 'ckrot' && S.ck.rotForm, f = S.ck.rotForm, rot = edit ? C.addPlan(S.ck.rot, ckRotDraft()) : S.ck.rot;
-  const mon = C.monOf(ckNow()), weeks = Array.from({ length:6 }, (_, i) => C.addDays(mon, i * 7)), cur = C.planFor(S.ck.rot, ckNow()), on = !cur || cur.on !== false;
-  const table = `<div style="overflow-x:auto"><table class="cktable"><thead><tr><th>${BI('주 (월요일)', 'Tuần (thứ Hai)')}</th>${keys.map(k => `<th>${BI(`구역 ${k}`, `Khu ${k}`)}<small>${ckRole(L, k)}</small></th>`).join('')}</tr></thead><tbody>${weeks.map((w, i) => { const who = C.whoOn(rot, w, keys); return `<tr class="${i ? '' : 'today'}"><th>${fmtMD(w)}${i ? '' : ` ${BI('이번 주', 'Tuần này')}`}</th>${keys.map(k => `<td>${who[k] ? esc(shName(who[k])) : '<span class="muted">–</span>'}</td>`).join('')}</tr>`; }).join('')}</tbody></table></div>`;
-  return `<section class="panel" id="ckRot"><h3><span>${BI('청소 순번', 'Lượt vệ sinh')}</span> <small>${on ? BI('매주 월요일에 한 구역씩 옮겨 가요', 'Mỗi thứ Hai chuyển sang khu tiếp theo') : BI('꺼짐 · 지금 담당 그대로 고정이에요', 'Đã tắt · giữ nguyên người phụ trách')}</small><span class="spacer"></span>${edit || !cur ? '' : ckTurnSw(on)}${edit ? '' : `<button class="btn sm ${cur ? '' : 'pri'}" data-act="ckRotEdit">${cur ? on ? '순번 바꾸기' : '담당 바꾸기' : '직원 3명 고르기'}</button>`}</h3>
-    ${!cur && !edit ? '<div class="quote red">아직 직원을 고르지 않아서 모든 일이 ‘담당 없음’으로 보여요. 먼저 직원 3명을 골라 주세요.</div>' : ''}
+  const mon = C.monOf(ckNow()), weeks = Array.from({ length:6 }, (_, i) => C.addDays(mon, i * 7)), cur = C.planFor(S.ck.rot, ckNow()), nxt = cur || C.plansOf(S.ck.rot)[0], on = C.turnOn(S.ck.rot, ckNow()), all = edit || S.ck.open.rot;   // nxt: 이번 주 배정이 없으면 예약해 둔 첫 배정 (v68)
+  const table = `<div style="overflow-x:auto"><table class="cktable"><thead><tr><th>${BI('주 (월요일)', 'Tuần (thứ Hai)')}</th>${keys.map(k => `<th>${BI(`구역 ${k}`, `Khu ${k}`)}<small>${ckRole(L, k)}</small></th>`).join('')}</tr></thead><tbody>${weeks.slice(0, all ? 6 : 2).map((w, i) => { const who = C.whoOn(rot, w, keys); return `<tr class="${i ? '' : 'today'}"><th>${fmtMD(w)}${i ? '' : ` ${BI('이번 주', 'Tuần này')}`}</th>${keys.map(k => `<td>${who[k] ? esc(shName(who[k])) : '<span class="muted">–</span>'}</td>`).join('')}</tr>`; }).join('')}</tbody></table></div>`;
+  return `<section class="panel" id="ckRot"><h3><span>${BI('청소 순번', 'Lượt vệ sinh')}</span> <small>${on ? BI('매주 월요일에 한 구역씩 옮겨 가요', 'Mỗi thứ Hai chuyển sang khu tiếp theo') : BI('직원 화면에 안 보여요', 'Nhân viên không thấy phần này')}</small><span class="spacer"></span>${edit ? '' : `<span class="cksw"><small>${on ? '켜짐' : '꺼짐'}</small>${bSwitch('ckTurnTgl', on, '청소 순번 매주 돌리기')}</span>${on || nxt ? `<button class="btn sm ${nxt ? '' : 'pri'}" data-act="ckRotEdit">${nxt ? on ? '순번 바꾸기' : '담당 바꾸기' : '직원 3명 고르기'}</button>` : ''}`}</h3>
+    ${edit ? '' : !on ? `<p class="hint" style="margin:0">꺼져 있어요. ${nxt ? `${cur ? '지금' : `${fmtMD(nxt.from)}(월)부터`} ${keys.map(k => { const w = C.whoOn(rot, cur ? ckNow() : nxt.from, keys)[k]; return w ? `구역 ${k} <b>${esc(shName(w))}</b>` : ''; }).filter(Boolean).join(' · ')}님이 맡고, 켤 때까지 <b>그대로 고정</b>이에요.` : '담당은 아래 표에서 하나씩 골라 주세요.'}</p>`
+      : !nxt ? '<div class="quote red">아직 직원을 고르지 않아서 모든 일이 ‘담당 없음’으로 보여요. 먼저 직원 3명을 골라 주세요. 순번을 안 쓰면 위 스위치를 꺼 주세요.</div>'
+      : !cur ? `<p class="hint" style="margin:0">순번은 <b>${fmtMD(nxt.from)}(월)</b>부터 시작해요. 이번 주는 아래 표에서 고른 담당 그대로예요.</p>` : ''}
     ${edit ? `<div class="ckedit">
       <div class="row">${[0, 1, 2].map(i => `<label class="f">${f.on ? `직원 ${i + 1} <small>1주차 구역 ${keys[i] || ''}</small>` : `구역 ${keys[i] || ''} 담당`}<select name="ckRot" data-i="${i}"><option value="">고르기</option>${activeStaff().map(s => `<option value="${esc(s.id)}" ${f.order[i] === s.id ? 'selected' : ''}>${esc(s.name)}</option>`).join('')}</select></label>`).join('')}</div>
       ${f.on ? `<label class="f">1주차가 시작하는 월요일<input type="date" name="ckRot" id="ckRotStart" value="${esc(f.start)}"></label>` : ''}
       <div class="row"><label class="check"><input type="radio" name="ckRot" id="ckRotNext" ${f.when === 'now' ? '' : 'checked'}> 다음 주 월요일부터</label><label class="check"><input type="radio" name="ckRot" id="ckRotNow" ${f.when === 'now' ? 'checked' : ''}> 이번 주부터 <span class="small muted">(오늘 목록에도 바로)</span></label></div></div>` : ''}
-    ${table}
+    ${on || edit ? table + (edit ? '' : `<button class="linkbtn" data-act="ckTgl" data-v="rot" aria-expanded="${!!all}">${all ? '접기 ▴' : '앞으로 6주 보기 ▾'}</button>`) : ''}
     ${edit ? '<p class="hint">위 표는 저장하면 바뀔 앞으로 6주예요.</p><div class="row"><button class="btn pri" data-act="ckRotSave">저장</button><button class="btn" data-act="ckRotCancel">취소</button></div>' : ''}</section>`;
 }
 function ckEditForm(l){
@@ -6438,26 +6515,25 @@ function ckOwnerHtml(){
   if (!S.ck.ready) return loadingNote();
   if (!S.ck.lists.length) return `<div class="empty"><b>${C.seed().map(l => `${l.name} ${l.items.length}개`).join(' · ')}를 넣을까요?</b>누르면 정해 주신 할 일이 한국어·베트남어로 들어가요. 넣은 뒤에 고치거나 끌 수 있어요.<br><br><button class="btn pri" data-act="ckSeed" ${S.ck.busy.seed ? 'disabled' : ''}>기본 할 일 ${C.seed().reduce((n, l) => n + l.items.length, 0)}개 넣기</button></div>`;
   const today = ckNow(), ds = S.ck.date || today, isToday = ds === today; needCK(ymOf(ds)); ensureMonth(ymOf(ds));
-  const ok = ckLoaded(ds), sts = ok ? ckDayStates(ds) : [], items = sts.flatMap(st => st.day.items.map(i => ({ st, i }))), planned = C.planFor(S.ck.rot, today) || S.editing === 'ckrot';
+  const ok = ckLoaded(ds), sts = ok ? ckDayStates(ds) : [], items = sts.flatMap(st => st.day.items.map(i => ({ st, i })));
   const pics = items.filter(x => ckHasPic(x.st, x.i)), wait = pics.filter(x => x.st.done(x.i) && !x.st.ok(x.i)), asked = items.filter(x => x.i.photo || ckHasPic(x.st, x.i)).length, got = pics.filter(x => x.st.done(x.i)).length;
   const by = new Map(); for (const x of items){ const k = ckWhoOf(x.st, x.i) || 'none', o = by.get(k) || { n:0, d:0 }; o.n++; if (x.st.done(x.i)) o.d++; by.set(k, o); }
-  const ppl = [...by.keys()].sort((a, b) => (a === 'none') - (b === 'none') || ckColor(a).localeCompare(ckColor(b))), stale = isToday && ok ? S.ck.lists.filter(l => ckStale(l)) : [], per = C.perOf(S.ck.lists[0]), turn = C.planFor(S.ck.rot, today);
+  const ppl = [...by.keys()].sort((a, b) => (a === 'none') - (b === 'none') || ckColor(a).localeCompare(ckColor(b))), stale = isToday && ok ? S.ck.lists.filter(l => ckStale(l)) : [], per = C.perOf(S.ck.lists[0]);
   const lists = isToday ? S.ck.lists.map(l => [l, sts.find(st => st.checkId === l.id)]).concat(sts.filter(st => !ckList(st.checkId)).map(st => [null, st])) : sts.map(st => [ckList(st.checkId), st]);
   return `<div class="ckowner">
     ${ckPlanPanel()}
     ${stale.length ? `<div class="alertbar" id="ckStale"><span><b>오늘 목록이 지금 설정과 달라요</b> — ${stale.map(l => esc(l.name)).join(', ')}. 오늘 목록을 먼저 시작한 뒤에 담당이나 할 일, 사진 설정이 바뀌었어요.</span><span class="spacer"></span><button class="btn sm pri" data-act="ckSync">오늘 목록에도 반영</button></div>` : ''}
-    ${planned ? '' : ckRotPanel()}
+    ${ckRotPanel()}
     <section class="panel cktop"><div class="row"><input type="date" id="ckDate" value="${ds}" max="${today}" aria-label="날짜 고르기" style="width:auto">${isToday ? '' : '<button class="btn sm" data-act="ckToday">오늘</button>'}
         ${asked ? `<b class="ckcount">📷 ${BI(`사진 도착 ${got}/${asked}`, `Ảnh đã nhận ${got}/${asked}`)}</b>` : ''}
         ${pics.length ? `<button class="btn ${wait.length ? 'pri' : ''}" data-act="ckPics">${wait.length ? BI(`새 사진 ${wait.length}장 넘겨 보기`, `Xem ${wait.length} ảnh mới`) : BI('사진 넘겨 보기', 'Xem ảnh')}</button>` : ''}
         ${wait.length ? `<button class="btn okb" data-act="ckCheckAll">${BI('✓ 모두 확인했어요', '✓ Duyệt tất cả')}</button>` : ''}
         </div>
-      ${isToday ? `<div class="row ckauto"><span class="cksw">🎲 사진 랜덤 뽑기 ${bSwitch('ckRandTgl', per > 0, '사진 랜덤 뽑기')} <small>${per ? '켜짐' : '꺼짐 · 요청한 일만 사진을 받아요'}</small></span>${per ? `<label class="row small ckper">한 사람당<select name="ckPer" ${S.ck.busy.roll ? 'disabled' : ''}>${[1, 2, 3, 4, 5, 99].map(n => `<option value="${n}" ${per === n ? 'selected' : ''}>${n === 99 ? '전부' : `${n}장`}</option>`).join('')}</select></label>` : ''}${turn ? ckTurnSw(turn.on !== false) : ''}</div>` : ''}
+      ${isToday ? `<div class="row ckauto"><span class="cksw">🎲 사진 랜덤 뽑기 ${bSwitch('ckRandTgl', per > 0, '사진 랜덤 뽑기')} <small>${per ? '켜짐' : '꺼짐 · 요청한 일만 사진을 받아요'}</small></span>${per ? `<label class="row small ckper">한 사람당<select name="ckPer" ${S.ck.busy.roll ? 'disabled' : ''}>${[1, 2, 3, 4, 5, 99].map(n => `<option value="${n}" ${per === n ? 'selected' : ''}>${n === 99 ? '전부' : `${n}장`}</option>`).join('')}</select></label>` : ''}</div>` : ''}
       <div class="row"><div class="seg">${[['all', BI('전체', 'Tất cả')], ['left', BI('아직 안 함', 'Chưa làm')], ['pic', BI('사진 온 것', 'Có ảnh')]].map(([k, l]) => `<button data-act="ckFilter" data-v="${k}" class="${S.ck.filter === k ? 'on' : ''}">${l}</button>`).join('')}</div>
         ${ppl.map(k => { const o = by.get(k); return `<button class="ckwho ${ckColor(k === 'none' ? '' : k)} ${S.ck.who === k ? 'on' : ''}" data-act="ckWhoOnly" data-v="${esc(k)}" aria-pressed="${S.ck.who === k}">${k === 'none' ? BI(`담당 없음 ${o.n}`, `Chưa giao ${o.n}`) : `${esc(shName(k))} ${o.d}/${o.n}`}</button>`; }).join('')}</div></section>
     ${!ok ? loadingNote() : lists.length ? lists.map(([l, st]) => ckSheet(l, st, ds)).join('') : `<div class="empty"><b>${BI('이날 기록이 없어요', 'Ngày này không có ghi chép')}</b></div>`}
     ${sts.length ? ckSwapLog(sts) : ''}
-    ${planned ? ckRotPanel() : ''}
     <p class="hint">상태 칸은 직원이 자기 화면에서 체크하면 바로 바뀌어요. 같이 보면서 여기서 눌러도 그 담당 직원이 한 것으로 체크돼요.</p>
     <p class="hint">체크리스트 사진은 ${CK_PHOTO_DAYS}일이 지나면 자동으로 지워져요. 누가 언제 했는지는 그대로 남아요.</p>
   </div>`;
@@ -6589,9 +6665,9 @@ const CKACT = {
     });
   },
   async ckTurnTgl(){   // 청소 순번 켜기·끄기: 이번 주 담당은 그대로
-    const C = ckCore(), on = C.planFor(S.ck.rot, ckNow())?.on === false;
+    const C = ckCore(), on = !ckTurnOn(ckNow());
     if (S.editing === 'ckrot'){ toast('고치던 순번을 먼저 저장하거나 취소해 주세요', '', 'warn'); return; }
-    const next = C.setTurn(S.ck.rot, ckNow(), on); if (!next) return; const { id, ...rot } = next;
+    const next = C.setTurn(S.ck.rot, ckNow(), on); const { id, ...rot } = next;
     return ckLock('turn', async () => { await write(() => S.db.doc('checklists/rotation').set(rot)); toast(on ? '청소 순번을 켰어요' : '청소 순번을 껐어요', on ? '이번 주는 그대로, 다음 월요일부터 한 구역씩 옮겨요.' : '직원 화면에서 구역·순번이 안 보여요. 할 일은 지금 담당 그대로예요.', 'ok'); });
   },
   async ckAsk(d){   // 사진 부탁하기 · 취소. 이미 누르기만으로 끝낸 일이면 다시 할 일로 돌아가 사진을 받음
@@ -6633,7 +6709,7 @@ const CKACT = {
   },
   ckRotEdit(){
     const C = ckCore(), cur = C.plansOf(S.ck.rot).slice(-1)[0];
-    S.ck.rotForm = cur ? { order:[...cur.order], start:cur.start || cur.from, on:cur.on !== false, when:'next' } : { order:['', '', ''], start:CK_WEEK1 <= ckNow() ? CK_WEEK1 : C.monOf(ckNow()), on:true, when:'now' };
+    S.ck.rotForm = cur ? { order:[...cur.order], start:cur.start || cur.from, on:cur.on !== false, when:'next' } : { order:['', '', ''], start:CK_WEEK1 <= ckNow() ? CK_WEEK1 : C.monOf(ckNow()), on:C.turnOn(S.ck.rot, ckNow()), when:'now' };
     S.editing = 'ckrot'; render(true); $('#ckRot')?.scrollIntoView?.({ block:'start' });
   },
   ckRotCancel(){ S.ck.rotForm = null; S.editing = null; render(true); },
@@ -6802,9 +6878,50 @@ function shDayDetail(ds, me){
   const rows = wg.map(([g, xs]) => `<li class="shdg ${g}">${shGroupLabel(g)} ${xs.length}</li>${xs.map(li).join('')}`).join('') + (rest.length ? `<li class="shdg o">${LV('😴 쉼·휴무', '😴 Nghỉ')} ${rest.length}</li>${rest.map(li).join('')}` : '');
   return `<div class="shdetail"><b>${LV(...dLabel(ds))}</b> <span class="small muted">${sum}</span><ul>${rows}</ul></div>`;
 }
-function shCalendar(me){   // 월간 / 주간 바꿔 보기
-  const v = S.shView || 'month', ym = S.shMonth || ymOf(todayStr());
-  const seg = `<div class="seg">${[['month', LV('📅 월간', '📅 Tháng')], ['week', LV('🗓 주간', '🗓 Tuần')]].map(([k, l]) => `<button data-act="shView" data-v="${k}" class="${v === k ? 'on' : ''}">${l}</button>`).join('')}</div>`;
+// ----- 쉬운 근무표 (v68): 직원은 [내 근무]·[날짜별]이 먼저, 표·달력은 필요할 때만 -----
+const shWhen = ds => { const n = Math.round((parseDate(ds) - parseDate(todayStr())) / 86400000), d = parseDate(ds).getDay(); return n === 0 ? LV('오늘', 'Hôm nay') : n === 1 ? LV('내일', 'Ngày mai') : LV(`${DAYS[d]}요일`, VI_DAYS_S[d]); };
+const shWorks = s => !!s.sc && s.kind !== 'leave';
+const shNextOf = st => { const today = todayStr(); ensureMonth(ymOf(addDays(today, 13))); return shMyDays(st, addDays(today, 1), 13)[0]; };
+function shNextText(st){   // 태블릿 이름 카드: 다음 근무 (근무표를 안 열어도 보이게)
+  if (!cfg().shift.on) return '';
+  const n = shNextOf(st); if (!n) return '';
+  const tm = n.ds === addDays(todayStr(), 1), [k, v] = dLabel(n.ds);
+  return `<span class="knext">${TV('다음')} <b>${tm ? TV('내일') : isVi() ? v : k} ${n.sc.start}</b></span>`;
+}
+function shStrip(me){   // 앞으로 7일 내 근무 한 줄 → 누르면 근무표 (휴대폰 첫 화면 · 태블릿 번호 뒤 · 퇴근 도장 뒤)
+  if (!cfg().shift.on) return '';
+  const today = todayStr(), days = Array.from({ length:7 }, (_, i) => addDays(today, i)); ensureMonth(ymOf(days[6]));
+  return `<button class="shstrip" data-act="shOpen"><span class="shcap"><b>${BI('📅 내 근무표', '📅 Lịch của tôi')}</b><small>${BI('근무표 · 근무 바꾸기 · 휴무 신청', 'Lịch làm · Đổi ca · Xin nghỉ ›')}</small></span>
+    <span class="shcells">${days.map(ds => { const s = shDay(me, ds), on = shWorks(s), d = parseDate(ds); return `<span class="shcell ${on ? 'on' : ''} ${ds === today ? 'today' : ''}"><small>${ds === today ? isVi() ? 'Nay' : '오늘' : isVi() ? VI_DAYS_S[d.getDay()] : DAYS[d.getDay()]}</small><b>${d.getDate()}</b><em>${on ? s.sc.start.replace(/^0/, '') : s.kind === 'leave' ? '🌴' : TV('쉼')}</em></span>`; }).join('')}</span></button>`;
+}
+function shMineView(me){   // 내 근무 2주: 날마다 한 줄, 바꾸고 싶은 날에서 바로 신청
+  const today = todayStr(), C = cfg().shift, days = Array.from({ length:14 }, (_, i) => addDays(today, i)), pend = shPending().concat(S.shreqs.filter(x => x.status === 'post')); ensureMonth(ymOf(days[13]));
+  const nx = shMyDays(me, today, 14).find(x => !(x.ds === today && getPunch(me.id, today)?.out));
+  const row = ds => { const s = shDay(me, ds), on = shWorks(s), wait = pend.some(x => (x.from === me.id || x.to === me.id) && (x.date === ds || x.back === ds) && x.status !== 'post'), started = ds === today && getPunch(me.id, today)?.in;
+    const can = !on || wait || !C.on || started ? [] : [ds > today && ['swap', BI('🔄 다른 사람과 바꾸기', '🔄 Đổi ca với người khác')], C.post && shPostOk(ds) && ['post', BI('⚡ 급하게 바꾸고 보고', '⚡ Đổi gấp, báo sau')], ds >= addDays(today, C.leaveDays) && ['leave', BI('🌴 이날 쉬고 싶어요', '🌴 Xin nghỉ ngày này')]].filter(Boolean), open = S.shPick === ds && can.length;
+    return `<li class="${on ? 'on' : ''} ${ds === today ? 'today' : ''}"><div class="shr"><span class="shrd"><b>${shWhen(ds)}</b><small>${fmtMD(ds)}</small></span><span class="shrt">${on ? `${s.kind === 'swapin' ? '🔄 ' : ''}${scText(s.sc)}` : s.kind === 'leave' ? `🌴 ${LV('휴무', 'Nghỉ phép')}` : `${s.kind === 'swapout' ? '🔄 ' : ''}${LV('쉬는 날', 'Ngày nghỉ')}`}</span>${wait ? `<span class="chip amber">⏳ ${LV('요청 중', 'Đang chờ')}</span>` : can.length ? `<button class="btn sm" data-act="shPick" data-v="${ds}" aria-expanded="${!!open}">${LV('바꾸기·쉬기', 'Đổi · Nghỉ')} ${open ? '▴' : '▾'}</button>` : ''}</div>
+      ${open ? `<div class="shrs">${can.map(([v, l]) => `<button class="btn ${v}" data-act="shNew" data-v="${v}" data-ds="${ds}">${l}</button>`).join('')}</div>` : ''}</li>`; };
+  return `${nx ? `<div class="shnext"><small>${LV('다음 근무', 'Ca tới')}</small><b>${shWhen(nx.ds)} · ${LV(...dLabel(nx.ds))}</b><em>${scText(nx.sc)}</em></div>` : `<div class="shnext none">${BI('2주 안에 근무가 없어요', 'Không có ca trong 2 tuần')}</div>`}<ul class="shlist">${days.map(row).join('')}</ul>`;
+}
+function shDayView(me){   // 날짜별: 날짜 하나를 누르면 그날 일하는 사람이 막대로
+  const today = todayStr(), from = S.shFrom || today, days = Array.from({ length:7 }, (_, i) => addDays(from, i)), ds = days.includes(S.shDay) ? S.shDay : from; [days[0], days[6]].forEach(d => ensureMonth(ymOf(d)));
+  const all = activeStaff().map(st => ({ st, s:shDay(st, ds) })), work = all.filter(x => shWorks(x.s)).sort((a, b) => a.s.sc.start.localeCompare(b.s.sc.start)), rest = all.filter(x => !shWorks(x.s));
+  const mm = t => { const [h, m] = t.split(':').map(Number); return h * 60 + m; }, span = sc => { const a = mm(sc.start), z = mm(sc.end); return [a, z <= a ? z + 1440 : z]; };
+  const lo = Math.min(...work.map(x => span(x.s.sc)[0])), hi = Math.max(...work.map(x => span(x.s.sc)[1])), len = Math.max(60, hi - lo);
+  const line = ({ st, s }) => { const [a, z] = span(s.sc); return `<li class="${me && me.id === st.id ? 'me' : ''}"><b>${ds === today ? `<span class="dot ${kioskStatus(st, Date.now()).cls}"></span>` : ''}${esc(st.name)}</b><span class="shbar"><i style="left:${((a - lo) / len * 100).toFixed(1)}%;width:${((z - a) / len * 100).toFixed(1)}%"></i></span><em>${s.kind === 'swapin' ? '🔄 ' : ''}${scText(s.sc)}</em></li>`; };
+  return `<div class="shdays"><button class="shnav" data-act="shFrom" data-v="-7" aria-label="지난주">‹</button>${days.map(d => { const n = activeStaff().filter(st => shWorks(shDay(st, d))).length, mine = me && shWorks(shDay(me, d)), w = parseDate(d).getDay();
+      return `<button class="shdb ${d === ds ? 'on' : ''} ${w === 0 ? 'sun' : w === 6 ? 'sat' : ''}" data-act="shDayPick" data-v="${d}" aria-pressed="${d === ds}"><small>${d === today ? LV('오늘', 'Nay') : d === addDays(today, 1) ? LV('내일', 'Mai') : LV(DAYS[w], VI_DAYS_S[w])}</small><b>${parseDate(d).getDate()}</b><em>${LV(`${n}명`, `${n} ng.`)}</em>${mine ? `<i class="shme">${LV('나', 'Tôi')}</i>` : ''}</button>`; }).join('')}<button class="shnav" data-act="shFrom" data-v="7" aria-label="다음 주">›</button></div>
+    <div class="shdayhead"><b>${LV(...dLabel(ds))}</b> ${LV(`${work.length}명 일해요`, `${work.length} người làm`)}${from !== today ? ` <button class="btn sm" data-act="shFrom" data-v="0">${LV('오늘로', 'Về hôm nay')}</button>` : ''}</div>
+    ${work.length ? `<div class="shcols">${byGroup(work).map(([g, xs]) => `<section class="shcol ${g}"><h4>${shGroupLabel(g)} <small>${xs.length}</small></h4><ul>${xs.map(line).join('')}</ul></section>`).join('')}</div>` : `<div class="empty"><b>${BI('일하는 사람이 없어요', 'Không có ai làm')}</b></div>`}
+    ${rest.length ? `<p class="shrest">😴 ${LV('쉬는 사람', 'Người nghỉ')}: ${rest.map(x => `<span class="${me && me.id === x.st.id ? 'me' : ''}">${x.s.kind === 'leave' ? '🌴 ' : ''}${esc(x.st.name)}</span>`).join(' ')}</p>` : ''}`;
+}
+const SH_VIEWS = { mine:['🙋 내 근무', '🙋 Ca của tôi'], day:['👥 날짜별', '👥 Theo ngày'], week:['🗓 한 주 표', '🗓 Tuần'], month:['📅 달력', '📅 Tháng'] };
+function shCalendar(me){   // 사장님: 달력·한 주 표 / 직원: 내 근무·날짜별 먼저
+  const views = S.mode === 'owner' ? ['month', 'week', 'day'] : me ? (S.mode === 'phone' ? ['mine', 'day', 'month'] : ['mine', 'day', 'week', 'month']) : ['day', 'week', 'month'];
+  const v = SH_VIEWS[S.shView] && (me || S.shView !== 'mine') ? S.shView : views[0], ym = S.shMonth || ymOf(todayStr());
+  const seg = `<div class="seg shseg">${views.map(k => `<button data-act="shView" data-v="${k}" class="${v === k ? 'on' : ''}">${LV(...SH_VIEWS[k])}</button>`).join('')}</div>`;
+  if (v === 'mine') return `<div class="shcal">${seg}${shMineView(me)}</div>`;
+  if (v === 'day') return `<div class="shcal">${seg}${shDayView(me)}</div>`;
   if (v === 'week') return `<div class="shcal"><div class="shcalhead">${seg}${shWeekNav()}</div>${shWeekGrid(S.shWeek || weekMon(todayStr()), me)}</div>`;
   const [y, m] = ym.split('-').map(Number);
   const nav = `<div class="nav"><button data-act="shMonth" data-v="-1" aria-label="지난달">‹</button><b>${LV(`${y}년 ${m}월`, `Tháng ${m}/${y}`)}</b><button data-act="shMonth" data-v="1" aria-label="다음 달">›</button>${ym !== ymOf(todayStr()) ? `<button class="btn sm" data-act="shMonth" data-v="0">${LV('이번 달', 'Tháng này')}</button>` : ''}</div>`;
@@ -6876,14 +6993,15 @@ function shHomeCard(me){   // 휴대폰 첫 화면: 다음 근무 + 받은 요�
   const today = todayStr(), nx = shMyDays(me, today, 14).find(x => !(x.ds === today && getPunch(me.id, today)?.out)), pr = shPeerFor(me);
   return `<div class="shhome">${pr.length ? `<div class="hot">${BI(`🙋 근무 바꾸기 요청 <b>${pr.length}건</b>이 왔어요`, `🙋 Có <b>${pr.length}</b> yêu cầu đổi ca`)}</div>` : ''}
     <div>${nx ? BI(`📅 다음 근무 <b>${dLabel(nx.ds)[0]} ${scText(nx.sc)}</b>`, `📅 Ca tới <b>${dLabel(nx.ds)[1]} ${scText(nx.sc)}</b>`) : BI('📅 2주 안에 근무가 없어요', '📅 Không có ca trong 2 tuần')}</div>
-    <button class="btn ${pr.length ? 'pri' : ''}" data-act="shOpen">${BI('근무표 · 바꾸기 · 휴무', 'Lịch · Đổi ca · Nghỉ')}</button></div>`;
+    ${shStrip(me)}</div>`;
 }
 function shStaffPanel(me){   // 직원 화면 (태블릿 근무표 단계 · 휴대폰 근무표 탭)
   const peer = shPeerFor(me), mine = S.shreqs.filter(r => r.from === me.id && (['peer', 'owner'].includes(r.status) || (r.decidedAt || r.createdAt) > Date.now() - 14 * 86400000)).sort((a, b) => b.createdAt - a.createdAt);
   return `${peer.length ? `<div class="shbox hot"><b>${BI('🙋 나에게 온 근무 바꾸기 요청', '🙋 Yêu cầu đổi ca gửi cho tôi')}</b>${peer.map(r => shReqCard(r, 'staff', me)).join('')}</div>` : ''}
-    ${cfg().shift.on ? (S.shForm ? shFormView(me) : shButtons()) : ''}
+    ${cfg().shift.on && S.shForm ? shFormView(me) : ''}
     ${mine.length ? `<div class="shbox"><b>${BI('내 요청', 'Yêu cầu của tôi')}</b>${mine.map(r => shReqCard(r, 'staff', me)).join('')}</div>` : ''}
-    ${shCalendar(me)}`;
+    ${shCalendar(me)}
+    ${cfg().shift.on && !S.shForm ? shButtons() : ''}`;   // 날짜를 고르기 전이거나 2주보다 뒤 근무는 아래 단추로 (v68)
 }
 function schedOwnerView(){   // 사장님 '근무표' 탭
   if (!S.ready.staff) return loadingNote();
@@ -6926,16 +7044,19 @@ async function shApply(r){   // 사장님 승인 → 근무표 반영. 그사이
   return '';
 }
 const SHACT = {
-  shOpen(){ S.shForm = null; S.shWeek = weekMon(todayStr()); if (S.mode === 'phone' && S.kiosk.step === 'list'){ S.phone.tab = 'sched'; } else { S.kiosk.step = 'sched'; S.kiosk.at = Date.now(); } render(true); scrollTo(0, 0); },
-  shBoard(){ S.shForm = null; S.shSel = ''; S.shView = 'month'; S.shMonth = ymOf(todayStr()); S.shWeek = weekMon(todayStr()); Object.assign(S.kiosk, { step:'schedview', staffId:null, at:Date.now() }); render(true); scrollTo(0, 0); },   // 태블릿 첫 화면: 번호 없이 보기만
+  shOpen(){ S.shForm = null; S.shView = ''; S.shPick = S.shDay = S.shFrom = ''; S.shWeek = weekMon(todayStr()); if (S.mode === 'phone' && S.kiosk.step === 'list'){ S.phone.tab = 'sched'; } else { S.kiosk.step = 'sched'; S.kiosk.at = Date.now(); } render(true); scrollTo(0, 0); },
+  shBoard(){ S.shForm = null; S.shSel = ''; S.shView = ''; S.shPick = S.shDay = S.shFrom = ''; S.shMonth = ymOf(todayStr()); S.shWeek = weekMon(todayStr()); Object.assign(S.kiosk, { step:'schedview', staffId:null, at:Date.now() }); render(true); scrollTo(0, 0); },   // 태블릿 첫 화면: 번호 없이 보기만
   shBack(){ S.shForm = null; S.kiosk.step = 'action'; S.kiosk.at = Date.now(); render(true); },
   shWeek(d){ const base = S.shWeek || weekMon(todayStr()); S.shWeek = d.v === '0' ? weekMon(todayStr()) : addDays(base, 7 * (+d.v)); S.kiosk.at = Date.now(); render(true); },
   shMonth(d){ const base = S.shMonth || ymOf(todayStr()); S.shMonth = d.v === '0' ? ymOf(todayStr()) : shiftYM(base, +d.v); S.shSel = ''; S.kiosk.at = Date.now(); render(true); },
-  shView(d){ S.shView = d.v === 'week' ? 'week' : 'month'; S.kiosk.at = Date.now(); render(true); },
+  shDayPick(d){ S.shDay = d.v; S.kiosk.at = Date.now(); render(true); },
+  shFrom(d){ S.shFrom = d.v === '0' ? '' : addDays(S.shFrom || todayStr(), +d.v); S.shDay = ''; S.kiosk.at = Date.now(); render(true); },
+  shPick(d){ S.shPick = S.shPick === d.v ? '' : d.v; S.kiosk.at = Date.now(); render(true); },
+  shView(d){ S.shView = SH_VIEWS[d.v] ? d.v : ''; S.kiosk.at = Date.now(); render(true); },
   shMine(){ S.shMine = !S.shMine; S.kiosk.at = Date.now(); render(true); },
   shSel(d){ S.shSel = S.shSel === d.v ? '' : d.v; if (ymOf(d.v) !== (S.shMonth || ymOf(todayStr()))) S.shMonth = ymOf(d.v); S.kiosk.at = Date.now(); render(true); },
   shNew(d){   // v: swap(사장님 승인) / post(⚡ 급하게 바꾸고 보고) / leave(휴무 신청). 태블릿 출퇴근 화면·휴대폰 첫 화면에서 눌러도 근무표 화면으로
-    S.shForm = { type:d.v === 'leave' ? 'leave' : 'swap', date:'', to:'', back:'', reason:'', mode:d.v === 'post' ? 'post' : 'ask' };
+    S.shForm = { type:d.v === 'leave' ? 'leave' : 'swap', date:d.ds || '', to:'', back:'', reason:'', mode:d.v === 'post' ? 'post' : 'ask' };
     if (S.mode === 'phone' && S.kiosk.step === 'list') S.phone.tab = 'sched';
     else if (S.kiosk.step === 'action') S.kiosk.step = 'sched';
     S.kiosk.at = Date.now(); render(true); setTimeout(() => $('.shform')?.scrollIntoView?.({ block:'start', behavior:'smooth' }), 50);
