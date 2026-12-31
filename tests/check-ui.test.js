@@ -45,7 +45,7 @@ function device(mode, sid){   // 화면 한 대
   // ----- 사장님 표: 할 일 옆에 담당, 그 옆에 사진 버튼 -----
   const pick = async (X, name, value, d = {}) => { for (const f of X.change) await f({ target:{ name, value, dataset:{ ck:'opening', ...d } } }); };
   const tr = (X, id) => X.html().split('<tr ').find(x => x.includes(`data-act="ckView" data-ck="opening" data-id="${id}"`)) || '';
-  assert.ok(/백홀 준비/.test(tr(O, 'O31')) && /자스민 차 새로 만들기/.test(tr(O, 'O31')) && /name="ckWho"[^>]*data-id="O31"/.test(tr(O, 'O31')) && /사진 없음|기다리는 중/.test(tr(O, 'O31')), '한 줄에 구분·할 일·담당·사진');
+  assert.ok(/백홀 준비/.test(tr(O, 'O31')) && /자스민 차 새로 만들기/.test(tr(O, 'O31')) && /name="ckWho"[^>]*data-id="O31"/.test(tr(O, 'O31')) && /안 받는 일|기다리는 중/.test(tr(O, 'O31')), '한 줄에 구분·할 일·담당·사진');
   const cams = () => O.st().day.items.filter(i => i.photo).length; assert.strictEqual(cams(), 6, '처음에는 한 사람당 2장'); assert.strictEqual(col(M + 'check_days').size, 0);
   assert.ok(/사진 보낼 일 2개/.test(A.html()) && /누르기만 할 일 8개 모두 했어요/.test(A.html()), '직원: 뽑힌 일만 사진, 나머지는 누르기');
   await pick(O, 'ckPer', '99'); assert.strictEqual(cams(), 39, '전부로 바꾸기'); cols[M + 'check_days'].clear(); emit(M + 'check_days');   // 아래 시험은 모두 사진을 찍는 설정으로
@@ -112,7 +112,7 @@ function device(mode, sid){   // 화면 한 대
   await pick(O, 'ckPer', '1'); const lu = () => O.st('lunch'), at0 = J(A.ckMine(A.st('lunch'), 'a')).filter(i => i.photo).length; assert.strictEqual(at0, 1, '한 사람당 1장');
   await pick(O, 'ckGiveAll', 'even', { ck:'lunch' }); assert.ok(lu().day.items.every(i => !lu().free(i)), '쉬는 사람 일을 한 번에 나눔'); assert.deepStrictEqual(['a', 'b'].map(s => lu().day.items.filter(i => i.photo && lu().holder[i.id] === s).length), [1, 1], '나눠 맡겨도 사진은 한 사람당 1장');
   const tap = A.ckMine(A.st('lunch'), 'a').filter(i => !i.photo), one = tap[0].id; await A.ACT.ckDone({ ck:'lunch', id:one }); assert.ok(lu().done({ id:one }) && lu().wait === 0, '누르기만 한 일은 확인할 것이 없음');
-  O.ACT.ckView({ ck:'lunch', id:one }); assert.ok(/이 일은 사진이 없어요/.test(O.els['#modal'].innerHTML) && /사진 보내 달라고 하기/.test(O.els['#modal'].innerHTML), '사진이 없으면 바로 부탁'); await O.ACT.ckAsk({ v:'1' });
+  O.ACT.ckView({ ck:'lunch', id:one }); assert.ok(/오늘은 사진을 안 받는 일이에요/.test(O.els['#modal'].innerHTML) && /사진 보내 달라고 하기/.test(O.els['#modal'].innerHTML), '사진이 없으면 바로 부탁'); await O.ACT.ckAsk({ v:'1' });
   assert.ok(!lu().done({ id:one }) && /사장님이 사진을 부탁했어요/.test(A.html()), '이미 누른 일도 다시 사진 받기'); await O.ACT.ckRoll({ ck:'lunch' }); assert.ok(lu().day.items.find(i => i.id === one).photo, '다시 뽑아도 콕 집은 것은 그대로');
   O.ACT.ckView({ ck:'lunch', id:one }); await O.ACT.ckAsk({ v:'' }); assert.ok(lu().done({ id:one }) && !lu().day.items.find(i => i.id === one).photo, '부탁 취소하면 한 일로 돌아감');
   O.ACT.ckView({ ck:'lunch', id:one }); await O.ACT.ckAsk({ v:'1' }); await O.ACT.ckCheckAll(); await A.ckShoot('lunch', one, {}); assert.ok(lu().wait === 1 && /ckpb new/.test(O.html())); O.ACT.ckPics(); assert.strictEqual(O.S.ck.view.id, one, '새 사진 넘겨 보기'); await O.ACT.ckOk();
